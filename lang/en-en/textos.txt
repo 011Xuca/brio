@@ -1053,14 +1053,14 @@ en: background stuff goes to the E-cores and the game stays only on the P-cores.
 es: los juegos livianos quedan en los P-cores y lo de fondo va a los E-cores: el juego tiene los P-cores libres.
 en: light games stay on the P-cores and background stuff goes to the E-cores: the game has the P-cores free.
 
-es: conviene, sobre todo si jugas Minecraft.
-en: recommended, especially if you play Minecraft.
+es: activarla, sobre todo si jugas Minecraft.
+en: turn it on, especially if you play Minecraft.
 
-es: conviene: no pierde nada.
-en: recommended: you lose nothing.
+es: activarla, no pierde nada.
+en: turn it on, you lose nothing.
 
-es: conviene probarla: en la mayoria de los juegos ayuda.
-en: worth trying: it helps in most games.
+es: probarla, en la mayoria de los juegos ayuda.
+en: try it, it helps in most games.
 
 es: probala con y sin, y quedate con la que te de mejores 1% low.
 en: try it with and without, and keep whichever gives you better 1% lows.
@@ -1071,14 +1071,14 @@ en: try it with and without; if you don't notice an improvement, leave it off.
 es: la diferencia es chica: probala con y sin y quedate con la que ande mejor. Si jugas sin nada abierto atras, no hace falta.
 en: the difference is small: try it with and without and keep whichever works better. If you play with nothing open in the background, you don't need it.
 
-es: con tu procesador la Game Bar no hace falta para el rendimiento: se puede borrar sin perder nada.
-en: with your processor the Game Bar isn't needed for performance: it can be deleted without losing anything.
+es: la Game Bar no hace falta para el rendimiento: se puede borrar sin perder nada.
+en: the Game Bar isn't needed for performance: it can be deleted without losing anything.
 
 es: en tu procesador la Game Bar NO se borra: el driver de AMD la usa para saber cuando jugas y mandar el juego al bloque con V-Cache. Solo se apagan sus grabaciones y capturas, asi que queda casi sin uso para vos, pero sigue haciendo ese trabajo de fondo.
 en: on your processor the Game Bar is NOT deleted: the AMD driver uses it to know when you play and send the game to the V-Cache block. Only its recordings and captures are turned off, so it's almost unused for you, but it keeps doing that background work.
 
-es: conviene activarla, junto con la Game Bar instalada y el Modo Juego: la Game Bar cubre los juegos que no estan en tu lista y los que tienen antitrampas (Valorant, Fortnite).
-en: recommended to turn it on, together with the Game Bar installed and Game Mode: the Game Bar covers games that aren't on your list and those with anti-cheat (Valorant, Fortnite).
+es: activarla, junto con la Game Bar instalada y el Modo Juego: la Game Bar cubre los juegos que no estan en tu lista y los que tienen antitrampas (Valorant, Fortnite).
+en: turn it on, together with the Game Bar installed and Game Mode: the Game Bar covers games that aren't on your list and those with anti-cheat (Valorant, Fortnite).
 
 es: lo mejor es usarla junto con la afinidad de CPU: la afinidad asegura los juegos de tu lista y mueve lo de fondo al otro bloque; la Game Bar cubre los juegos que no estan en la lista y los que tienen antitrampas (Valorant, Fortnite). Deja el Modo Juego activado y el driver de chipset de AMD instalado.
 en: the best is to use it together with CPU affinity: affinity secures the games on your list and moves background stuff to the other block; the Game Bar covers games that aren't on the list and those with anti-cheat (Valorant, Fortnite). Leave Game Mode on and the AMD chipset driver installed.
@@ -1191,8 +1191,8 @@ en: MEDIUM
 es: NO SE PUEDE USAR
 en: CAN'T BE USED
 
-es: conviene.
-en: recommended.
+es: dejarla activada.
+en: leave it on.
 
 es: los ajustes de juego competitivo (mouse, prioridad, afinidad, plan de energia, temporizador y red), ni Edge ni Chrome. Crea un punto de restauracion antes de empezar.
 en: the competitive gaming tweaks (mouse, priority, affinity, power plan, timer and network), or Edge or Chrome. It creates a restore point before starting.

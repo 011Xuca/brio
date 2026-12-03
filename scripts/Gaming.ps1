@@ -551,7 +551,7 @@ function Afi-Consejo($pl) {
             $c.Nivel = 'GRANDE'
             $c.Favor = ('el juego queda siempre en el bloque con V-Cache (' + $pl.NBloque + ' nucleos). Si cae en el otro bloque pierde muchos FPS, y eso pasa seguido si el driver de AMD o la Game Bar fallan.')
             $c.Contra = ('el juego usa solo ' + $pl.NBloque + ' de tus ' + $n + ' nucleos: los pocos juegos que aprovechan mas nucleos pueden rendir un poco menos.')
-            $c.Recom = 'conviene activarla, junto con la Game Bar instalada y el Modo Juego: la Game Bar cubre los juegos que no estan en tu lista y los que tienen antitrampas (Valorant, Fortnite).'
+            $c.Recom = 'activarla, junto con la Game Bar instalada y el Modo Juego: la Game Bar cubre los juegos que no estan en tu lista y los que tienen antitrampas (Valorant, Fortnite).'
         }
         'bloques' {
             $c.Nivel = 'MEDIANO'
@@ -563,14 +563,14 @@ function Afi-Consejo($pl) {
             $c.Nivel = 'MEDIANO'
             $c.Favor = 'Minecraft, Valorant y otros juegos livianos quedan en un solo bloque de nucleos: menos tirones.'
             $c.Contra = $(if ($pl.Reserva -gt 0) { ('los juegos pesados pierden ' + $pl.Reserva + ' de tus ' + $n + ' nucleos y lo de fondo anda mas lento mientras jugas.') } else { 'lo de fondo anda mas lento mientras jugas.' })
-            $c.Recom = 'conviene, sobre todo si jugas Minecraft.'
+            $c.Recom = 'activarla, sobre todo si jugas Minecraft.'
         }
         'hib6' {
             if ($pl.Smt) {
                 $c.Nivel = 'MEDIANO'
                 $c.Favor = 'el juego nunca cae en los E-cores (los lentos) y lo de fondo va ahi: menos tirones, sobre todo en juegos viejos.'
                 $c.Contra = 'el juego no usa los E-cores: en juegos que usan muchos hilos (Cyberpunk, Battlefield) el FPS promedio puede bajar un poco.'
-                $c.Recom = 'conviene probarla: en la mayoria de los juegos ayuda.'
+                $c.Recom = 'probarla, en la mayoria de los juegos ayuda.'
             } else {
                 $c.Nivel = 'CHICO'
                 $c.Favor = 'lo de fondo va a los E-cores y el juego queda solo en los P-cores.'
@@ -582,13 +582,13 @@ function Afi-Consejo($pl) {
             $c.Nivel = 'MEDIANO'
             $c.Favor = 'los juegos livianos quedan en los P-cores y lo de fondo va a los E-cores: el juego tiene los P-cores libres.'
             $c.Contra = 'lo de fondo anda mas lento mientras jugas.'
-            $c.Recom = 'conviene.'
+            $c.Recom = 'dejarla activada.'
         }
         'hib2' {
             $c.Nivel = 'CHICO'
             $c.Favor = 'lo de fondo va a los E-cores y deja libres los P-cores para el juego.'
             $c.Contra = 'casi ninguno: el juego sigue usando todos los nucleos.'
-            $c.Recom = 'conviene: no pierde nada.'
+            $c.Recom = 'activarla, no pierde nada.'
         }
         default {
             $c.Nivel = 'CHICO'
@@ -599,7 +599,7 @@ function Afi-Consejo($pl) {
             } else {
                 $c.Favor = 'lo de fondo queda en el ultimo nucleo y el juego sigue usando todos.'
                 $c.Contra = 'casi ninguno: lo de fondo anda un poco mas lento mientras jugas.'
-                $c.Recom = 'conviene: no pierde nada.'
+                $c.Recom = 'activarla, no pierde nada.'
             }
         }
     }
@@ -610,7 +610,7 @@ function Gb-Consejo($pl) {
     if ($pl.Ok -and ($pl.Clase -eq 'x3d')) {
         return [pscustomobject]@{ Necesaria = $true; Aviso = 'en tu procesador la Game Bar NO se borra: el driver de AMD la usa para saber cuando jugas y mandar el juego al bloque con V-Cache. Solo se apagan sus grabaciones y capturas, asi que queda casi sin uso para vos, pero sigue haciendo ese trabajo de fondo.'; Texto = 'lo mejor es usarla junto con la afinidad de CPU: la afinidad asegura los juegos de tu lista y mueve lo de fondo al otro bloque; la Game Bar cubre los juegos que no estan en la lista y los que tienen antitrampas (Valorant, Fortnite). Deja el Modo Juego activado y el driver de chipset de AMD instalado.' }
     }
-    return [pscustomobject]@{ Necesaria = $false; Aviso = ''; Texto = 'con tu procesador la Game Bar no hace falta para el rendimiento: se puede borrar sin perder nada.' }
+    return [pscustomobject]@{ Necesaria = $false; Aviso = ''; Texto = 'la Game Bar no hace falta para el rendimiento: se puede borrar sin perder nada.' }
 }
 # <<< XUCA-CPU
 
