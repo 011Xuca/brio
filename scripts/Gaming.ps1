@@ -1211,7 +1211,7 @@ function Puntero-Off {
     return $code
 }
 
-# Modo foco sin programa (fsm): apaga las dos teclas Windows con el Scancode Map del registro (lo lee el driver del teclado al arrancar).
+# fsm: las dos teclas Windows apagadas con el Scancode Map del registro (lo lee el driver del teclado al arrancar). Hoy solo se restauran.
 # No queda ningun programa ni gancho de teclado. El mapa que ya tengas (por ejemplo Bloq Mayus -> Ctrl) se respeta: solo se agregan o quitan estas dos entradas.
 # Formato: 8 bytes en 0, cantidad de entradas + 1 (DWORD), entradas de 4 bytes (scancode nuevo y de origen, 2 bytes cada uno) y 4 bytes en 0.
 $ScmClave = 'HKLM\SYSTEM\CurrentControlSet\Control\Keyboard Layout'

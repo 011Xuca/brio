@@ -2,6 +2,18 @@
 
 English changelog of **Brío** (the app shows the section of your version when the language is English).
 
+## v1.0.15
+
+### New
+- **Gamer zone, DNS: automatic switching.** When you turn on **Fastest DNS**, Brío also leaves a Windows task (`BrioDNS`) that runs only when the network changes or Windows reports a connection change, and at startup; it doesn't check on a timer. If the DNS stopped answering, it switches to the fastest of the others; if none answers, it goes back to the DNS you had, to rule out that list, and picks it up again when it works. It only touches the network adapters Brío changed. **Restore** deletes the task and gives you your DNS back. If you applied it with an earlier version, it shows as **Outdated** until you apply it again.
+
+### Changes
+- **Disable VBS** also turns off the Windows Hello scenario that could keep VBS on, and **Restore** brings it back. You may have to set up your PIN, fingerprint or face again: make sure you know your password.
+- Links to the website now point to **xuca.app**.
+
+### Fixed
+- **Disable VBS** and **memory integrity** no longer show as already applied if Windows still has them running after a restart.
+
 ## v1.0.14
 
 ### New
