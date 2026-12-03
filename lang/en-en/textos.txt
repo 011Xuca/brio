@@ -3584,9 +3584,6 @@ en: Brio programs updated
 es: " a la version nueva (la vieja se cierra sola)..."
 en: " to the new version (the old one closes by itself)..."
 
-es: Las teclas Windows quedan apagadas siempre y para todos los usuarios, no solo en los juegos. Para que vuelvan, restablecela y reinicia.
-en: The Windows keys stay off always and for every user, not only in games. To get them back, reset it and restart.
-
 es: Elegi un perfil armado: "Aplicar perfil" lo aplica directo, con 2 o 3 preguntas cortas (OneDrive, Copilot, Bluetooth...) para dejar lo que uses, y sin carteles de choques ni listas para elegir. "Marcar y revisar" te deja ajustar las opciones antes. Si al perfil le faltan drivers, no se aplica hasta que los instales. Lo que no es compatible con tu PC o ya tenes aplicado se saltea solo.
 en: Pick a ready-made profile: "Apply profile" applies it directly, with 2 or 3 short questions (OneDrive, Copilot, Bluetooth...) so you can keep what you use, and with no conflict prompts or lists to choose from. "Select and review" lets you adjust the options first. If the profile is missing drivers, it is not applied until you install them. What is not compatible with your PC or is already applied is skipped automatically.
 

@@ -347,8 +347,8 @@ foreach ($r in $Rutas.Values) {
 # Opciones que te piden datos en la consola: van en la pagina Herramientas, no como casillas.
 # 'av' y 'avl' solo restauran el antivirus y el limite de CPU de sus analisis que cambiaban las versiones viejas (boton en Herramientas).
 # 'hst' solo quita del archivo hosts las lineas que agregaban las versiones viejas (boton en Herramientas y Actualizar Windows).
-# 'foc' solo cierra el programa del Modo foco viejo si una version anterior lo dejo aplicado (limpieza automatica, sin tarjeta).
-$SoloScript = @('ver', 'rep', 'ms_acc', 'al', 'cta', 'drv', 'rp', 'av', 'avl', 'hst', 'foc')
+# 'fsm' solo devuelve las teclas Windows que una version anterior apagaba desde el registro (sin tarjeta; lo hace tambien Modo foco).
+$SoloScript = @('ver', 'rep', 'ms_acc', 'al', 'cta', 'drv', 'rp', 'av', 'avl', 'hst', 'fsm')
 
 # "- Desea mouse competitivo? (Sin aceleracion...)" -> "Mouse competitivo"
 function Titulo-Corto([string]$q) {
@@ -380,7 +380,7 @@ $TitulosCortos = @{
     'Gaming|pca' = 'Apagar el Asistente de compatibilidad'; 'Gaming|ram' = 'Limpieza automatica de RAM'; 'Gaming|dsk' = 'Discos siempre encendidos'
     'Gaming|nag' = 'Paquetes sin espera (Nagle)'; 'Gaming|dns' = 'DNS mas rapido'
     'Gaming|spc' = 'Desactivar Spectre y Meltdown'; 'Gaming|du' = 'Volumen fijo en llamadas'; 'Gaming|mae' = 'Mejoras de audio del microfono'; 'Gaming|tk' = 'Sin atajos de accesibilidad'
-    'Gaming|md' = 'Menus sin retraso'; 'Gaming|dtk' = 'Destrabar teclado'; 'Gaming|fsm' = 'Modo foco'; 'Gaming|vpf' = 'Velocidad del puntero fija'; 'Gaming|esc' = 'Escala segun la resolucion'
+    'Gaming|md' = 'Menus sin retraso'; 'Gaming|dtk' = 'Destrabar teclado'; 'Gaming|foc' = 'Modo foco'; 'Gaming|vpf' = 'Velocidad del puntero fija'; 'Gaming|esc' = 'Escala segun la resolucion'
 }
 # Favoritas de la comunidad: llevan una estrella y el nombre con el que se las conoce
 $Favoritas = @{
@@ -922,7 +922,15 @@ $Chequeos = @{
     'Gaming|tr'     = { if ((Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\kernel' 'GlobalTimerResolutionRequests') -ne 1) { $false } else { Prog-Estado 'BrioTimer' 'BrioTimer.exe' $CodTimer } }
     'Gaming|ram'    = { Prog-Estado 'BrioRAM' 'BrioRAM.exe' $CodRam }
     'Gaming|dtk'    = { Prog-Estado 'BrioTeclado' 'BrioTeclado.exe' $CodBrioTeclado }
-    'Gaming|foc'    = { Prog-Estado 'BrioFoco' 'BrioFoco.exe' $CodBrioFoco }
+    # Aplicado con el programa, o con las teclas apagadas desde el registro por una version anterior (restaurar saca las dos cosas)
+    'Gaming|foc'    = {
+        $p = Prog-Estado 'BrioFoco' 'BrioFoco.exe' $CodBrioFoco
+        if ($p) { return $p }
+        $m = (Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\Keyboard Layout' -ErrorAction SilentlyContinue).'Scancode Map'
+        if ($m -isnot [byte[]]) { return $false }
+        $o = @(for ($i = 12; $i -lt ($m.Count - 4); $i += 4) { if ([BitConverter]::ToUInt16($m, $i) -eq 0) { [int][BitConverter]::ToUInt16($m, $i + 2) } })
+        ($o -contains 0xE05B) -and ($o -contains 0xE05C)
+    }
     # Las dos teclas Windows (scancode E05B y E05C) mapeadas a nada en el Scancode Map (entradas de 4 bytes desde el byte 12)
     'Gaming|fsm'    = { $m = (Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\Keyboard Layout' -ErrorAction SilentlyContinue).'Scancode Map'; if ($m -isnot [byte[]]) { return $false }; $o = @(for ($i = 12; $i -lt ($m.Count - 4); $i += 4) { if ([BitConverter]::ToUInt16($m, $i) -eq 0) { [int][BitConverter]::ToUInt16($m, $i + 2) } }); ($o -contains 0xE05B) -and ($o -contains 0xE05C) }
     'Gaming|vpf'    = { Prog-Estado 'BrioPuntero' 'BrioPuntero.exe' $CodBrioPuntero }
@@ -2701,7 +2709,6 @@ $Advertencias = @{
     'Debloat|nvx'  = 'El overlay, ShadowPlay y los filtros de la NVIDIA App dejan de andar. Si la NVIDIA App no abre bien, restablecelo.'
     'Gaming|xbt'   = 'BORRA XBOX ENTERO, Gaming Services incluido: Game Pass, Minecraft Bedrock y su Launcher y los juegos de la Microsoft Store dejan de funcionar y no podes jugar online con tu cuenta Xbox. Restablecer reinstala lo principal con winget, pero algunas cosas se reinstalan a mano.'
     'Gaming|afi'   = 'Algunos antitrampas (Valorant, Fortnite) no dejan cambiar la afinidad: ese juego usa todos los nucleos, pero lo de fondo igual se mueve aparte.'
-    'Gaming|fsm'   = 'Las teclas Windows quedan apagadas siempre y para todos los usuarios, no solo en los juegos. Para que vuelvan, restablecela y reinicia.'
     'Gaming|pw'    = 'Con undervolt, overclock o una fuente justa, la PC puede colgarse o reiniciarse al abrir juegos. Si tenes un Ryzen X3D de dos bloques (7900X3D, 7950X3D, 9900X3D o 9950X3D), dejala sin marcar: el driver de AMD necesita el plan Equilibrado para estacionar el bloque sin V-Cache.'
     'Gaming|cpu'   = 'Mas consumo y calor; con undervolt u overclock puede volverse inestable. Si tenes un Ryzen X3D de dos bloques (7900X3D, 7950X3D, 9900X3D o 9950X3D), dejala sin marcar: el driver de AMD necesita el plan Equilibrado para estacionar el bloque sin V-Cache.'
     'Gaming|gf'    = 'En algunas PCs viejas puede dar problemas.'
@@ -3149,7 +3156,7 @@ $OrdenOpc = @{
         # Latencia, red, mouse y DNS
         'tr', 'pe', 'nic', 'dup', 'wf', 'nag', 'pci', 'dsk', 'ms', 'vpf', 'esc', 'dns',
         # Comodidad
-        'tk', 'dtk', 'fsm', 'du', 'mae', 'wsr', 'stg', 'ext', 'hid', 'md'
+        'tk', 'dtk', 'foc', 'du', 'mae', 'wsr', 'stg', 'ext', 'hid', 'md'
     )
 }
 foreach ($k in 'Debloat', 'Gaming') {
@@ -6321,8 +6328,6 @@ function Refrescar-Estado([scriptblock]$despues, [bool]$fondo = $false) {
         if (-not $Chequeos.ContainsKey($k)) { continue }
         $lista += @{ Clave = $k; Titulo = [string]$TitulosChequeo[$k]; Codigo = $Chequeos[$k].ToString() }
     }
-    # 'Gaming|foc' no tiene tarjeta (SoloScript): se lee aparte para poder apagar solo el Modo foco viejo si quedo aplicado
-    if ($Chequeos.ContainsKey('Gaming|foc')) { $lista += @{ Clave = 'Gaming|foc'; Titulo = 'Modo foco'; Codigo = $Chequeos['Gaming|foc'].ToString() } }
     $sync = [hashtable]::Synchronized(@{ Info = $null; Hecho = 0; Total = ($lista.Count + 5); Paso = ''; Listo = $false; Resultados = $null; Prio = @(); TareaAfi = $false; FuncCpu = $FuncCpu; Cpu = $null; FuncJuegos = $FuncJuegos; Juegos = $null })
     $ps = [powershell]::Create()
     [void]$ps.AddScript($CodigoLectura).AddArgument($FuncLectura).AddArgument($lista).AddArgument($sync)
@@ -6465,23 +6470,20 @@ function Aplicar-Lectura($s) {
     }
     else { $script:EstadoLeido = 'No se pudo leer el estado de Windows. Proba con "Volver a leer los ajustes".'; $script:LeidoPag = $null }
     $script:Leido = $true
-    # Programitas de Gaming (BrioAfinidad, BrioRAM, BrioTimer, BrioTeclado) que puso una version vieja: se actualizan solos
-    $script:ProgViejos = @($viejos | Where-Object { $_ -in 'Gaming|afi', 'Gaming|ram', 'Gaming|tr', 'Gaming|dtk' })
-    # El Modo foco con programa ya no existe: si una version vieja dejo BrioFoco.exe corriendo, se cierra solo (sin tarjeta ni aviso)
-    $script:FocViejo = [bool]($res -and $res.ContainsKey('Gaming|foc') -and $res['Gaming|foc'])
-    if ((($script:ProgViejos.Count -gt 0) -or $script:FocViejo) -and (-not $script:ProgActualizados)) { $progTimer.Start() }
+    # Programitas de Gaming (BrioAfinidad, BrioRAM, BrioTimer, BrioTeclado, BrioFoco) que puso una version vieja: se actualizan solos
+    $script:ProgViejos = @($viejos | Where-Object { $_ -in 'Gaming|afi', 'Gaming|ram', 'Gaming|tr', 'Gaming|dtk', 'Gaming|foc' })
+    if (($script:ProgViejos.Count -gt 0) -and (-not $script:ProgActualizados)) { $progTimer.Start() }
 }
 
 # Actualiza los programitas viejos apenas la app queda libre (sin carteles abiertos ni otra tarea corriendo).
 # Una vez por sesion: si fallara, no queda en un bucle; la tarjeta sigue diciendo "Desactualizada".
 $script:ProgActualizados = $false
-$script:FocViejo = $false
 $progTimer = New-Object Windows.Threading.DispatcherTimer
 $progTimer.Interval = [TimeSpan]::FromSeconds(2)
 $progTimer.Add_Tick({
     if ($script:Ocupado -or $script:Lectura -or ($win.OwnedWindows.Count -gt 0)) { return }
     $progTimer.Stop()
-    if ($script:ProgActualizados -or (($script:ProgViejos.Count -eq 0) -and (-not $script:FocViejo))) { return }
+    if ($script:ProgActualizados -or ($script:ProgViejos.Count -eq 0)) { return }
     $script:ProgActualizados = $true
     $v = @{}
     foreach ($k in $script:ProgViejos) { $v['XR_' + ($k -split '\|')[1]] = 'S' }
@@ -6490,14 +6492,10 @@ $progTimer.Add_Tick({
         $jug = @(Procesos-De (Cat-Juegos) $L.juegos); $fon = @(Procesos-De $AfiFondoCat $L.fondo)
         if ($jug.Count -eq 0) { $v.Remove('XR_afi') } else { $v['AFIAPP'] = '1'; $v['AFIJ'] = ($jug -join ','); if ($fon.Count -gt 0) { $v['AFIF'] = ($fon -join ',') } }
     }
-    # Limpieza silenciosa del Modo foco viejo: sin cartel ni texto de estado, para que no se note
-    if ($script:FocViejo) { $v['XR_foc'] = 'R' }
     if ($v.Count -eq 0) { return }
-    $nom = @($script:ProgViejos | ForEach-Object { @{ 'Gaming|afi' = 'BrioAfinidad'; 'Gaming|ram' = 'BrioRAM'; 'Gaming|tr' = 'BrioTimer'; 'Gaming|dtk' = 'BrioTeclado' }[$_] }) -join ', '
-    if ($nom) {
-        $ui.Estado.Text = (Con-Enie ('Actualizando ' + $nom + ' a la version nueva (la vieja se cierra sola)...'))
-        $script:HerrTitulo = 'Programas de Brio actualizados'
-    }
+    $nom = @($script:ProgViejos | ForEach-Object { @{ 'Gaming|afi' = 'BrioAfinidad'; 'Gaming|ram' = 'BrioRAM'; 'Gaming|tr' = 'BrioTimer'; 'Gaming|dtk' = 'BrioTeclado'; 'Gaming|foc' = 'BrioFoco' }[$_] }) -join ', '
+    $ui.Estado.Text = (Con-Enie ('Actualizando ' + $nom + ' a la version nueva (la vieja se cierra sola)...'))
+    $script:HerrTitulo = 'Programas de Brio actualizados'
     Correr @([pscustomobject]@{ Nombre = 'Programas de Brio'; Ruta = $Rutas.Gaming; Vars = $v; Cambios = $v.Keys.Where({ $_ -like 'XR_*' }).Count; Visible = $false; Tipo = 'herroculta' }) $false 'Actualizando los programas de Brio'
 })
 

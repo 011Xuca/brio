@@ -2124,6 +2124,8 @@ function Gaming-Act([string]$XAct, [string]$XDato) {
 
     'KBD_OFF' { $code = Prog-Usuario-Off 'BrioTeclado' 'destrabador de teclado' }
 
+    'FOCO_ON' { $code = Prog-Usuario-On 'BrioFoco' $CodBrioFoco 'modo foco' }
+
     'FOCO_OFF' { $code = Prog-Usuario-Off 'BrioFoco' 'modo foco' }
     'FSM_ON' { $code = Scm-On }
     'FSM_OFF' { $code = Scm-Off }
@@ -3866,30 +3868,33 @@ $ListaOpciones = @(
         }
     },
     @{
-        # Version vieja de Brio: usaba un programa en segundo plano. Sin tarjeta; solo limpia si quedo aplicado.
         Id = 'foc'; Seccion = 'TECLADO'
-        Q = '- Modo foco: version vieja'
-        Hace = 'cierra el programa en segundo plano del Modo foco viejo y lo saca del inicio de sesion.'
-        Saltar = { (Respuesta 'foc') -ne 'R' }
-        R = {
-            Opt-Ini 'Modo foco antiguo (limpieza)'
-            Resps (Act 'FOCO_OFF')
-            Opt-Fin 'Programa viejo del Modo foco cerrado: la tecla Windows vuelve a andar siempre'
-        }
-    },
-    @{
-        Id = 'fsm'; Seccion = 'TECLADO'
-        Q = '- Desea activar el Modo foco? (Apaga las dos teclas Windows desde el registro, siempre y para todos; pide reiniciar)'
-        Hace = 'apaga las dos teclas Windows desde el registro (Scancode Map). Si ya tenias otras teclas cambiadas, se respetan.'
-        Favor = 'un toque sin querer a la tecla Windows ya no te saca de la partida ni abre el menu Inicio, sin que quede ningun programa corriendo en segundo plano.'
-        Contra = 'las teclas Windows quedan apagadas SIEMPRE, tambien fuera de los juegos y para todos los usuarios de la PC (sin Inicio por teclado ni atajos como Win + D). Hay que reiniciar para que se aplique y para que vuelvan.'
+        Q = '- Desea activar el Modo foco? (Con un juego en pantalla completa se bloquea la tecla Windows y todos sus atajos, menos Win + Tab, Win + D y Win + Shift + Izquierda/Derecha; Ctrl + Alt + F lo bloquea siempre)'
+        Hace = 'un programa chico en segundo plano ignora la tecla Windows sola y TODOS sus atajos mientras hay un juego en pantalla completa. Solo siguen andando 3: Win + Tab (vista de tareas), Win + D (muestra el escritorio, minimiza todo) y Win + Shift + Izquierda o Derecha (pasa la ventana al otro monitor). Con Ctrl + Alt + F lo hace siempre, hasta que repitas el atajo (suena un pitido).'
+        Favor = 'un toque sin querer a la tecla Windows ya no te saca de la partida ni abre el menu Inicio. Fuera de los juegos la tecla anda normal.'
+        Contra = 'con el juego en pantalla completa no andan los otros atajos con Windows (Win + E, Win + Shift + S, Win + G...). Es un programa que mira el teclado: si un juego te da problemas, restablecelo.'
         S = {
             Opt-Ini 'Modo foco'
-            Resps (Act 'FSM_ON')
-            Opt-Fin 'Teclas Windows apagadas (se aplica al reiniciar)'
+            # Si una version anterior habia apagado las teclas desde el registro, se devuelven: ahora solo se bloquean en juegos
+            Resps (Act 'FSM_OFF')
+            Resps (Act 'FOCO_ON')
+            Opt-Fin 'Modo foco activo: bloquea la tecla Windows solo con un juego en pantalla completa'
         }
         R = {
             Opt-Ini 'Modo foco (restaurar)'
+            Resps (Act 'FOCO_OFF')
+            Resps (Act 'FSM_OFF')
+            Opt-Fin 'Modo foco desactivado: la tecla Windows vuelve a andar siempre (si habia quedado apagada del todo, vuelve al reiniciar)'
+        }
+    },
+    @{
+        # Version anterior que apagaba las teclas desde el registro. Sin tarjeta; solo restaurar.
+        Id = 'fsm'; Seccion = 'TECLADO'
+        Q = '- Modo foco: teclas apagadas desde el registro'
+        Hace = 'devuelve las teclas Windows apagadas desde el registro.'
+        Saltar = { (Respuesta 'fsm') -ne 'R' }
+        R = {
+            Opt-Ini 'Modo foco (devolver teclas)'
             Resps (Act 'FSM_OFF')
             Opt-Fin 'Teclas Windows devueltas (se aplica al reiniciar)'
         }

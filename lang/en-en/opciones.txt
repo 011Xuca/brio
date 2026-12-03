@@ -329,11 +329,11 @@ Hace: a small background program releases Alt, Ctrl, Shift and Windows when they
 Favor: if the keyboard gets stuck mid-match (shortcuts pop up while typing, the mouse selects too much), it fixes itself or with the shortcut, without leaving the game.
 Contra: a key held for more than 30 seconds with no other input is released by itself.
 
-[Gaming fsm]
+[Gaming foc]
 Titulo: Focus mode
-Hace: turns off both Windows keys from the registry (Scancode Map). If you already had other keys remapped, they are kept.
-Favor: an accidental tap on the Windows key no longer kicks you out of the match or opens the Start menu, with no program left running in the background.
-Contra: the Windows keys stay off ALWAYS, also outside games and for every user of the PC (no Start from the keyboard nor shortcuts like Win + D). You have to restart for it to apply and for them to come back.
+Hace: a small background program ignores the Windows key on its own and ALL its shortcuts while a game is in full screen. Only 3 keep working: Win + Tab (task view), Win + D (shows the desktop, minimizes everything) and Win + Shift + Left or Right (moves the window to the other monitor). With Ctrl + Alt + F it does this always, until you repeat the shortcut (it beeps).
+Favor: an accidental tap on the Windows key no longer kicks you out of the match or opens the Start menu. Outside games the key works as usual.
+Contra: with the game in full screen the other Windows shortcuts (Win + E, Win + Shift + S, Win + G...) don't work. It is a program that watches the keyboard: if a game gives you trouble, reset it.
 
 [Gaming du]
 Titulo: Fixed volume during calls
