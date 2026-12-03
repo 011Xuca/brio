@@ -16,20 +16,20 @@ Contra: if something goes wrong you won't be able to go back with a restore poin
 [Debloat bl]
 Titulo: Disable BitLocker
 Hace: decrypts the disk and stops Windows from encrypting it again on its own.
-Favor: a bit more disk speed and it won't lock you out if you change hardware or the BIOS.
-Contra: if your PC is stolen, they can read your files. If you have Riot Vanguard, it gets removed: RESTART THE PC WITHOUT FAIL before reinstalling it (or opening VALORANT or LoL), or errors and install loops can happen.
+Favor: it won't ask for the recovery key if you change hardware or touch the BIOS. Disk speed barely changes on PCs with a modern processor.
+Contra: if your PC or disk is stolen, they can read your files. Decrypting takes a while and the PC may be slower meanwhile. If you have Riot Vanguard, it gets removed: RESTART THE PC WITHOUT FAIL before reinstalling it (or opening VALORANT or LoL), or errors and install loops can happen.
 
 [Debloat hib]
 Titulo: Disable hibernation
-Hace: turns off hibernation and Fast Startup.
+Hace: turns off hibernation and Fast Startup (which leaves Windows half-hibernated when shutting down so it starts faster), and deletes the hibernation file (hiberfil.sys).
 Favor: frees several GB of disk and every shutdown is complete, with fewer weird errors.
 Contra: turning the PC on from off takes a few more seconds. On a laptop, if the battery runs out the PC shuts down and you lose what you had open.
 
 [Debloat mc]
 Titulo: Turn on memory compression
-Hace: turns on memory compression: Windows compresses what is in RAM and not being used, instead of sending it to disk. It also turns SysMain on if it was off.
-Favor: with 4 to 8 GB of RAM more programs fit open and there is less stutter from using the page file.
-Contra: uses a bit of CPU to compress. With 16 GB or more it barely changes anything. It needs SysMain turned on, so it cannot be used together with "Disable SysMain and Prefetch".
+Hace: turns on memory compression: when RAM fills up, Windows compresses what isn't being used and keeps it in RAM instead of sending it to disk (page file). If SysMain was off it turns it on, because compression needs it.
+Favor: with 4 to 8 GB of RAM more programs fit open and there is less stutter from using the disk.
+Contra: uses a bit of CPU to compress. With 16 GB or more it barely changes anything. It doesn't go together with "Turn off program preloading (SysMain)", which turns it off: if you check both, the app asks which one to keep.
 
 [Debloat tim]
 Titulo: Turn off modern text input
@@ -117,9 +117,9 @@ Contra: those programs no longer open by themselves: you open them when you need
 
 [Debloat tel]
 Titulo: Reduce telemetry
-Hace: turns off the service that sends data to Microsoft and its tasks (disk and power diagnostics, error queue, MAR backup, startup measurement and maps), and sets the level Windows asks for to get new versions sooner.
-Favor: fewer background processes using disk and CPU, and you get 26H2 first, which uses less RAM.
-Contra: it's not a total shutdown of data: it's the middle ground to keep getting new things. Task Manager stops measuring the startup impact of programs.
+Hace: turns off the telemetry service (DiagTrack) and its scheduled tasks (disk and power diagnostics, error queue, startup measurement and maps). It leaves diagnostic data at the level Windows needs to keep offering new versions, like 26H2.
+Favor: less data sent to Microsoft and fewer background processes using disk and CPU, without losing updates.
+Contra: it doesn't cut all data: it's the middle ground to keep getting what's new. Task Manager stops measuring the startup impact of programs.
 
 [Debloat wg]
 Titulo: Disable Widgets
@@ -135,9 +135,9 @@ Contra: you open Task View with Win+Tab.
 
 [Debloat do]
 Titulo: Don't share updates
-Hace: your PC stops sending updates to other PCs over the internet.
-Favor: it doesn't use your upload bandwidth and there's less risk of lag in matches.
-Contra: none for you.
+Hace: turns off Delivery Optimization between PCs: your PC downloads updates only from Microsoft's servers and stops sharing pieces of them with other PCs on the internet or your network.
+Favor: it doesn't spend your upload sending updates to others, and there's less risk of lag in matches.
+Contra: if you have several PCs at home, each one downloads updates on its own instead of passing them between each other.
 
 [Debloat wud]
 Titulo: No drivers from Windows Update
@@ -165,9 +165,9 @@ Contra: Start search no longer searches the internet.
 
 [Debloat sv]
 Titulo: Turn off rarely used services
-Hace: turns off the Fax, Maps, demo mode, location and error report services. Internet Explorer, Fax and Scan and the old Media Player are removed by "Remove legacy components".
+Hace: turns off the Fax, offline maps (MapsBroker), store demo mode (RetailDemo) and error reporting (WerSvc) services. Location isn't touched: "Turn off Windows location" does that. Internet Explorer, Fax and Scan and the old Media Player are removed by "Remove old components".
 Favor: fewer services loaded in Windows.
-Contra: you can't send faxes from Windows, apps that use your location can't find it and Windows doesn't collect error reports.
+Contra: you can't send faxes from Windows, offline maps don't update and Windows doesn't collect error reports.
 
 [Debloat rsv]
 Titulo: System services
@@ -183,7 +183,7 @@ Contra: Game Pass, Minecraft (Bedrock and the Launcher), Store games with cloud 
 
 [Debloat svh]
 Titulo: Group service processes
-Hace: makes Windows group its services into a few svchost processes instead of one per service (SvcHostSplitThresholdInKB).
+Hace: makes Windows group its services into a few processes (svchost) instead of one per service, as it already does on its own on PCs with less than 3.5 GB of RAM.
 Favor: saves several hundred MB of RAM and lowers the process count.
 Contra: if one service hangs it can take down the ones sharing its process. Applies on restart.
 
@@ -225,9 +225,9 @@ Contra: the offline maps you downloaded don't update by themselves.
 
 [Debloat ter]
 Titulo: Disable Teredo
-Hace: turns off Teredo, an IPv6 tunnel Windows uses on top of IPv4.
-Favor: it can remove extra latency on some connections.
-Contra: it can affect Xbox party chat and NAT in Xbox games on PC.
+Hace: turns off Teredo, a tunnel Windows uses to have IPv6 when your internet only has IPv4. It's barely used: only for some direct connections between PCs.
+Favor: one less virtual network connection, and no program tries to connect through that tunnel, which is slower than your normal connection.
+Contra: it can affect Xbox party chat and the NAT type of Xbox games on PC.
 
 [Debloat tp]
 Titulo: Turn off Office telemetry
@@ -257,7 +257,7 @@ Contra: you have to update them manually now and then. It also stops updates for
 Titulo: Turn off Windows AI features
 Hace: turns off Click to Do, the AI agent in Settings, Copilot in search and app access to Windows generative AI.
 Favor: fewer AI processes and more privacy.
-Contra: you lose those features.
+Contra: you can't use Click to Do, the Settings agent or Copilot from search. The Copilot app isn't deleted: "System apps" does that.
 
 [Debloat iap]
 Titulo: Turn off AI in Notepad and Paint
@@ -396,9 +396,9 @@ Contra: the processor never rests: much more power use and heat even when you're
 
 [Gaming gm]
 Titulo: Turn on Game Mode
-Hace: turns on Game Mode.
-Favor: Windows prioritizes the game and holds back updates while you play.
-Contra: nothing important.
+Hace: turns on Windows Game Mode (Settings > Gaming > Game Mode).
+Favor: while you play, Windows gives the game priority and Windows Update doesn't install drivers or show restart notifications.
+Contra: none: it's how Windows comes.
 
 [Gaming xb]
 Titulo: Delete the Xbox Game Bar app
@@ -456,9 +456,9 @@ Contra: if the driver doesn't support it well, after restarting you may see a bl
 
 [Gaming pca]
 Titulo: Turn off the compatibility assistant
-Hace: turns off the Program Compatibility Assistant.
-Favor: avoids windows that steal focus during a match.
-Contra: it doesn't warn you about problems with old programs.
+Hace: turns off the Program Compatibility Assistant (PcaSvc), the service that watches old programs and shows pop-ups like "This program might not have installed correctly".
+Favor: those pop-ups no longer appear, and they can show up mid-match and pull you out of the game.
+Contra: Windows no longer warns you or offers to fix old programs that fail.
 
 [Gaming tr]
 Titulo: System timer
@@ -468,15 +468,15 @@ Contra: more power use and heat, especially on laptops.
 
 [Gaming ram]
 Titulo: Automatic RAM cleanup
-Hace: empties standby memory when less than 1024 MB are free.
-Favor: avoids stutter when RAM fills up.
-Contra: what was cached is read from disk again.
+Hace: a small background program empties the standby memory (files Windows keeps in free RAM to reopen them quickly) when less than 1024 MB is free.
+Favor: can prevent stutter in games that hitch when that cache fills the RAM.
+Contra: what was in that cache is read from disk again next time. On most PCs Windows already frees that memory by itself when a game needs it.
 
 [Gaming sm]
-Titulo: Disable SysMain and Prefetch
-Hace: turns off SysMain and Prefetch, which preload programs into RAM.
-Favor: leaves more RAM free for the game.
-Contra: some programs open a bit slower the first time. It also leaves memory compression without effect, since it depends on SysMain (with 16 GB or more you barely notice); so it cannot be used together with "Turn on memory compression".
+Titulo: Turn off program preloading (SysMain)
+Hace: turns off SysMain (formerly Superfetch), the service that learns which programs you use and preloads them into free RAM, and Prefetch, which records how each program starts so it opens faster. Memory compression also stays off, because it depends on SysMain.
+Favor: Windows stops reading the disk in the background to preload programs, and the RAM used for that preloading is freed. With 16 GB or more and an SSD, the difference in games is usually small.
+Contra: programs you use often open a bit slower the first time after turning the PC on. Without memory compression, when RAM fills up Windows uses the disk sooner. It doesn't go together with "Turn on memory compression": if you check both, the app asks which one to keep.
 
 [Gaming pe]
 Titulo: Disable USB power saving
@@ -498,9 +498,9 @@ Contra: HDDs keep spinning while the PC is on: a bit more noise and power use.
 
 [Gaming nic]
 Titulo: Disable network power saving
-Hace: turns off power saving on the network card.
-Favor: fewer ping spikes.
-Contra: a bit more power use; on bad cards it can cause drops.
+Hace: turns off, on your connected network adapters, the options that lower link power when there is little traffic (Energy Efficient Ethernet, Green Ethernet and Power Saving Mode, depending on the adapter). Wake-on-LAN isn't touched.
+Favor: avoids ping spikes and micro-drops when the adapter wakes up from power saving.
+Contra: the adapter uses a bit more power at idle; on some adapters it can cause drops, and R reverts it.
 
 [Gaming dup]
 Titulo: Limit the cable to 1 Gbps
@@ -528,9 +528,9 @@ Contra: it doesn't lower in-game ping. It leaves a Windows scheduled task (BrioD
 
 [Gaming mi]
 Titulo: Disable memory integrity
-Hace: turns off Windows Memory integrity (aka Core Isolation / HVCI).
-Favor: more FPS in some games.
-Contra: less protection against malicious drivers. If you have Riot Vanguard, it gets removed: RESTART THE PC WITHOUT FAIL before reinstalling it (or opening VALORANT or LoL), or errors and install loops can happen.
+Hace: turns off Memory integrity (HVCI), found in Windows Security > Device security > Core isolation. When it's on, Windows uses virtualization to check that each driver is trustworthy before letting it load. Asks to restart.
+Favor: in some games, especially with older processors, a few more FPS; on new PCs it's usually little.
+Contra: a malicious driver or one with security flaws can load without Windows stopping it. If you have Riot Vanguard, it gets removed: RESTART THE PC WITHOUT FAIL before reinstalling it (or opening VALORANT or LoL), or errors and install loops can happen.
 
 [Gaming vbs]
 Titulo: Disable VBS
@@ -545,16 +545,16 @@ Favor: on older processors (Intel 8th gen or earlier) it can give a few more FPS
 Contra: your PC is left exposed: a malicious web page or program could read data from memory, like passwords. Don't use it on a PC with important data or one shared by several people. Some anti-cheats or work programs may complain.
 
 [Gaming wsr]
-Titulo: Disable Windows Search
-Hace: turns off file indexing.
-Favor: frees disk and CPU.
-Contra: Start search is slower.
+Titulo: Turn off the search index (Windows Search)
+Hace: turns off the Windows Search service (WSearch), which reads your files in the background and builds an index to find them instantly. Search itself stays: the Start and File Explorer search boxes are still there.
+Favor: Windows stops reading the disk and using CPU to keep the index up to date (noticeable after copying or downloading many files), and the service's RAM is freed.
+Contra: finding files gets slower: File Explorer goes through folders one by one and Start may not show files (apps are still found). Classic Outlook and other programs that use the index also search more slowly.
 
 [Gaming stg]
-Titulo: Disable Storage Sense
-Hace: Windows stops deleting temporary files on its own.
-Favor: it doesn't delete anything by itself while you play.
-Contra: you do the cleaning yourself, for example with the app's Clean cache.
+Titulo: Turn off Storage Sense
+Hace: turns off Storage Sense: Windows stops deleting temporary files and old items in the Recycle Bin and Downloads on its own (depending on how you had it set up).
+Favor: Windows doesn't delete anything without telling you, for example something you left in the Recycle Bin or Downloads, and doesn't clean the disk in the middle of a match.
+Contra: you do the cleaning yourself, for example with the app's Clean cache. Storage Sense can't be turned on from Settings until you restore this option.
 
 [Gaming ext]
 Titulo: Show file extensions
@@ -569,10 +569,10 @@ Favor: you find folders like AppData, where games keep configs and saves.
 Contra: you see hidden system files: don't delete them if you don't know what they are.
 
 [Gaming md]
-Titulo: No menu delay
-Hace: lowers the wait when opening menus from 400 to 0 ms.
-Favor: Windows feels faster.
-Contra: none.
+Titulo: Submenus without delay
+Hace: lowers from 400 to 0 ms how long Windows waits before opening a submenu when you hover (for example, Send to or Open with in the right-click menu).
+Favor: submenus open instantly and Windows feels faster.
+Contra: if you move the mouse quickly over a menu, a submenu you didn't want may open.
 
 # ============================================================
 # LIMPIEZA

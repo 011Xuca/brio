@@ -3163,9 +3163,9 @@ $ListaOpciones = @(
     @{
         Id = 'gm'; Seccion = 'MODO JUEGO Y GAME BAR'
         Q = '- Desea activar el Modo Juego? (Viene asi en Windows; no toca la Game Bar ni Xbox)'
-        Hace = 'activa el Modo Juego.'
-        Favor = 'Windows prioriza el juego y frena actualizaciones mientras jugas.'
-        Contra = 'ninguno importante.'
+        Hace = 'activa el Modo Juego de Windows (Configuracion > Juegos > Modo Juego).'
+        Favor = 'mientras jugas, Windows le da prioridad al juego y Windows Update no instala drivers ni muestra avisos de reinicio.'
+        Contra = 'ninguno: es como viene Windows.'
         S = {
             # El atajo del boton Xbox del joystick ahora lo apaga "Borrar la app Xbox Game Bar" (xb), que avisa antes
             Opt-Ini 'Modo Juego'
@@ -3444,9 +3444,9 @@ $ListaOpciones = @(
     @{
         Id = 'pca'; Seccion = 'GRAFICOS'
         Q = '- Desea apagar el Asistente de compatibilidad de programas? (PcaSvc: evita ventanas que roban el foco en partida; pide reiniciar)'
-        Hace = 'apaga el Asistente de compatibilidad de programas.'
-        Favor = 'evita ventanas que te roban el foco en partida.'
-        Contra = 'no te avisa de problemas con programas viejos.'
+        Hace = 'apaga el Asistente para la compatibilidad de programas (PcaSvc), el servicio que vigila los programas viejos y muestra carteles como "Puede que este programa no se haya instalado correctamente".'
+        Favor = 'no salen esos carteles, que pueden aparecer en medio de una partida y sacarte del juego.'
+        Contra = 'Windows ya no te avisa ni te ofrece arreglar los programas viejos que fallan.'
         S = {
             Opt-Ini 'Asistente de compatibilidad (PcaSvc)'
             Svc 'PcaSvc' 'disabled' '4'
@@ -3485,10 +3485,10 @@ $ListaOpciones = @(
     },
     @{
         Id = 'ram'; Seccion = 'LIMPIEZA DE RAM (STANDBY LIST)'
-        Q = '- Desea activar la limpieza automatica de RAM en espera? (Vacia el cache al bajar de 1024 MB libres)'
-        Hace = 'vacia la memoria en espera cuando quedan menos de 1024 MB libres.'
-        Favor = 'evita tirones cuando la RAM se llena.'
-        Contra = 'lo que estaba guardado en cache se vuelve a leer del disco.'
+        Q = '- Desea activar la limpieza automatica de la memoria en espera? (Vacia la cache de la RAM cuando quedan menos de 1024 MB libres)'
+        Hace = 'un programa chico en segundo plano vacia la memoria en espera (archivos que Windows guarda en la RAM libre para volver a abrirlos rapido) cuando quedan menos de 1024 MB libres.'
+        Favor = 'puede evitar tirones en los juegos que se traban cuando esa cache llena la RAM.'
+        Contra = 'lo que estaba en esa cache se vuelve a leer del disco la proxima vez. En la mayoria de las PCs Windows ya libera esa memoria solo cuando un juego la pide.'
         S = {
             Opt-Ini 'Limpieza de RAM automatica'
             Resps (Act 'RAM_ON')
@@ -3502,10 +3502,10 @@ $ListaOpciones = @(
     },
     @{
         Id = 'sm'; Seccion = 'LIMPIEZA DE RAM (STANDBY LIST)'
-        Q = '- Desea desactivar SysMain y Prefetch? (Deja la RAM libre; hace falta 16 GB y SSD)'
-        Hace = 'apaga SysMain y Prefetch, que precargan programas en la RAM.'
-        Favor = 'deja mas RAM libre para el juego.'
-        Contra = 'algunos programas abren un poco mas lento la primera vez. Tambien deja sin efecto la compresion de memoria, que depende de SysMain (con 16 GB o mas casi no se nota); por eso no se puede usar junto con "Activar la compresion de memoria".'
+        Q = '- Desea apagar la precarga de programas (SysMain y Prefetch)? (Necesita 16 GB de RAM y Windows en SSD)'
+        Hace = 'apaga SysMain (antes llamado Superfetch), el servicio que aprende que programas usas y los deja cargados de antemano en la RAM libre, y Prefetch, que anota como arranca cada programa para abrirlo mas rapido. Tambien queda apagada la compresion de memoria, porque depende de SysMain.'
+        Favor = 'Windows deja de leer el disco en segundo plano para precargar programas y la RAM de esa precarga queda libre. Con 16 GB o mas y un SSD, la diferencia en los juegos suele ser chica.'
+        Contra = 'los programas que usas seguido abren un poco mas lento la primera vez despues de prender la PC. Sin la compresion de memoria, si la RAM se llena Windows usa antes el disco. No va junto con "Activar la compresion de memoria": si marcas las dos, la app te pregunta cual dejar.'
         Saltar = {
             if ((Respuesta 'sm') -ne 'S') { return $false }
             if (($RamGB -ge 16) -and (-not $EsHdd)) { return $false }
@@ -3588,9 +3588,9 @@ $ListaOpciones = @(
     @{
         Id = 'nic'; Seccion = 'ENERGIA Y RED'
         Q = '- Desea desactivar el ahorro de energia de la red? (Menos picos de ping; no toca Wake-on-LAN; pide reiniciar)'
-        Hace = 'apaga el ahorro de energia de la placa de red.'
-        Favor = 'menos picos de ping.'
-        Contra = 'un poco mas de consumo; en placas malas puede causar cortes, y R lo vuelve atras.'
+        Hace = 'apaga en tus placas de red conectadas las opciones que bajan la potencia del enlace cuando hay poco trafico (Energy Efficient Ethernet, Green Ethernet y Power Saving Mode, segun la placa). Wake-on-LAN no se toca.'
+        Favor = 'evita picos de ping y microcortes cuando la placa sale del modo de ahorro.'
+        Contra = 'la placa gasta un poco mas en reposo; en algunas placas puede causar cortes, y R lo vuelve atras.'
         S = {
             Opt-Ini 'Ahorro de energia de la placa de red'
             Resps (Act 'NIC_OFF')
@@ -3677,9 +3677,9 @@ $ListaOpciones = @(
     @{
         Id = 'mi'; Seccion = 'SEGURIDAD (MAS RENDIMIENTO)'
         Q = '- Desea desactivar la Integridad de memoria? (Mas rendimiento, menos proteccion contra drivers maliciosos)'
-        Hace = 'apaga la Integridad de memoria de Windows.'
-        Favor = 'mas FPS en algunos juegos.'
-        Contra = 'menos proteccion contra drivers maliciosos. Si tenes Riot Vanguard, se borra: REINICIA LA PC SIN FALTA antes de volver a instalarlo (o abrir VALORANT o LoL), o pueden salir errores y bucles de instalacion.'
+        Hace = 'apaga la Integridad de memoria (HVCI), que esta en Seguridad de Windows > Seguridad del dispositivo > Aislamiento del nucleo. Con ella prendida, Windows usa la virtualizacion para revisar que cada driver sea confiable antes de dejarlo cargar. Pide reiniciar.'
+        Favor = 'en algunos juegos, sobre todo con procesadores viejos, unos FPS mas; en PCs nuevas suele ser poco.'
+        Contra = 'un driver malicioso o con fallas de seguridad puede cargarse sin que Windows lo frene. Si tenes Riot Vanguard, se borra: REINICIA LA PC SIN FALTA antes de volver a instalarlo (o abrir VALORANT o LoL), o pueden salir errores y bucles de instalacion.'
         S = {
             Opt-Ini 'Integridad de memoria'
             Reg-Set 'HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity' 'Enabled' 'REG_DWORD' '0'
@@ -3808,10 +3808,10 @@ $ListaOpciones = @(
     },
     @{
         Id = 'wsr'; Seccion = 'BUSQUEDA, ALMACENAMIENTO Y EXPLORADOR'
-        Q = '- Desea desactivar Windows Search? (Sin indexado: libera disco y CPU, pero la busqueda del Inicio es mas lenta)'
-        Hace = 'apaga el indexado de archivos.'
-        Favor = 'libera disco y CPU.'
-        Contra = 'la busqueda del Inicio es mas lenta.'
+        Q = '- Desea apagar el indice de busqueda (Windows Search)? (Windows deja de indexar tus archivos; buscar archivos se vuelve mas lento)'
+        Hace = 'apaga el servicio Windows Search (WSearch), que lee tus archivos en segundo plano y arma un indice para encontrarlos al instante. No saca la busqueda: el cuadro del Inicio y el del Explorador siguen estando.'
+        Favor = 'Windows deja de leer el disco y usar CPU para mantener el indice al dia (se nota despues de copiar o descargar muchos archivos) y se libera la RAM del servicio.'
+        Contra = 'buscar archivos se vuelve mas lento: el Explorador recorre las carpetas una por una y el Inicio puede no mostrar archivos (las apps se siguen encontrando). Outlook clasico y otros programas que usan el indice tambien buscan mas lento.'
         S = {
             Opt-Ini 'Windows Search'
             Svc 'WSearch' 'disabled' '4'
@@ -3827,10 +3827,10 @@ $ListaOpciones = @(
     },
     @{
         Id = 'stg'; Seccion = 'BUSQUEDA, ALMACENAMIENTO Y EXPLORADOR'
-        Q = '- Desea desactivar Storage Sense? (Windows deja de borrar archivos temporales por su cuenta)'
-        Hace = 'Windows deja de borrar archivos temporales por su cuenta.'
-        Favor = 'no borra nada solo mientras jugas.'
-        Contra = 'la limpieza la haces vos, por ejemplo con Limpiar cache de la app.'
+        Q = '- Desea apagar el Sensor de almacenamiento (Storage Sense)? (Windows deja de borrar archivos por su cuenta)'
+        Hace = 'apaga el Sensor de almacenamiento: Windows deja de borrar por su cuenta los archivos temporales y lo viejo de la Papelera y de Descargas (segun como lo tuvieras configurado).'
+        Favor = 'Windows no borra nada sin avisarte, por ejemplo algo que dejaste en la Papelera o en Descargas, ni limpia el disco en medio de una partida.'
+        Contra = 'la limpieza la haces vos, por ejemplo con Limpiar cache de la app. El Sensor no se puede prender desde Configuracion hasta que restablezcas esta opcion.'
         S = {
             Opt-Ini 'Storage Sense'
             Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\StorageSense' 'AllowStorageSenseGlobal' 'REG_DWORD' '0'
@@ -3966,10 +3966,10 @@ $ListaOpciones = @(
     },
     @{
         Id = 'md'; Seccion = 'AJUSTES EXTRA'
-        Q = '- Desea quitar el retraso de los menus? (Baja de 400 a 0 ms la espera al abrir menus; todo se siente mas rapido)'
-        Hace = 'baja de 400 a 0 ms la espera al abrir menus.'
-        Favor = 'Windows se siente mas rapido.'
-        Contra = 'ninguno.'
+        Q = '- Desea quitar el retraso de los submenus? (Se abren al instante al pasar el mouse, sin esperar 400 ms)'
+        Hace = 'baja de 400 a 0 ms lo que Windows espera antes de abrir un submenu al pasar el mouse (por ejemplo, Enviar a o Abrir con del clic derecho).'
+        Favor = 'los submenus se abren al instante y Windows se siente mas rapido.'
+        Contra = 'si pasas el mouse rapido por un menu, puede abrirse un submenu que no querias.'
         S = {
             Opt-Ini 'Retraso de menus'
             Reg-Set 'HKCU\Control Panel\Desktop' 'MenuShowDelay' 'REG_SZ' '0'
