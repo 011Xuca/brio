@@ -9,6 +9,7 @@ Todo lo que cambió en cada versión de **Brío**. La más nueva va arriba.
 - **Zona gamer, Modo foco: elegís tus juegos.** Con **Editar juegos del Modo foco** armás tu lista y la tecla Windows se bloquea solo mientras estás en uno de ellos, a pantalla completa o en ventana. Sin lista sigue actuando con cualquier juego a pantalla completa. La lista vale apenas la guardás.
 
 ### Cambios
+- **Barra de búsqueda mejorada.** Los resultados salen ordenados por parecido con lo que escribís (el título pesa más que la categoría o la descripción), así la opción que buscás queda arriba. Tolera errores de tipeo ("optimisacion", "telemtria"), singular y plural, y palabras juntas o con guion ("gamebar", "wifi"). Si ninguna opción tiene todo lo que escribiste, muestra las más parecidas.
 - **Desactivar VBS** también apaga el escenario de Windows Hello que podía dejar VBS encendido, y **Restablecer** lo devuelve. Puede que tengas que configurar de nuevo el PIN, la huella o la cara: asegurate de saber tu contraseña.
 - Los enlaces a la web apuntan a **xuca.app**.
 

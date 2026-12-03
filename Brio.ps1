@@ -285,6 +285,132 @@ function Sin-Acentos([string]$t) {
     return ([regex]::Replace($t.Normalize([Text.NormalizationForm]::FormD), '\p{Mn}', '')).ToLowerInvariant()
 }
 
+# ------------------------------------------------------------
+# Motor de la barra de busqueda: cada tarjeta recibe un puntaje segun cuanto se parece a lo escrito.
+# Pesa mas una coincidencia en el titulo que en la categoria o la descripcion, y mas la palabra entera que el comienzo
+# o un pedazo. Si una palabra no aparece en ningun lado, se buscan las que se le parecen (errores de tipeo).
+# ------------------------------------------------------------
+$BuscaVacias = @('a', 'al', 'con', 'de', 'del', 'el', 'en', 'la', 'las', 'lo', 'los', 'mi', 'o', 'para', 'por', 'que', 'un', 'una', 'y', 'an', 'and', 'for', 'in', 'my', 'of', 'the', 'to')
+# Lo que se guarda en cada tarjeta ($titulo, $seccion y $cuerpo ya traducidos); las palabras se separan en la primera busqueda
+function Datos-Busqueda([string]$titulo, [string]$seccion, [string]$cuerpo) {
+    return @{ T = (Sin-Acentos $titulo); S = (Sin-Acentos $seccion); C = (Sin-Acentos $cuerpo); PT = $null; PS = $null; PC = $null }
+}
+# Palabras sueltas de un texto; las que van con guion tambien juntas ("wi-fi" se encuentra como "wifi")
+function Palabras-De([string]$t) {
+    $h = New-Object 'System.Collections.Generic.HashSet[string]'
+    foreach ($w in [regex]::Split($t, '[^a-z0-9]+')) { if ($w) { [void]$h.Add($w) } }
+    foreach ($m in [regex]::Matches($t, '[a-z0-9]+(?:-[a-z0-9]+)+')) { [void]$h.Add($m.Value.Replace('-', '')) }
+    return , ([string[]]@($h))
+}
+# Coincidencia directa de lo escrito ($q) con una palabra: de 0 (nada) a 1 (la misma palabra)
+function Calidad-Directa([string]$q, [string]$w) {
+    if ($w -eq $q) { return 1.0 }
+    if (($q.Length -ge 4) -and $q.EndsWith('s') -and (($w -eq $q.Substring(0, $q.Length - 1)) -or ($q.EndsWith('es') -and ($w -eq $q.Substring(0, $q.Length - 2))))) { return 0.9 }
+    if ($w.StartsWith($q, [StringComparison]::Ordinal)) { return (0.75 + 0.15 * $q.Length / $w.Length) }
+    # En el medio de otra palabra solo desde 4 letras ("ram" no tiene que encontrar "programa")
+    if (($q.Length -ge 4) -and $w.Contains($q)) { return (0.4 + 0.15 * $q.Length / $w.Length) }
+    return 0.0
+}
+# Parecido por letras: cuantas hay que cambiar, agregar, sacar o dar vuelta para llegar de $q a la palabra (o a su comienzo)
+function Calidad-Parecida([string]$q, [string]$w) {
+    $n = $q.Length
+    if (($n -lt 4) -or ($q -match '\d')) { return 0.0 }
+    $max = $(if ($n -le 6) { 1 } elseif ($n -le 10) { 2 } else { 3 })
+    if ($w.Length -lt ($n - $max)) { return 0.0 }
+    # Filtro rapido: sin la primera letra igual ni dos letras seguidas en comun no vale la pena comparar
+    if ($q[0] -ne $w[0]) {
+        $comun = $false
+        for ($i = 0; $i -lt ($n - 1); $i++) { if ($w.Contains($q.Substring($i, 2))) { $comun = $true; break } }
+        if (-not $comun) { return 0.0 }
+    }
+    $m = [math]::Min($w.Length, $n + $max)
+    $ant2 = $null
+    $ant = New-Object int[] ($m + 1)
+    for ($j = 0; $j -le $m; $j++) { $ant[$j] = $j }
+    for ($i = 1; $i -le $n; $i++) {
+        $act = New-Object int[] ($m + 1)
+        $act[0] = $i; $menor = $i
+        for ($j = 1; $j -le $m; $j++) {
+            $c = $(if ($q[$i - 1] -eq $w[$j - 1]) { 0 } else { 1 })
+            $v = $ant[$j - 1] + $c
+            if (($ant[$j] + 1) -lt $v) { $v = $ant[$j] + 1 }
+            if (($act[$j - 1] + 1) -lt $v) { $v = $act[$j - 1] + 1 }
+            if (($i -gt 1) -and ($j -gt 1) -and ($q[$i - 1] -eq $w[$j - 2]) -and ($q[$i - 2] -eq $w[$j - 1]) -and (($ant2[$j - 2] + 1) -lt $v)) { $v = $ant2[$j - 2] + 1 }
+            $act[$j] = $v
+            if ($v -lt $menor) { $menor = $v }
+        }
+        if ($menor -gt $max) { return 0.0 }
+        $ant2 = $ant; $ant = $act
+    }
+    if (($m -eq $w.Length) -and ($ant[$m] -le $max)) { return (0.6 * (1 - $ant[$m] / $n)) }
+    # Todavia escribiendo (con error): se parece al comienzo de una palabra mas larga
+    if ($n -ge 5) {
+        $pre = $n
+        for ($j = 1; $j -le $m; $j++) { if ($ant[$j] -lt $pre) { $pre = $ant[$j] } }
+        if ($pre -le $max) { return (0.45 * (1 - $pre / $n)) }
+    }
+    return 0.0
+}
+# Puntua cada elemento de $datos (los de Datos-Busqueda) contra la consulta. Puntos[i] = 0 es que no se muestra.
+# Aproximada: hubo que corregir alguna palabra, o ninguna tarjeta tiene todas (ahi quedan las que mas tienen).
+function Puntuar-Busqueda($datos, [string]$consulta) {
+    $datos = @($datos)
+    $puntos = New-Object double[] $datos.Count
+    $frase = ((Sin-Acentos $consulta).Trim() -replace '(?<=[a-z0-9])-(?=[a-z0-9])', '') -replace '\s+', ' '
+    $pal = @([regex]::Split($frase, '[^a-z0-9]+') | Where-Object { $_ } | Select-Object -Unique)
+    $utiles = @($pal | Where-Object { $BuscaVacias -notcontains $_ })
+    if ($utiles.Count -gt 0) { $pal = $utiles }
+    if (($pal.Count -eq 0) -or ($datos.Count -eq 0)) { return @{ Puntos = $puntos; Aproximada = $false } }
+    $vocab = New-Object 'System.Collections.Generic.HashSet[string]'
+    foreach ($d in $datos) {
+        if ($null -eq $d.PT) { $d.PT = Palabras-De $d.T; $d.PS = Palabras-De $d.S; $d.PC = Palabras-De $d.C }
+        $vocab.UnionWith([string[]]$d.PT); $vocab.UnionWith([string[]]$d.PS); $vocab.UnionWith([string[]]$d.PC)
+    }
+    # Para cada palabra escrita, que palabras del texto le corresponden y cuanto
+    $aprox = $false
+    $mapas = @(foreach ($q in $pal) {
+        $mapa = New-Object 'System.Collections.Generic.Dictionary[string,double]' ([StringComparer]::Ordinal)
+        foreach ($w in $vocab) { if ($w.Contains($q) -or ($q.Length -ge 4)) { $c = Calidad-Directa $q $w; if ($c -gt 0) { $mapa[$w] = $c } } }
+        # Dos palabras escritas juntas ("gamebar" por "game bar")
+        $junta = $null; $hayJunta = $false
+        if ($q.Length -ge 6) {
+            $junta = New-Object regex ('\b(?:' + (@(for ($k = 2; $k -le ($q.Length - 2); $k++) { $q.Substring(0, $k) + ' ' + $q.Substring($k) }) -join '|') + ')')
+            foreach ($d in $datos) { if ($junta.IsMatch($d.T) -or $junta.IsMatch($d.C)) { $hayJunta = $true; break } }
+        }
+        if (($mapa.Count -eq 0) -and (-not $hayJunta)) {
+            foreach ($w in $vocab) { $c = Calidad-Parecida $q $w; if ($c -gt 0) { $mapa[$w] = $c; $aprox = $true } }
+        }
+        @{ Mapa = $mapa; Junta = $(if ($hayJunta) { $junta } else { $null }) }
+    })
+    $tiene = New-Object int[] $datos.Count
+    $mejor = 0
+    for ($i = 0; $i -lt $datos.Count; $i++) {
+        $d = $datos[$i]; $total = 0.0
+        foreach ($m in $mapas) {
+            $p = 0.0; $c = 0.0
+            if ($m.Junta) { if ($m.Junta.IsMatch($d.T)) { $p = 7.0 } elseif ($m.Junta.IsMatch($d.C)) { $p = 1.4 } }
+            if ($m.Mapa.Count -gt 0) {
+                foreach ($w in $d.PT) { if ($m.Mapa.TryGetValue($w, [ref]$c) -and (($c * 10) -gt $p)) { $p = $c * 10 } }
+                foreach ($w in $d.PS) { if ($m.Mapa.TryGetValue($w, [ref]$c) -and (($c * 4) -gt $p)) { $p = $c * 4 } }
+                foreach ($w in $d.PC) { if ($m.Mapa.TryGetValue($w, [ref]$c) -and (($c * 2) -gt $p)) { $p = $c * 2 } }
+            }
+            if ($p -gt 0) { $total += $p; $tiene[$i]++ }
+        }
+        if ($total -gt 0) {
+            # La frase tal cual en el titulo (y mas si empieza asi) va primero
+            if ($d.T.Contains($frase)) { $total += 8; if ($d.T.StartsWith($frase, [StringComparison]::Ordinal)) { $total += 4 } }
+            elseif ($d.C.Contains($frase) -and ($pal.Count -gt 1)) { $total += 2 }
+        }
+        $puntos[$i] = $total
+        if ($tiene[$i] -gt $mejor) { $mejor = $tiene[$i] }
+    }
+    # Se muestran las que tienen todas las palabras; si ninguna las tiene, las que mas tienen (al menos la mitad)
+    $minimo = [math]::Max($mejor, [int][math]::Ceiling($pal.Count / 2.0))
+    for ($i = 0; $i -lt $datos.Count; $i++) { if ($tiene[$i] -lt $minimo) { $puntos[$i] = 0 } }
+    if (($mejor -gt 0) -and ($mejor -lt $pal.Count)) { $aprox = $true }
+    return @{ Puntos = $puntos; Aproximada = $aprox }
+}
+
 function Con-Enie([string]$t) {
     if (-not $t) { return $t }
     if ($script:Trad) { $t = Traducir $t }
@@ -2953,7 +3079,7 @@ function Nueva-Tarjeta($it, $casillas, [bool]$marcada, [string]$pagina) {
     # Si tiene las dos cosas gana el color de drivers (es lo mas importante)
     if ($drv) { Caja-Borde $card $ColorDrv } elseif ($adv) { Caja-Borde $card '#E5B567' }
     # Lo que encuentra la barra de busqueda (ya traducido)
-    $card.Tag.Busca = Sin-Acentos ((@($it.Titulo, $it.Seccion, $it.Hace, $it.Favor, $it.Contra, $adv, $drv) | Where-Object { $_ } | ForEach-Object { Con-Enie $_ }) -join ' ')
+    $card.Tag.Busca = Datos-Busqueda (Con-Enie $it.Titulo) (Con-Enie $it.Seccion) ((@($it.Hace, $it.Favor, $it.Contra, $adv, $drv) | Where-Object { $_ } | ForEach-Object { Con-Enie $_ }) -join ' ')
     $card.Child = $sp
     $casillas[$it.Id] = $cb
     if ($pagina) {
@@ -4985,7 +5111,7 @@ function Nueva-AppRec($a) {
     $sp.Children.Add($fila) | Out-Null
     $g.Children.Add($sp) | Out-Null
     $card.Child = $g
-    $card.Tag.Busca = Sin-Acentos ((@($a.Nombre, $a.Texto, $a.Sec) | ForEach-Object { Con-Enie $_ }) -join ' ')
+    $card.Tag.Busca = Datos-Busqueda (Con-Enie $a.Nombre) (Con-Enie $a.Sec) (Con-Enie $a.Texto)
     return $card
 }
 
@@ -5339,7 +5465,7 @@ function Nueva-Config($c) {
     $sp.Children.Add($b) | Out-Null
     $g.Children.Add($sp) | Out-Null
     $card.Child = $g
-    $card.Tag.Busca = Sin-Acentos ($c.Nombre + ' ' + $c.Desc)
+    $card.Tag.Busca = Datos-Busqueda $c.Nombre '' $c.Desc
     return $card
 }
 
@@ -5971,6 +6097,7 @@ function Bloquear([bool]$si) {
 # En Debloat y Gaming se muestran las dos paginas juntas con solo las tarjetas que coinciden:
 # se marcan ahi mismo y "Aplicar seleccionadas" aplica lo marcado de las dos.
 # En Apps recomendadas y Configs recomendadas filtra solo esa pagina.
+# Los resultados se ordenan por parecido (ver Puntuar-Busqueda): primero la categoria con el mejor y, adentro, las tarjetas.
 # ------------------------------------------------------------
 $PagBusca = @('Debloat', 'Gaming', 'Apps', 'Adicional')
 $script:Buscando = $false
@@ -5998,8 +6125,76 @@ function Cab-Visible($cab, [string]$v) {
     if ((Es-Plegable $cab) -and $cab.Tag.Marco) { $cab.Tag.Marco.Visibility = $v }
 }
 
-# Deja solo las tarjetas que tienen todas las palabras; devuelve cuantas quedaron
-function Filtrar-Panel($panel, $pal) {
+# Las tarjetas que se pueden buscar de una pagina
+function Tarjetas-Panel($panel) {
+    foreach ($h0 in @(Hijos-Panel $panel)) {
+        foreach ($h in @($(if ($h0 -is [Windows.Controls.Primitives.UniformGrid]) { $h0.Children } else { $h0 }))) { if (Es-Buscable $h) { $h } }
+    }
+}
+
+# Orden original de los paneles que la busqueda reacomodo (para devolverlos como estaban)
+$script:BuscaOrden = New-Object 'System.Collections.Generic.Dictionary[object,object]'
+function Poner-Hijos($panel, $lista) {
+    $igual = ($panel.Children.Count -eq $lista.Count)
+    for ($i = 0; $igual -and ($i -lt $lista.Count); $i++) { if (-not [object]::ReferenceEquals($panel.Children[$i], $lista[$i])) { $igual = $false } }
+    if ($igual) { return }
+    $panel.Children.Clear()
+    foreach ($h in $lista) { [void]$panel.Children.Add($h) }
+}
+# El orden de fabrica de un panel. Si cambio su contenido (la lista de Configs se vuelve a armar), vale el de ahora.
+function Orden-Original($panel) {
+    $g = $null
+    if ($script:BuscaOrden.TryGetValue($panel, [ref]$g)) {
+        if (($g.Count -eq $panel.Children.Count) -and (@($g | Where-Object { -not $panel.Children.Contains($_) }).Count -eq 0)) { return , $g }
+    }
+    $g = @($panel.Children)
+    $script:BuscaOrden[$panel] = $g
+    return , $g
+}
+# De mayor a menor puntaje; los empatados quedan en su orden de siempre
+function Por-Puntaje($lista, [scriptblock]$puntaje) {
+    $n = 0
+    $x = @(foreach ($e in $lista) { [pscustomobject]@{ E = $e; P = [double](& $puntaje $e); N = $n }; $n++ })
+    return @($x | Sort-Object @{ Expression = 'P'; Descending = $true }, @{ Expression = 'N' } | ForEach-Object { $_.E })
+}
+function Puntos-De($h) { if (Es-Buscable $h) { return [double]$h.Tag.Puntos }; return 0.0 }
+# El mejor puntaje dentro de un elemento (tarjeta, grilla o recuadro de categoria)
+function Mejor-De($h) {
+    if (Es-Buscable $h) { return [double]$h.Tag.Puntos }
+    $m = 0.0
+    $hijos = @()
+    if ($h -is [Windows.Controls.Primitives.UniformGrid]) { $hijos = @($h.Children) }
+    elseif (($h -is [Windows.Controls.Border]) -and ($h.Tag -is [string]) -and ($h.Tag -eq 'Marco')) { $hijos = @($h.Child.Children) }
+    foreach ($x in $hijos) { $p = Mejor-De $x; if ($p -gt $m) { $m = $p } }
+    return $m
+}
+# Ordena las tarjetas de cada grilla y despues las categorias (recuadro, o titulo con lo que le sigue) por su mejor resultado
+function Ordenar-Panel($panel) {
+    foreach ($h in @(Hijos-Panel $panel)) {
+        if ($h -is [Windows.Controls.Primitives.UniformGrid]) { Poner-Hijos $h @(Por-Puntaje (Orden-Original $h) { param($e) Puntos-De $e }) }
+    }
+    $arriba = New-Object System.Collections.Generic.List[object]   # lo que va antes de la primera categoria no se mueve
+    $bloques = New-Object System.Collections.Generic.List[object]
+    foreach ($h in (Orden-Original $panel)) {
+        $marco = (($h -is [Windows.Controls.Border]) -and ($h.Tag -is [string]) -and ($h.Tag -eq 'Marco'))
+        if ($marco -or (Es-Seccion $h)) { $b = New-Object System.Collections.Generic.List[object]; $b.Add($h); $bloques.Add($b) }
+        elseif ($bloques.Count -gt 0) { $bloques[$bloques.Count - 1].Add($h) }
+        else { $arriba.Add($h) }
+    }
+    $nuevo = $arriba.ToArray() + @(Por-Puntaje $bloques { param($b) $m = 0.0; foreach ($x in $b) { $p = Mejor-De $x; if ($p -gt $m) { $m = $p } }; $m } | ForEach-Object { $_ })
+    Poner-Hijos $panel $nuevo
+}
+# Puntua juntas las tarjetas de esas paginas (cada una queda con su Tag.Puntos)
+function Puntuar-Paginas($claves, [string]$q) {
+    $cards = @(foreach ($k in $claves) { Tarjetas-Panel $Paginas[$k] })
+    $r = Puntuar-Busqueda @($cards | ForEach-Object { $_.Tag.Busca }) $q
+    for ($i = 0; $i -lt $cards.Count; $i++) { $cards[$i].Tag.Puntos = $r.Puntos[$i] }
+    return $r.Aproximada
+}
+
+# Deja solo las tarjetas con puntaje y las ordena; devuelve cuantas quedaron
+function Filtrar-Panel($panel) {
+    Ordenar-Panel $panel
     $n = 0; $cab = $null; $cabVis = $false
     foreach ($h0 in @(Hijos-Panel $panel)) {
         if (Es-Seccion $h0) {
@@ -6012,8 +6207,7 @@ function Filtrar-Panel($panel, $pal) {
         $vis = 0
         foreach ($h in $grp) {
             if (-not (Es-Buscable $h)) { continue }
-            $ok = $true
-            foreach ($w in $pal) { if (-not $h.Tag.Busca.Contains($w)) { $ok = $false; break } }
+            $ok = ($h.Tag.Puntos -gt 0)
             $h.Visibility = $(if ($ok) { 'Visible' } else { 'Collapsed' })
             if ($ok) { $n++; $vis++; $cabVis = $true }
         }
@@ -6029,6 +6223,9 @@ function Filtrar-Panel($panel, $pal) {
 }
 
 function Mostrar-TodoPanel($panel) {
+    foreach ($p in @(@($panel) + @(Hijos-Panel $panel | Where-Object { $_ -is [Windows.Controls.Primitives.UniformGrid] }))) {
+        if ($script:BuscaOrden.ContainsKey($p)) { Poner-Hijos $p (Orden-Original $p); [void]$script:BuscaOrden.Remove($p) }
+    }
     foreach ($h in @(Hijos-Panel $panel)) {
         if ($h -is [Windows.Controls.Primitives.UniformGrid]) { $h.Visibility = 'Visible'; foreach ($x in @($h.Children)) { if (Es-Buscable $x) { $x.Visibility = 'Visible' } } }
         elseif (Es-Seccion $h) { Cab-Visible $h 'Visible' }
@@ -6082,22 +6279,28 @@ $script:BuscaTimer.Add_Tick({
         if ($habia) { Ir-A $p }
         return
     }
-    $pal = @((Sin-Acentos $q) -split '\s+' | Where-Object { $_ })
     $n = 0
     if ($p -in 'Debloat', 'Gaming') {
         if (-not $script:Buscando) { Empezar-Busqueda }
+        $aprox = Puntuar-Paginas @('Debloat', 'Gaming') $q
         foreach ($k in 'Debloat', 'Gaming') {
-            $c = Filtrar-Panel $Paginas[$k] $pal
+            $c = Filtrar-Panel $Paginas[$k]
             $v = $(if ($c -gt 0) { 'Visible' } else { 'Collapsed' })
             $script:BuscaCab[$k].Visibility = $v; $Paginas[$k].Visibility = $v
             $n += $c
         }
+        # Arriba la pagina que tiene el mejor resultado (si empatan, en la que estabas)
+        $orden = $(if ($p -eq 'Gaming') { @('Gaming', 'Debloat') } else { @('Debloat', 'Gaming') })
+        $orden = @(Por-Puntaje $orden { param($k) $m = 0.0; foreach ($x in @(Tarjetas-Panel $Paginas[$k])) { if ($x.Tag.Puntos -gt $m) { $m = $x.Tag.Puntos } }; $m })
+        Poner-Hijos $spBusca @(foreach ($k in $orden) { $script:BuscaCab[$k]; $Paginas[$k] })
     } else {
-        $n = Filtrar-Panel $Paginas[$p] $pal
+        $aprox = Puntuar-Paginas @($p) $q
+        $n = Filtrar-Panel $Paginas[$p]
     }
     if ($n -eq 0) { $t = (Con-Enie 'No hay nada que coincida con') + ' "' + $q + '".' }
     else {
         $t = (Con-Enie 'Resultados:') + ' ' + $n + '.'
+        if ($aprox) { $t = (Con-Enie 'No hay una coincidencia exacta; esto es lo mas parecido.') + ' ' + $t }
         if ($p -in 'Debloat', 'Gaming') { $t += ' ' + (Con-Enie 'Marcalos aca mismo y toca Aplicar seleccionadas.') }
     }
     $ui.BuscarInfo.Text = $t
