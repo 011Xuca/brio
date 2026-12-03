@@ -1,0 +1,163 @@
+{
+  "_nota": "Guías de Brío que publica xuca.app: se editan acá y la web las toma de la rama main. Cada guía es una entrada de esta lista más el archivo guias/<slug>.html con el artículo. Los textos en inglés van en data-en. Los enlaces empiezan con https://, con / (dentro de xuca.app) o con #. Al cambiar una guía, actualizá \"modificado\".",
+  "guias": [
+    {
+      "slug": "debloat-windows-seguro",
+      "etiqueta": {
+        "es": "Brío · Windows",
+        "en": "Brío · Windows"
+      },
+      "titulo": {
+        "es": "Debloat de Windows: qué es seguro quitar y qué no",
+        "en": "Windows debloat: what is safe to remove and what is not"
+      },
+      "resumen": {
+        "es": "Qué significa \"debloat\", qué ganás de verdad, qué ajustes son reversibles y cuáles pueden dejarte sin actualizaciones, sin tienda o sin seguridad.",
+        "en": "What \"debloat\" means, what you really gain, which tweaks are reversible and which can leave you without updates, the Store or security."
+      },
+      "publicado": "2026-11-16",
+      "modificado": "2026-11-16",
+      "relacionadas": [
+        "navegador-ram-cpu-pestanas",
+        "preparar-windows-para-jugar",
+        "antes-de-optimizar-windows"
+      ],
+      "seo": {
+        "titulo": "Windows debloat: what is safe to remove and what is not · Xuca",
+        "descripcion": "What debloating Windows 10 and 11 is, what you really gain, which tweaks are safe and reversible and which are better avoided: Store, Windows Update, Defender and more.",
+        "descripcionEs": "Qué es el debloat de Windows 10 y 11, qué ganás realmente, qué ajustes son seguros y reversibles y cuáles conviene evitar: tienda, Windows Update, Defender y más.",
+        "claves": "debloat windows, debloat Windows 11, quitar bloatware Windows, qué servicios desactivar Windows, es seguro hacer debloat, 11 Xuca, 0 Xuca, 011xuca, @011xuca",
+        "clase": "p-op",
+        "tituloEn": "Windows debloat: what is safe to remove and what is not · 011Xuca",
+        "tituloEs": "Debloat de Windows: qué es seguro quitar y qué no · 011Xuca"
+      }
+    },
+    {
+      "slug": "preparar-windows-para-jugar",
+      "etiqueta": {
+        "es": "Brío · Gaming",
+        "en": "Brío · Gaming"
+      },
+      "titulo": {
+        "es": "Cómo preparar Windows para jugar: modo juego, energía, HAGS, MPO y pantalla completa",
+        "en": "How to set up Windows for gaming: Game Mode, power, HAGS, MPO and fullscreen"
+      },
+      "resumen": {
+        "es": "Los ajustes de Windows que más se discuten para jugar, explicados: qué hace cada uno, cuándo conviene y cuándo no.",
+        "en": "The most debated Windows gaming settings, explained: what each one does, when it helps and when it does not."
+      },
+      "publicado": "2026-11-16",
+      "modificado": "2026-11-19",
+      "relacionadas": [
+        "medir-fps-benchmark",
+        "debloat-windows-seguro",
+        "antes-de-optimizar-windows"
+      ],
+      "seo": {
+        "titulo": "How to set up Windows for gaming: Game Mode, power, HAGS, MPO and fullscreen · Xuca",
+        "descripcion": "What Game Mode, the power plan, hardware-accelerated GPU scheduling (HAGS), MPO and fullscreen versus borderless do, and when each one is worth using.",
+        "descripcionEs": "Qué hacen el modo juego, el plan de energía, la programación de GPU acelerada por hardware (HAGS), el MPO y la pantalla completa frente a sin bordes, y cuándo conviene cada uno.",
+        "claves": "optimizar windows 11 para jugar, modo juego Windows, HAGS, MPO, plan de energía alto rendimiento, pantalla completa optimizaciones, 11 Xuca, 0 Xuca, 011xuca, @011xuca",
+        "clase": "p-op",
+        "tituloEn": "How to set up Windows for gaming: Game Mode, power, HAGS, MPO and fullscreen · 011Xuca",
+        "tituloEs": "Cómo preparar Windows para jugar: modo juego, energía, HAGS, MPO y pantalla completa · 011Xuca"
+      }
+    },
+    {
+      "slug": "armar-pc-gamer-barata-y-tips-por-hardware",
+      "etiqueta": {
+        "es": "Brío · Gaming",
+        "en": "Brío · Gaming"
+      },
+      "titulo": {
+        "es": "Armar una PC gamer sin gastar de más y tips según tu hardware",
+        "en": "Building a gaming PC without overspending, and tips by hardware"
+      },
+      "resumen": {
+        "es": "Qué ajustar según tu equipo (8 GB, 16 GB, Athlon, Ryzen con gráficos integrados), por qué lo recomendado es lo más competitivo y no siempre lo que mejor anda, y cómo armar una PC para jugar sin gastar de más.",
+        "en": "What to adjust for your PC (8 GB, 16 GB, Athlon, Ryzen with integrated graphics), why the recommended settings are the most competitive and not always what runs best, and how to build a gaming PC without overspending."
+      },
+      "publicado": "2026-11-19",
+      "modificado": "2026-11-19",
+      "relacionadas": [
+        "preparar-windows-para-jugar",
+        "medir-fps-benchmark",
+        "navegador-ram-cpu-pestanas"
+      ],
+      "seo": {
+        "titulo": "Building a gaming PC without overspending, and tips by hardware · Xuca",
+        "descripcion": "What to tweak for your hardware (8 GB, 16 GB, Athlon, Ryzen with integrated graphics), why the recommended settings are the most competitive and not always the ones that run best, and how to build a gaming PC without overspending.",
+        "descripcionEs": "Qué ajustar según tu equipo (8 GB, 16 GB, Athlon, Ryzen con gráficos integrados), por qué lo recomendado es lo más competitivo y no siempre lo que mejor anda, y cómo armar una PC para jugar sin gastar de más.",
+        "claves": "armar pc gamer, pc gamer barata, ram 8 gb juegos, ryzen gráficos integrados, optimizar juegos pc vieja, dual channel ram, 11 Xuca, 0 Xuca, 011xuca, @011xuca",
+        "clase": "p-op",
+        "tituloEn": "Building a gaming PC without overspending, and tips by hardware · 011Xuca",
+        "tituloEs": "Armar una PC gamer sin gastar de más y tips según tu hardware · 011Xuca"
+      }
+    },
+    {
+      "slug": "antes-de-optimizar-windows",
+      "etiqueta": {
+        "es": "Brío · Seguridad",
+        "en": "Brío · Safety"
+      },
+      "titulo": {
+        "es": "Antes de optimizar Windows: punto de restauración, backup y plan para volver atrás",
+        "en": "Before optimizing Windows: restore point, backup and a way back"
+      },
+      "resumen": {
+        "es": "Lo que conviene hacer antes de tocar ajustes del sistema: qué cubre un punto de restauración, qué no, y cómo volver si algo sale mal.",
+        "en": "What to do before touching system settings: what a restore point covers, what it does not, and how to get back if something goes wrong."
+      },
+      "publicado": "2026-11-16",
+      "modificado": "2026-11-16",
+      "relacionadas": [
+        "medir-fps-benchmark",
+        "debloat-windows-seguro",
+        "preparar-windows-para-jugar"
+      ],
+      "seo": {
+        "titulo": "Before optimizing Windows: restore point, backup and a way back · Xuca",
+        "descripcion": "What to do before using an optimizer or changing Windows settings: create a restore point, back up your files, save your BitLocker key and know how to go back.",
+        "descripcionEs": "Qué hacer antes de usar un optimizador o tocar ajustes de Windows: crear un punto de restauración, hacer backup de tus archivos, guardar la clave de BitLocker y saber cómo volver atrás.",
+        "claves": "punto de restauración Windows, crear punto de restauración, backup Windows, clave BitLocker, volver atrás cambios Windows, 11 Xuca, 0 Xuca, 011xuca, @011xuca",
+        "clase": "p-op",
+        "tituloEn": "Before optimizing Windows: restore point, backup and a way back · 011Xuca",
+        "tituloEs": "Antes de optimizar Windows: punto de restauración, backup y plan para volver atrás · 011Xuca"
+      },
+      "datosExtra": [
+        {
+          "@type": "HowTo",
+          "name": "Cómo crear un punto de restauración en Windows",
+          "inLanguage": "es",
+          "url": "https://xuca.app/guias/antes-de-optimizar-windows/",
+          "step": [
+            {
+              "@type": "HowToStep",
+              "name": "Apretá Windows + R, escribí sysdm.cpl y tocá Aceptar",
+              "url": "https://xuca.app/guias/antes-de-optimizar-windows/#punto",
+              "text": "Apretá Windows + R, escribí sysdm.cpl y tocá Aceptar."
+            },
+            {
+              "@type": "HowToStep",
+              "name": "Andá a la pestaña Protección del sistema",
+              "url": "https://xuca.app/guias/antes-de-optimizar-windows/#punto",
+              "text": "Andá a la pestaña Protección del sistema."
+            },
+            {
+              "@type": "HowToStep",
+              "name": "Si la unidad C: dice \"Desactivada\", elegila, tocá Configurar, marcá \"Activar protección del sistema\" y asigná ",
+              "url": "https://xuca.app/guias/antes-de-optimizar-windows/#punto",
+              "text": "Si la unidad C: dice \"Desactivada\", elegila, tocá Configurar, marcá \"Activar protección del sistema\" y asigná algo de espacio (unos pocos GB alcanzan para varios puntos)."
+            },
+            {
+              "@type": "HowToStep",
+              "name": "Tocá Crear, poné un nombre que reconozcas (\"antes de optimizar\") y esperá",
+              "url": "https://xuca.app/guias/antes-de-optimizar-windows/#punto",
+              "text": "Tocá Crear, poné un nombre que reconozcas (\"antes de optimizar\") y esperá."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

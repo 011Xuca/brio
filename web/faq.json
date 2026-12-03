@@ -1,0 +1,147 @@
+{
+  "_nota": "Preguntas frecuentes de Brío que muestra xuca.app: se editan acá y la web las toma de la rama main. \"general\" sale en https://xuca.app/preguntas-frecuentes/ y \"pagina\" en https://xuca.app/brio/. Cada pregunta lleva texto en es y en. En las respuestas se puede usar <a>, <b>, <strong>, <i>, <em>, <code> y <br>; los enlaces tienen que empezar con https:// o con / (dentro de xuca.app).",
+  "general": [
+    {
+      "q": {
+        "es": "¿En qué Windows anda?",
+        "en": "Which Windows versions does it run on?"
+      },
+      "a": {
+        "es": "Windows 10 y 11. Las opciones que no corresponden a tu versión aparecen en gris.",
+        "en": "Windows 10 and 11. Options that do not apply to your version appear greyed out."
+      }
+    },
+    {
+      "q": {
+        "es": "¿Se puede deshacer lo que aplica?",
+        "en": "Can what it applies be undone?"
+      },
+      "a": {
+        "es": "Casi todo: marcá la opción y tocá <b>Restablecer seleccionadas</b>, que la devuelve al valor de Windows. Antes de aplicar te ofrece crear un punto de restauración. Las pocas opciones que no se pueden deshacer te lo avisan. Más detalles en <a href=\"/guias/antes-de-optimizar-windows/\">qué hacer antes de optimizar</a>.",
+        "en": "Almost everything: tick the option and press <b>Reset selected</b>, which returns it to the Windows default. Before applying it offers to create a restore point. The few options that cannot be undone warn you. More in <a href=\"/guias/antes-de-optimizar-windows/\">what to do before optimizing</a>."
+      }
+    },
+    {
+      "q": {
+        "es": "¿Cuántos FPS voy a ganar?",
+        "en": "How many FPS will I gain?"
+      },
+      "a": {
+        "es": "Depende de tu PC, del juego y de cómo estaba Windows antes; puede ser mucho, poco o nada. Para saberlo, grabá una sesión con Pulso antes y otra después de aplicar: el reporte la compara con la anterior de la misma app. Ver <a href=\"/guias/medir-fps-benchmark/\">cómo medir FPS</a>.",
+        "en": "It depends on your PC, the game and the state Windows was in before; it can be a lot, a little or nothing. To find out, record a session with Pulso before and another after applying: the report compares it with the previous one of the same app. See <a href=\"/guias/medir-fps-benchmark/\">how to measure FPS</a>."
+      }
+    },
+    {
+      "q": {
+        "es": "¿Rompe Xbox, Game Pass o Minecraft?",
+        "en": "Does it break Xbox, Game Pass or Minecraft?"
+      },
+      "a": {
+        "es": "Lo que toca Xbox o la Game Bar avisa en su tarjeta y te pregunta antes de aplicar; con <b>Sin Xbox</b> se aplica todo lo demás sin eso. Gaming Services solo lo borra \"Quitar Xbox completo\", que no está en ningún perfil.",
+        "en": "Anything touching Xbox or Game Bar warns on its card and asks you before applying; with <b>Without Xbox</b> everything else is applied without it. Gaming Services is only removed by \"Remove Xbox completely\", which is not in any profile."
+      }
+    },
+    {
+      "q": {
+        "es": "¿Apaga el antivirus?",
+        "en": "Does it turn off the antivirus?"
+      },
+      "a": {
+        "es": "No. Brío no apaga el antivirus ni SmartScreen. Y si lo tenés apagado o roto, podés restaurarlo con Brío.",
+        "en": "No. Brío does not turn off the antivirus or SmartScreen. And if yours is off or broken, you can restore it with Brío."
+      }
+    },
+    {
+      "q": {
+        "es": "¿Cómo lo desinstalo?",
+        "en": "How do I uninstall it?"
+      },
+      "a": {
+        "es": "Brío se instala en <code>%LOCALAPPDATA%\\Brio</code> con un acceso directo en el escritorio. Antes de borrarlo, restablecé las opciones que quieras revertir, en especial las que dejan un programa de fondo (afinidad de CPU, timer, limpieza de RAM, Destrabar teclado o Modo foco). Borrar la carpeta quita la app, pero no deshace los ajustes ya aplicados.",
+        "en": "Brío installs to <code>%LOCALAPPDATA%\\Brio</code> with a desktop shortcut. Before deleting it, reset the options you want to revert, especially those that leave a program in the background (CPU affinity, timer, RAM cleaning, Unstick keyboard or Focus mode). Deleting the folder removes the app, but does not undo settings already applied."
+      }
+    },
+    {
+      "q": {
+        "es": "¿Es seguro Brío?",
+        "en": "Is Brío safe?"
+      },
+      "a": {
+        "es": "Es de código abierto: son scripts de PowerShell que se pueden leer en GitHub. Antes de aplicar ofrece un punto de restauración y casi todo se deshace con Restablecer. Como cambia ajustes del sistema, conviene leer qué hace cada opción; mirá <a href=\"/guias/antes-de-optimizar-windows/\">qué hacer antes de optimizar Windows</a>.",
+        "en": "It is open source: PowerShell scripts you can read on GitHub. Before applying it offers a restore point and almost everything is undone with Reset. Since it changes system settings, read what each option does; see <a href=\"/guias/antes-de-optimizar-windows/\">what to do before optimizing Windows</a>."
+      }
+    },
+    {
+      "q": {
+        "es": "¿Cómo optimizo Windows 11 para jugar y hacer debloat?",
+        "en": "How do I optimize Windows 11 for gaming and debloat it?"
+      },
+      "a": {
+        "es": "Con Brío elegís un perfil (Seguro, Competitivo, RAM liviana...) o marcás opción por opción y tocás Aplicar. Para entender los ajustes: <a href=\"/guias/preparar-windows-para-jugar/\">preparar Windows para jugar</a> y <a href=\"/guias/debloat-windows-seguro/\">debloat de Windows: qué es seguro quitar</a>.",
+        "en": "With Brío you pick a profile (Safe, Competitive, Light RAM...) or tick options one by one and press Apply. To understand the settings: <a href=\"/guias/preparar-windows-para-jugar/\">setting up Windows for gaming</a> and <a href=\"/guias/debloat-windows-seguro/\">Windows debloat: what is safe to remove</a>."
+      }
+    }
+  ],
+  "pagina": [
+    {
+      "q": {
+        "es": "¿Es seguro Brío?",
+        "en": "Is Brío safe?"
+      },
+      "a": {
+        "es": "Brío es de código abierto: son scripts de PowerShell que podés leer en GitHub antes de ejecutarlos. Antes de aplicar te ofrece crear un punto de restauración, casi todo se deshace con <b>Restablecer</b> y no manda datos tuyos. No apaga Defender, SmartScreen ni Smart App Control, pero un antivirus puede marcar cualquier script que toque el sistema. Igual cambia ajustes del sistema, así que leé qué hace cada opción y mirá <a href=\"/guias/antes-de-optimizar-windows/\">qué hacer antes de optimizar Windows</a>.",
+        "en": "Brío is open source: PowerShell scripts you can read on GitHub before running them. Before applying it offers to create a restore point, almost everything is undone with <b>Reset</b> and it sends no data of yours. It does not turn off Defender, SmartScreen or Smart App Control, but an antivirus can flag any script that changes the system. It still changes system settings, so read what each option does and see <a href=\"/guias/antes-de-optimizar-windows/\">what to do before optimizing Windows</a>."
+      }
+    },
+    {
+      "q": {
+        "es": "¿Cómo optimizo Windows 11 para jugar con Brío?",
+        "en": "How do I optimize Windows 11 for gaming with Brío?"
+      },
+      "a": {
+        "es": "Abrí Brío, andá a Perfiles y elegí uno: Seguro hace un debloat básico sin riesgo y Competitivo está pensado para juegos competitivos, sin tocar la seguridad. Antes de aplicar te ofrece un punto de restauración. Para entender cada ajuste (modo juego, HAGS, MPO) leé la guía para <a href=\"/guias/preparar-windows-para-jugar/\">preparar Windows para jugar</a> y medí antes y después con <a href=\"/pulso/\">Pulso</a>.",
+        "en": "Open Brío, go to Profiles and pick one: Safe does a basic risk-free debloat and Competitive is aimed at competitive games, without touching security. Before applying it offers a restore point. To understand each setting (Game Mode, HAGS, MPO) read the guide on <a href=\"/guias/preparar-windows-para-jugar/\">setting up Windows for gaming</a> and measure before and after with <a href=\"/pulso/\">Pulso</a>."
+      }
+    },
+    {
+      "q": {
+        "es": "¿Cómo hago debloat de Windows 11 sin romper nada?",
+        "en": "How do I debloat Windows 11 without breaking anything?"
+      },
+      "a": {
+        "es": "Brío saca publicidad, sugerencias, Bing en el buscador, telemetría, Widgets, la IA de Windows y Recall, y borra apps basura. Limpiar arranque, Apps del Sistema y Servicios del Sistema te abren una lista para elegir qué tocar, con una etiqueta que marca lo seguro de quitar y lo protegido por Windows. Para entender el criterio leé la guía de <a href=\"/guias/debloat-windows-seguro/\">debloat de Windows: qué es seguro quitar</a>.",
+        "en": "Brío removes ads, suggestions, Bing in search, telemetry, Widgets, Windows AI and Recall, and deletes junk apps. Clean up startup, System apps and System services open a list so you choose what to touch, with a label for what is safe to remove and what Windows protects. To understand the criteria read the guide on <a href=\"/guias/debloat-windows-seguro/\">Windows debloat: what is safe to remove</a>."
+      }
+    },
+    {
+      "q": {
+        "es": "¿Brío funciona en Windows 10?",
+        "en": "Does Brío work on Windows 10?"
+      },
+      "a": {
+        "es": "Sí, en Windows 10 y 11. Lee tu versión y deja en gris lo que no va con ella. Necesita PowerShell 5.1, que ya viene con Windows 10 y 11.",
+        "en": "Yes, on Windows 10 and 11. It reads your version and greys out what does not apply. It needs PowerShell 5.1, which already ships with Windows 10 and 11."
+      }
+    },
+    {
+      "q": {
+        "es": "¿Brío es gratis?",
+        "en": "Is Brío free?"
+      },
+      "a": {
+        "es": "Sí: es gratis, sin cuentas, sin versión paga y con el código abierto en GitHub.",
+        "en": "Yes: it is free, with no accounts, no paid version and open source code on GitHub."
+      }
+    },
+    {
+      "q": {
+        "es": "¿Cuántos FPS gano con Brío?",
+        "en": "How many FPS will I gain with Brío?"
+      },
+      "a": {
+        "es": "Depende de tu PC, del juego y de cómo estaba Windows antes; puede ser mucho, poco o nada. Para saberlo, grabá una sesión con Pulso antes y otra después y compará. Mirá <a href=\"/guias/medir-fps-benchmark/\">cómo medir FPS y hacer un benchmark</a>.",
+        "en": "It depends on your PC, the game and how Windows was before; it can be a lot, a little or nothing. To find out, record a session with Pulso before and another after and compare. See <a href=\"/guias/medir-fps-benchmark/\">how to measure FPS and run a useful benchmark</a>."
+      }
+    }
+  ]
+}
