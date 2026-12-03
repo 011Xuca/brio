@@ -77,7 +77,7 @@ try {
 
 $AppPath = $PSCommandPath
 $Root = Split-Path -Parent $AppPath
-$Redes = 'https://011xuca.github.io/links/'
+$Redes = 'https://xuca.app/links/'
 $Scripts = Join-Path $Root 'scripts'
 $Rutas = [ordered]@{
     Debloat  = Join-Path $Scripts 'Debloat.ps1'
@@ -347,7 +347,8 @@ foreach ($r in $Rutas.Values) {
 # Opciones que te piden datos en la consola: van en la pagina Herramientas, no como casillas.
 # 'av' y 'avl' solo restauran el antivirus y el limite de CPU de sus analisis que cambiaban las versiones viejas (boton en Herramientas).
 # 'hst' solo quita del archivo hosts las lineas que agregaban las versiones viejas (boton en Herramientas y Actualizar Windows).
-$SoloScript = @('ver', 'rep', 'ms_acc', 'al', 'cta', 'drv', 'rp', 'av', 'avl', 'hst')
+# 'fsm' solo devuelve las teclas Windows que una version anterior apagaba desde el registro (sin tarjeta; lo hace tambien Modo foco).
+$SoloScript = @('ver', 'rep', 'ms_acc', 'al', 'cta', 'drv', 'rp', 'av', 'avl', 'hst', 'fsm')
 
 # "- Desea mouse competitivo? (Sin aceleracion...)" -> "Mouse competitivo"
 function Titulo-Corto([string]$q) {
@@ -379,7 +380,7 @@ $TitulosCortos = @{
     'Gaming|pca' = 'Apagar el Asistente de compatibilidad'; 'Gaming|ram' = 'Limpieza automatica de RAM'; 'Gaming|dsk' = 'Discos siempre encendidos'
     'Gaming|nag' = 'Paquetes sin espera (Nagle)'; 'Gaming|dns' = 'DNS mas rapido'
     'Gaming|spc' = 'Desactivar Spectre y Meltdown'; 'Gaming|du' = 'Volumen fijo en llamadas'; 'Gaming|mae' = 'Mejoras de audio del microfono'; 'Gaming|tk' = 'Sin atajos de accesibilidad'
-    'Gaming|md' = 'Menus sin retraso'; 'Gaming|dtk' = 'Destrabar teclado'; 'Gaming|foc' = 'Modo foco'; 'Gaming|fsm' = 'Modo foco sin programa (antitrampas)'; 'Gaming|vpf' = 'Velocidad del puntero fija'; 'Gaming|esc' = 'Escala segun la resolucion'
+    'Gaming|md' = 'Menus sin retraso'; 'Gaming|dtk' = 'Destrabar teclado'; 'Gaming|foc' = 'Modo foco'; 'Gaming|vpf' = 'Velocidad del puntero fija'; 'Gaming|esc' = 'Escala segun la resolucion'
 }
 # Favoritas de la comunidad: llevan una estrella y el nombre con el que se las conoce
 $Favoritas = @{
@@ -437,6 +438,25 @@ function Leer-Reg([string]$path, [string]$name) {
     try { return (Get-ItemProperty -LiteralPath $path -Name $name -ErrorAction Stop).$name } catch { return $null }
 }
 function Leer-Svc([string]$svc) { return (Leer-Reg ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $svc) 'Start') }
+# Lo que Windows tiene corriendo AHORA (el registro solo dice lo que se pidio para el proximo arranque).
+# Devuelve $null si no se puede leer, y en ese caso se confia en el registro.
+function Dg-Vivo {
+    try { return (Get-CimInstance -Namespace 'root\Microsoft\Windows\DeviceGuard' -ClassName Win32_DeviceGuard -ErrorAction Stop | Select-Object -First 1) } catch { return $null }
+}
+# $true si el ajuste se pidio, Windows lo sigue teniendo corriendo y NO esta pendiente de un reinicio
+# (Brio lo apago despues del ultimo arranque: entonces solo falta reiniciar)
+function Dg-Reencendido([bool]$esVbs) {
+    $dg = Dg-Vivo
+    if ($null -eq $dg) { return $false }
+    if ($esVbs) { $corre = ($dg.VirtualizationBasedSecurityStatus -eq 2) } else { $corre = (@($dg.SecurityServicesRunning) -contains 2) }
+    if (-not $corre) { return $false }
+    $marca = Join-Path (Join-Path $env:ProgramData 'Brio') 'vbs_apagado.txt'
+    if (Test-Path -LiteralPath $marca) {
+        $arranque = (Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue).LastBootUpTime
+        if ($arranque -and ((Get-Item -LiteralPath $marca).LastWriteTime -gt $arranque)) { return $false }
+    }
+    return $true
+}
 function HasAppx([string]$n) { return ($global:XAppx -contains $n) }
 function Prio-Actuales {
     $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options'
@@ -658,14 +678,24 @@ function Leer-Vistos {
     return , $v
 }
 
-# Devuelve @{ juegos = <lista o $null>; fondo = <lista o $null> }. $null = nunca se eligio (van todos los del catalogo).
+# Lo que ya estaba guardado para el Modo foco (sin sumar juegos nuevos: eso lo hace Leer-Listas)
+function Leer-Listas-Foco {
+    $v = $null
+    if (Test-Path -LiteralPath $ListasArchivo) {
+        foreach ($l in @(Get-Content -LiteralPath $ListasArchivo -ErrorAction SilentlyContinue)) { if ($l.StartsWith('foco=')) { $v = @(Normalizar-Procesos $l.Substring(5)) } }
+    }
+    return , $v
+}
+
+# Devuelve @{ juegos; fondo; foco }. $null = nunca se eligio: en juegos y fondo van todos los del catalogo,
+# y el Modo foco actua con cualquier juego a pantalla completa.
 function Leer-Listas {
-    $r = @{ juegos = $null; fondo = $null }
+    $r = @{ juegos = $null; fondo = $null; foco = $null }
     if (Test-Path -LiteralPath $ListasArchivo) {
         foreach ($l in @(Get-Content -LiteralPath $ListasArchivo -ErrorAction SilentlyContinue)) {
             $i = $l.IndexOf('='); if ($i -lt 1) { continue }
             $k = $l.Substring(0, $i)
-            if ($k -in 'juegos', 'fondo') { $r[$k] = @(Normalizar-Procesos $l.Substring($i + 1)) }
+            if ($k -in 'juegos', 'fondo', 'foco') { $r[$k] = @(Normalizar-Procesos $l.Substring($i + 1)) }
         }
     }
     # Si todavia no hay lista guardada, se arma con lo que ya tenias puesto con los scripts
@@ -687,18 +717,23 @@ function Leer-Listas {
             $suma = @($nuevos | Where-Object { $r.juegos -notcontains $_ })
             if ($suma.Count -gt 0) { $r.juegos = @(@($r.juegos) + $suma); $script:JuegosNuevos += $suma.Count }
         }
-        try { Guardar-Listas $r.juegos $r.fondo (@($vistos) + $nuevos) } catch { }
+        if ($null -ne $r.foco) { $r.foco = @(@($r.foco) + @($nuevos | Where-Object { $r.foco -notcontains $_ })) }
+        try { Guardar-Listas $r.juegos $r.fondo (@($vistos) + $nuevos) $r.foco } catch { }
     }
     return $r
 }
 
 # $vistos = juegos instalados ya vistos ($null = deja los que habia)
-function Guardar-Listas($juegos, $fondo, $vistos) {
+# $foco = juegos del Modo foco (sin pasarlo = deja los que habia; vacio = sin lista, vuelve a cualquier juego a pantalla completa)
+function Guardar-Listas($juegos, $fondo, $vistos, $foco) {
     if ($null -eq $vistos) { $vistos = Leer-Vistos }
+    if (-not $PSBoundParameters.ContainsKey('foco')) { $foco = (Leer-Listas-Foco) }
     if (-not (Test-Path -LiteralPath $BrioDir)) { New-Item -ItemType Directory -Path $BrioDir -Force | Out-Null }
     $l = @()
     if ($null -ne $juegos) { $l += ('juegos=' + (@($juegos) -join ',')) }
     if ($null -ne $fondo) { $l += ('fondo=' + (@($fondo) -join ',')) }
+    $f = @($foco | Where-Object { $_ })
+    if ($f.Count -gt 0) { $l += ('foco=' + ($f -join ',')) }
     if (@($vistos).Count -gt 0) { $l += ('detectados=' + (@($vistos | Select-Object -Unique) -join ',')) }
     Set-Content -LiteralPath $ListasArchivo -Value $l -Encoding ASCII
 }
@@ -902,7 +937,15 @@ $Chequeos = @{
     'Gaming|tr'     = { if ((Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\kernel' 'GlobalTimerResolutionRequests') -ne 1) { $false } else { Prog-Estado 'BrioTimer' 'BrioTimer.exe' $CodTimer } }
     'Gaming|ram'    = { Prog-Estado 'BrioRAM' 'BrioRAM.exe' $CodRam }
     'Gaming|dtk'    = { Prog-Estado 'BrioTeclado' 'BrioTeclado.exe' $CodBrioTeclado }
-    'Gaming|foc'    = { Prog-Estado 'BrioFoco' 'BrioFoco.exe' $CodBrioFoco }
+    # Aplicado con el programa, o con las teclas apagadas desde el registro por una version anterior (restaurar saca las dos cosas)
+    'Gaming|foc'    = {
+        $p = Prog-Estado 'BrioFoco' 'BrioFoco.exe' $CodBrioFoco
+        if ($p) { return $p }
+        $m = (Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\Keyboard Layout' -ErrorAction SilentlyContinue).'Scancode Map'
+        if ($m -isnot [byte[]]) { return $false }
+        $o = @(for ($i = 12; $i -lt ($m.Count - 4); $i += 4) { if ([BitConverter]::ToUInt16($m, $i) -eq 0) { [int][BitConverter]::ToUInt16($m, $i + 2) } })
+        ($o -contains 0xE05B) -and ($o -contains 0xE05C)
+    }
     # Las dos teclas Windows (scancode E05B y E05C) mapeadas a nada en el Scancode Map (entradas de 4 bytes desde el byte 12)
     'Gaming|fsm'    = { $m = (Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\Keyboard Layout' -ErrorAction SilentlyContinue).'Scancode Map'; if ($m -isnot [byte[]]) { return $false }; $o = @(for ($i = 12; $i -lt ($m.Count - 4); $i += 4) { if ([BitConverter]::ToUInt16($m, $i) -eq 0) { [int][BitConverter]::ToUInt16($m, $i + 2) } }); ($o -contains 0xE05B) -and ($o -contains 0xE05C) }
     'Gaming|vpf'    = { Prog-Estado 'BrioPuntero' 'BrioPuntero.exe' $CodBrioPuntero }
@@ -931,9 +974,18 @@ $Chequeos = @{
         if ($vals.Count -eq 0) { return $null }
         @($vals | Where-Object { -not $_ }).Count -eq 0
     }
-    'Gaming|dns'    = { @(Get-ChildItem -LiteralPath (Join-Path $env:ProgramData 'Brio') -Filter 'dns_*.txt' -ErrorAction SilentlyContinue).Count -gt 0 }
-    'Gaming|mi'     = { (Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity' 'Enabled') -eq 0 }
-    'Gaming|vbs'    = { (Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard' 'EnableVirtualizationBasedSecurity') -eq 0 }
+    # 'vieja' = lo aplico una version anterior de Brio: sin la tarea del cambio automatico, o con un script anterior
+    'Gaming|dns'    = {
+        $d = Join-Path $env:ProgramData 'Brio'
+        if (@(Get-ChildItem -LiteralPath $d -Filter 'dns_*.txt' -ErrorAction SilentlyContinue).Count -eq 0) { return $false }
+        if (-not (Get-ScheduledTask -TaskName 'BrioDNS' -ErrorAction SilentlyContinue)) { return 'vieja' }
+        $l = [string](Get-Content -LiteralPath (Join-Path $d 'autodns.ps1') -TotalCount 1 -ErrorAction SilentlyContinue)
+        if ($l -notlike '# BrioDNS v3*') { return 'vieja' }
+        return $true
+    }
+    # Ademas del registro se mira lo que Windows tiene corriendo: si ya se reinicio y sigue activo, no esta aplicado
+    'Gaming|mi'     = { ((Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity' 'Enabled') -eq 0) -and (-not (Dg-Reencendido $false)) }
+    'Gaming|vbs'    = { ((Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard' 'EnableVirtualizationBasedSecurity') -eq 0) -and (-not (Dg-Reencendido $true)) }
     'Gaming|spc'    = { ((Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management' 'FeatureSettingsOverride') -eq 3) -and ((Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management' 'FeatureSettingsOverrideMask') -eq 3) }
     'Gaming|wsr'    = { (Leer-Svc 'WSearch') -eq 4 }
     'Gaming|stg'    = { (Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\StorageSense' 'AllowStorageSenseGlobal') -eq 0 }
@@ -2560,6 +2612,22 @@ function Editar-Fondo([bool]$aplicar) {
     return $true
 }
 
+# Juegos en los que actua el Modo foco. El programa lee el archivo solo: no hace falta volver a aplicar nada.
+# La primera vez salen marcados los de "Tus juegos".
+function Editar-Foco {
+    $L = Leer-Listas
+    $actual = $(if ($null -ne $L.foco) { $L.foco } else { $L.juegos })
+    $r = Elegir-Lista 'Juegos del Modo foco' ('La tecla Windows se bloquea mientras estas en uno de estos juegos, a pantalla completa o en ventana.' + "`n" + 'Esta lista es solo del Modo foco: no cambia la de "Prioridad alta" ni la de "Afinidad de CPU".' + "`n" + 'Si no marcas ninguno, vuelve a bloquearse con cualquier juego a pantalla completa.') (Items-De (Cat-Juegos) $actual) 'Agregar otros juegos: escribi su proceso sin .exe (separados por comas) y toca Agregar. Lo ves con el juego abierto: Administrador de tareas, pestana Detalles.' (Items-De (Cat-Juegos) $null)
+    if ($null -eq $r) { return }
+    $sel = @(Normalizar-Procesos $r)
+    Guardar-Listas $L.juegos $L.fondo $null $sel
+    Actualizar-Resumenes
+    $aviso = $(if ($sel.Count -eq 0) { 'Sin juegos elegidos: el Modo foco actua con cualquier juego a pantalla completa.' }
+        elseif (Hay-Tarea 'BrioFoco') { 'Lista guardada. El Modo foco ya la usa.' }
+        else { 'Lista guardada. Se usa cuando apliques "Modo foco".' })
+    $ui.Estado.Text = (Con-Enie $aviso)
+}
+
 # Vuelve a aplicar la prioridad alta y/o la afinidad con la lista guardada, solo si ya estaban activas.
 # Si dejaste la lista de juegos vacia, se quitan (la lista manda).
 function Aplicar-ListaActiva([bool]$pri, [bool]$afi) {
@@ -2640,6 +2708,7 @@ $script:CpuTxt = @{}        # 'afi' / 'xb' -> texto con lo que cambia con tu pro
 $script:XbIcono = $null     # icono de advertencia de la Game Bar (solo se ve en los Ryzen X3D de dos bloques)
 $script:TxtJuegos = New-Object System.Collections.Generic.List[object]
 $script:TxtFondo = $null
+$script:TxtFoco = $null
 $script:Tarjetas = @{}      # 'Pagina|id' -> @{ Card; Cb; Nota }
 $script:NoDisp = @{}        # 'Pagina|id' -> motivo por el que no es compatible con tu Windows
 $script:Estados = @{}       # 'Pagina|id' -> $true (ya aplicado), $false o $null
@@ -2675,8 +2744,6 @@ $Advertencias = @{
     'Debloat|nvx'  = 'El overlay, ShadowPlay y los filtros de la NVIDIA App dejan de andar. Si la NVIDIA App no abre bien, restablecelo.'
     'Gaming|xbt'   = 'BORRA XBOX ENTERO, Gaming Services incluido: Game Pass, Minecraft Bedrock y su Launcher y los juegos de la Microsoft Store dejan de funcionar y no podes jugar online con tu cuenta Xbox. Restablecer reinstala lo principal con winget, pero algunas cosas se reinstalan a mano.'
     'Gaming|afi'   = 'Algunos antitrampas (Valorant, Fortnite) no dejan cambiar la afinidad: ese juego usa todos los nucleos, pero lo de fondo igual se mueve aparte.'
-    'Gaming|foc'   = 'Algunos antitrampas (Valorant/Vanguard, Fortnite, FACEIT) desconfian de los programas que miran el teclado: si un juego te da problemas, restablecelo y usa el Modo foco sin programa.'
-    'Gaming|fsm'   = 'Las teclas Windows quedan apagadas siempre y para todos los usuarios, no solo en los juegos. Para que vuelvan, restablecela y reinicia.'
     'Gaming|pw'    = 'Con undervolt, overclock o una fuente justa, la PC puede colgarse o reiniciarse al abrir juegos. Si tenes un Ryzen X3D de dos bloques (7900X3D, 7950X3D, 9900X3D o 9950X3D), dejala sin marcar: el driver de AMD necesita el plan Equilibrado para estacionar el bloque sin V-Cache.'
     'Gaming|cpu'   = 'Mas consumo y calor; con undervolt u overclock puede volverse inestable. Si tenes un Ryzen X3D de dos bloques (7900X3D, 7950X3D, 9900X3D o 9950X3D), dejala sin marcar: el driver de AMD necesita el plan Equilibrado para estacionar el bloque sin V-Cache.'
     'Gaming|gf'    = 'En algunas PCs viejas puede dar problemas.'
@@ -2691,7 +2758,7 @@ $Advertencias = @{
     'Gaming|nic'   = 'En placas madre de baja calidad puede cortar el internet.'
     'Gaming|dup'   = 'Si tu internet es de mas de 1 Gbps vas a tener menos velocidad. Con 1 Gbps o menos (casi todos los planes) no cambia nada.'
     'Gaming|mi'    = 'Si cambia algo, borra Riot Vanguard y cierra Riot (lo reinstalas abriendo el cliente de Riot). REINICIA LA PC SIN FALTA antes de volver a instalar Vanguard (o abrir VALORANT o LoL): si lo instalas sin reiniciar pueden salir errores y bucles de instalacion.'
-    'Gaming|vbs'   = 'Deja de andar WSL, Docker, Hyper-V y las maquinas virtuales. Si cambia algo, borra Riot Vanguard. REINICIA LA PC SIN FALTA antes de volver a instalar Vanguard (o abrir VALORANT o LoL): si lo instalas sin reiniciar pueden salir errores y bucles de instalacion.'
+    'Gaming|vbs'   = 'Deja de andar WSL, Docker, Hyper-V y las maquinas virtuales. Puede que tengas que configurar de nuevo el PIN, la huella o la cara: asegurate de saber tu contrasena. Si cambia algo, borra Riot Vanguard. REINICIA LA PC SIN FALTA antes de volver a instalar Vanguard (o abrir VALORANT o LoL): si lo instalas sin reiniciar pueden salir errores y bucles de instalacion.'
     'Gaming|spc'   = 'BAJA MUCHO LA SEGURIDAD: un programa o una pagina web maliciosa podria leer contrasenas y otros datos de la memoria. Usalo solo en una PC para jugar, sin datos importantes, y restablecelo si la vas a usar para otra cosa.'
 }
 
@@ -2872,6 +2939,17 @@ function Nueva-Tarjeta($it, $casillas, [bool]$marcada, [string]$pagina) {
         $sp.Children.Add($estadoTxt) | Out-Null
     }
 
+    if ($pagina -eq 'Gaming' -and $it.Id -eq 'foc') {
+        $script:TxtFoco = Nota '' '#C3C8D0' '24,8,0,0'
+        $sp.Children.Add($script:TxtFoco) | Out-Null
+        $fila = New-Object Windows.Controls.WrapPanel
+        $fila.Margin = '24,0,0,0'
+        $bM = Nuevo-Boton 'Editar juegos del Modo foco'
+        $bM.Add_Click({ Editar-Foco })
+        $fila.Children.Add($bM) | Out-Null
+        $sp.Children.Add($fila) | Out-Null
+    }
+
     # Si tiene las dos cosas gana el color de drivers (es lo mas importante)
     if ($drv) { Caja-Borde $card $ColorDrv } elseif ($adv) { Caja-Borde $card '#E5B567' }
     # Lo que encuentra la barra de busqueda (ya traducido)
@@ -2892,6 +2970,10 @@ function Actualizar-Resumenes {
     $tj = Resumen-De (Cat-Juegos) $L.juegos 'Tus juegos'
     foreach ($t in $script:TxtJuegos) { $t.Text = (Con-Enie $tj) }
     if ($script:TxtFondo) { $script:TxtFondo.Text = (Con-Enie (Resumen-De $AfiFondoCat $L.fondo 'Programas de fondo')) }
+    if ($script:TxtFoco) {
+        $tf = $(if ($null -eq $L.foco) { 'Se activa con cualquier juego a pantalla completa.' } else { Resumen-De (Cat-Juegos) $L.foco 'Se activa solo en' })
+        $script:TxtFoco.Text = (Con-Enie $tf)
+    }
 }
 
 # Emoji de cada categoria (va donde antes estaba la barrita vertical). Se arma con el codigo para que el archivo siga en ASCII.
@@ -3124,7 +3206,7 @@ $OrdenOpc = @{
         # Latencia, red, mouse y DNS
         'tr', 'pe', 'nic', 'dup', 'wf', 'nag', 'pci', 'dsk', 'ms', 'vpf', 'esc', 'dns',
         # Comodidad
-        'tk', 'dtk', 'foc', 'fsm', 'du', 'mae', 'wsr', 'stg', 'ext', 'hid', 'md'
+        'tk', 'dtk', 'foc', 'du', 'mae', 'wsr', 'stg', 'ext', 'hid', 'md'
     )
 }
 foreach ($k in 'Debloat', 'Gaming') {
@@ -3172,7 +3254,6 @@ $Conflictos = @(
     @('Debloat|mc',  'Gaming|sm',   'La compresion de memoria necesita SysMain prendido, y la otra opcion lo apaga.', 'C'),
     @('Gaming|xb', 'Gaming|dvr', 'Borrar la Game Bar ya apaga las grabaciones en segundo plano.'),
     @('Gaming|ms', 'Gaming|vpf', 'Mouse competitivo deja la velocidad fija en 10 y la otra la ajusta sola segun la resolucion: se pisan.', 'C'),
-    @('Gaming|foc', 'Gaming|fsm', 'Las dos apagan la tecla Windows: una con un programa solo en juegos y la otra desde el registro, siempre. Con una alcanza.', 'C'),
     @('Gaming|nb', 'Gaming|idle', 'Una prioriza la bateria y la otra impide que los nucleos duerman, tambien a bateria.', 'C'),
     @('Gaming|nb', 'Gaming|tr', 'Una prioriza la bateria y la otra deja el reloj de Windows en 0.5 ms, lo que gasta mas bateria.', 'C'),
     @('Gaming|nb', 'Gaming|pw', 'Una prioriza la bateria y la otra usa el plan Alto rendimiento: objetivos opuestos.', 'C')
@@ -6439,7 +6520,7 @@ function Aplicar-Lectura($s) {
     }
     else { $script:EstadoLeido = 'No se pudo leer el estado de Windows. Proba con "Volver a leer los ajustes".'; $script:LeidoPag = $null }
     $script:Leido = $true
-    # Programitas de Gaming (BrioAfinidad, BrioRAM, BrioTimer) que puso una version vieja: se actualizan solos
+    # Programitas de Gaming (BrioAfinidad, BrioRAM, BrioTimer, BrioTeclado, BrioFoco) que puso una version vieja: se actualizan solos
     $script:ProgViejos = @($viejos | Where-Object { $_ -in 'Gaming|afi', 'Gaming|ram', 'Gaming|tr', 'Gaming|dtk', 'Gaming|foc' })
     if (($script:ProgViejos.Count -gt 0) -and (-not $script:ProgActualizados)) { $progTimer.Start() }
 }

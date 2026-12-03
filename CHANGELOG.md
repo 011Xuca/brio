@@ -2,6 +2,19 @@
 
 Todo lo que cambió en cada versión de **Brío**. La más nueva va arriba.
 
+## v1.0.15
+
+### Nuevo
+- **Zona gamer, DNS: cambio automático.** Al activar **DNS más rápido**, Brío además deja una tarea de Windows (`BrioDNS`) que corre solo cuando cambia la red o Windows avisa un cambio de conexión, y al arrancar; no revisa cada tanto. Si el DNS dejó de responder, pasa al más rápido de los otros; si ninguno responde, vuelve al DNS que tenías para descartar que el problema sea esa lista, y la retoma cuando anda de nuevo. Solo toca las placas de red que cambió Brío. **Restablecer** borra la tarea y devuelve tu DNS. Si lo aplicaste con una versión anterior, sale **Desactualizada** hasta que lo apliques de nuevo.
+- **Zona gamer, Modo foco: elegís tus juegos.** Con **Editar juegos del Modo foco** armás tu lista y la tecla Windows se bloquea solo mientras estás en uno de ellos, a pantalla completa o en ventana. Sin lista sigue actuando con cualquier juego a pantalla completa. La lista vale apenas la guardás.
+
+### Cambios
+- **Desactivar VBS** también apaga el escenario de Windows Hello que podía dejar VBS encendido, y **Restablecer** lo devuelve. Puede que tengas que configurar de nuevo el PIN, la huella o la cara: asegurate de saber tu contraseña.
+- Los enlaces a la web apuntan a **xuca.app**.
+
+### Arreglado
+- **Desactivar VBS** e **integridad de memoria** ya no figuran como "Ya aplicada" si después de reiniciar Windows los sigue teniendo activos.
+
 ## v1.0.14
 
 ### Nuevo

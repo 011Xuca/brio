@@ -71,7 +71,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). Issues and pull requests are welcome, in
 
 ## Credits
 
-Made by **011Xuca**. Links: https://011xuca.github.io/links/
+Made by **011Xuca**. Links: https://xuca.app/links/
 If it helped you, you can support me on Ko-fi: https://ko-fi.com/011xuca
 
 ---
@@ -142,5 +142,5 @@ Mirá [CONTRIBUTING.md](CONTRIBUTING.md). Se aceptan issues y pull requests, en 
 
 ### Créditos
 
-Hecho por **011Xuca**. Redes: https://011xuca.github.io/links/
+Hecho por **011Xuca**. Redes: https://xuca.app/links/
 Si te sirvió, podés apoyarme en Ko-fi: https://ko-fi.com/011xuca

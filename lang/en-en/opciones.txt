@@ -331,15 +331,9 @@ Contra: a key held for more than 30 seconds with no other input is released by i
 
 [Gaming foc]
 Titulo: Focus mode
-Hace: a small background program ignores the Windows key on its own and ALL its shortcuts while a game is in full screen. Only 3 keep working: Win + Tab (task view), Win + D (shows the desktop, minimizes everything) and Win + Shift + Left or Right (moves the window to the other monitor). With Ctrl + Alt + F it does this always, until you repeat the shortcut (it beeps).
-Favor: an accidental tap on the Windows key no longer kicks you out of the match or opens the Start menu.
-Contra: with the game in full screen the other Windows shortcuts (Win + E, Win + Shift + S, Win + G...) don't work. Some anti-cheats (Valorant/Vanguard, FACEIT) may not get along with a program that watches the keyboard: for those games there is Focus mode without a program.
-
-[Gaming fsm]
-Titulo: Focus mode without a program (anti-cheat)
-Hace: turns off both Windows keys from the registry (Scancode Map), with no program or keyboard hook. If you already had other keys remapped, they are kept.
-Favor: no program is left running or watching the keyboard: the anti-cheat sees nothing.
-Contra: the Windows keys stay off ALWAYS, also outside games and for every user of the PC (no Start from the keyboard nor shortcuts like Win + D). You have to restart for it to apply and for them to come back.
+Hace: a small background program ignores the Windows key on its own and ALL its shortcuts while a game is in full screen. If you build your list with "Edit Focus mode games", it only acts while you are in one of those games, full screen or windowed. Only 3 shortcuts keep working: Win + Tab (task view), Win + D (shows the desktop, minimizes everything) and Win + Shift + Left or Right (moves the window to the other monitor). With Ctrl + Alt + F it does this always, until you repeat the shortcut (it beeps).
+Favor: an accidental tap on the Windows key no longer kicks you out of the match or opens the Start menu. Outside games the key works as usual.
+Contra: while it is acting, the other Windows shortcuts (Win + E, Win + Shift + S, Win + G...) don't work. It is a program that watches the keyboard: if a game gives you trouble, reset it.
 
 [Gaming du]
 Titulo: Fixed volume during calls
@@ -528,9 +522,9 @@ Contra: most modern shooters use UDP and notice no change; on slow connections n
 
 [Gaming dns]
 Titulo: Fastest DNS
-Hace: measures Cloudflare, Google, Quad9 and OpenDNS from your connection and sets the fastest.
-Favor: logins, matchmaking and web pages load faster.
-Contra: it doesn't lower in-game ping.
+Hace: measures Cloudflare, Google, Quad9 and OpenDNS from your connection and sets the fastest. It also leaves a Windows task that runs only when the network changes or Windows detects there is no internet (it doesn't check on a timer): if the DNS went down, it tests the others and switches to the fastest; if none answers, it goes back to your previous DNS to rule out the list, and picks the list up again when it works.
+Favor: logins, matchmaking and web pages load faster, and if your DNS goes down you don't lose web pages even though you still have internet.
+Contra: it doesn't lower in-game ping. It leaves a Windows scheduled task (BrioDNS) that is removed when you restore. It only looks after the adapters Brio changed: if you later set another DNS by hand, it stops touching that adapter.
 
 [Gaming mi]
 Titulo: Disable memory integrity
@@ -540,9 +534,9 @@ Contra: less protection against malicious drivers. If you have Riot Vanguard, it
 
 [Gaming vbs]
 Titulo: Disable VBS
-Hace: turns off virtualization-based security (aka Virtualization-Based Security).
+Hace: turns off virtualization-based security (aka Virtualization-Based Security), including the one required by Windows Hello enhanced sign-in.
 Favor: in some games, mostly with older processors, up to 5 to 10 percent more FPS; in others almost nothing changes.
-Contra: WSL, Docker, Hyper-V and virtual machines stop working. If you have Riot Vanguard, it gets removed: RESTART THE PC WITHOUT FAIL before reinstalling it (or opening VALORANT or LoL), or errors and install loops can happen.
+Contra: WSL, Docker, Hyper-V and virtual machines stop working. If you use a PIN, fingerprint or face (Windows Hello), you may have to set them up again: make sure you know your password. If you have Riot Vanguard, it gets removed: RESTART THE PC WITHOUT FAIL before reinstalling it (or opening VALORANT or LoL), or errors and install loops can happen.
 
 [Gaming spc]
 Titulo: Disable Spectre and Meltdown

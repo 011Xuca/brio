@@ -27,6 +27,195 @@ $dnsCand = [ordered]@{
     'OpenDNS'    = @('208.67.222.222', '208.67.220.220')
 }
 
+# ---------- DNS automatico (parte de la opcion dns) ----------
+# Una tarea de Windows (corre como SYSTEM, sin ventana ni programa residente) ejecuta este script SOLO cuando Windows avisa que
+# cambio la conexion de red (se conecta, se desconecta, pasa a "sin internet") y al arrancar. No revisa cada tanto.
+# Solo toca las placas que cambio Brio (tienen su copia dns_*.txt y usan uno de los DNS de la lista).
+#  - Si el DNS actual no responde: mide los demas y cambia al mas rapido.
+#  - Si ninguno de la lista responde: vuelve al DNS original (el de la copia dns_*.txt) para descartar que el problema sea la lista,
+#    y deja una marca dns_*.flag para seguir cuidando esa placa: cuando la lista vuelve a responder, pasa de nuevo al mas rapido.
+$DnsAutoScript = @'
+# BrioDNS v3 (la app mira esta linea: si cambia como funciona el script, subir el numero aca y en el chequeo de Brio.ps1)
+$ErrorActionPreference = 'SilentlyContinue'
+# Windows tarda unos segundos en terminar de acomodar la red despues del aviso
+Start-Sleep -Seconds 20
+$dir = Join-Path $env:ProgramData 'Brio'
+$log = Join-Path $dir 'autodns.log'
+$cand = [ordered]@{
+__CAND__
+}
+function Anotar([string]$t) {
+    try {
+        if ((Test-Path -LiteralPath $log) -and ((Get-Item -LiteralPath $log).Length -gt 100KB)) { Remove-Item -LiteralPath $log -Force }
+        Add-Content -LiteralPath $log -Value ((Get-Date).ToString('yyyy-MM-dd HH:mm:ss') + '  ' + $t)
+    } catch { }
+}
+function Responde([string]$ip) {
+    $bien = 0
+    foreach ($d in 'google.com', 'microsoft.com', 'cloudflare.com') {
+        try { Resolve-DnsName -Name $d -Server $ip -Type A -DnsOnly -NoHostsFile -QuickTimeout -ErrorAction Stop | Out-Null; $bien++ } catch { }
+    }
+    return ($bien -ge 2)
+}
+function Medir([string]$ip) {
+    $doms = 'google.com', 'youtube.com', 'microsoft.com', 'steampowered.com', 'epicgames.com', 'riotgames.com', 'discord.com', 'twitch.tv', 'amazon.com', 'cloudflare.com'
+    $t = @(); $fallos = 0
+    foreach ($r in 1..3) {
+        foreach ($d in $doms) {
+            $sw = [Diagnostics.Stopwatch]::StartNew()
+            $ok = $true
+            try { Resolve-DnsName -Name $d -Server $ip -Type A -DnsOnly -NoHostsFile -QuickTimeout -ErrorAction Stop | Out-Null } catch { $ok = $false }
+            $sw.Stop()
+            if (-not $ok) { $fallos++ } elseif ($r -gt 1) { $t += $sw.Elapsed.TotalMilliseconds }
+            if ($fallos -gt 3) { return $null }
+        }
+    }
+    if ($t.Count -eq 0) { return $null }
+    $o = @($t | Sort-Object)
+    return [math]::Round($o[[int][math]::Floor(($o.Count - 1) / 2)], 1)
+}
+function Hay-Internet {
+    foreach ($h in '1.1.1.1', '8.8.8.8', '9.9.9.9') {
+        try {
+            $c = New-Object Net.Sockets.TcpClient
+            $r = $c.BeginConnect($h, 443, $null, $null)
+            $ok = ($r.AsyncWaitHandle.WaitOne(2000) -and $c.Connected)
+            $c.Close()
+            if ($ok) { return $true }
+        } catch { }
+    }
+    return $false
+}
+
+function Original([string]$guid) {
+    $b = Join-Path $dir ('dns_' + $guid + '.txt')
+    if (-not (Test-Path -LiteralPath $b)) { return $null }
+    $l = [string](Get-Content -LiteralPath $b | Select-Object -First 1)
+    if ($l -eq 'DHCP') { return ,@() }   # la coma evita que el arreglo vacio se convierta en $null
+    if ($l -like 'STATIC=*') {
+        $d = @(($l.Substring(7) -split '[,\s]+') | Where-Object { $ip = $null; $_ -and [ipaddress]::TryParse($_, [ref]$ip) -and $ip.AddressFamily -eq 'InterNetwork' })
+        if ($d.Count -gt 0) { return $d }
+    }
+    return $null
+}
+function Poner-Dns($m, [string[]]$ips) {
+    try { Set-DnsClientServerAddress -InterfaceIndex $m.Idx -ServerAddresses $ips -ErrorAction Stop } catch { }
+    $n = @((Get-DnsClientServerAddress -InterfaceIndex $m.Idx -AddressFamily IPv4).ServerAddresses)
+    return (($n -join ',') -eq ($ips -join ','))
+}
+
+# Placas que cuida Brio: tienen su copia dns_*.txt y usan un DNS de la lista, o estan en su DNS original por una caida (marca .flag)
+$mias = @()
+foreach ($a in @(Get-NetAdapter -Physical | Where-Object { $_.Status -eq 'Up' })) {
+    if (-not (Test-Path -LiteralPath (Join-Path $dir ('dns_' + $a.InterfaceGuid + '.txt')))) { continue }
+    $act = @((Get-DnsClientServerAddress -InterfaceIndex $a.ifIndex -AddressFamily IPv4).ServerAddresses)
+    $nombre = $null
+    foreach ($k in $cand.Keys) { if (($act -join ',') -eq ($cand[$k] -join ',')) { $nombre = $k } }
+    $flag = Join-Path $dir ('dns_' + $a.InterfaceGuid + '.flag')
+    if ($nombre) { $mias += [pscustomobject]@{ Idx = $a.ifIndex; Nombre = $a.Name; Guid = $a.InterfaceGuid; Dns = $nombre; Flag = $flag } }
+    elseif (Test-Path -LiteralPath $flag) { $mias += [pscustomobject]@{ Idx = $a.ifIndex; Nombre = $a.Name; Guid = $a.InterfaceGuid; Dns = $null; Flag = $flag } }
+}
+if ($mias.Count -eq 0) { exit }
+$activas = @($mias | Where-Object { $_.Dns })
+$enOriginal = @($mias | Where-Object { -not $_.Dns })
+
+$sano = $true
+if ($activas.Count -gt 0) {
+    $sano = $false
+    foreach ($ip in $cand[$activas[0].Dns]) { if (Responde $ip) { $sano = $true; break } }
+}
+if ($sano -and ($enOriginal.Count -eq 0)) { exit }
+
+# Se prueba cada DNS de la lista y se miden los que responden
+$res = @()
+foreach ($k in $cand.Keys) {
+    $anda = $false
+    foreach ($ip in $cand[$k]) { if (Responde $ip) { $anda = $true; break } }
+    if (-not $anda) { continue }
+    $ms = Medir $cand[$k][0]
+    if ($null -ne $ms) { $res += [pscustomobject]@{ Nombre = $k; Ms = $ms } }
+}
+$res = @($res | Sort-Object Ms)
+
+if ($res.Count -eq 0) {
+    # Ninguno responde: se devuelve el DNS original para descartar que el problema sea esta lista
+    if ($activas.Count -eq 0) { exit }
+    $conex = $(if (Hay-Internet) { 'hay conexion por IP, parece que bloquean el DNS' } else { 'tampoco hay conexion por IP' })
+    Anotar ('ningun DNS de la lista responde (' + $conex + '): se vuelve al DNS original')
+    foreach ($m in $activas) {
+        $o = Original $m.Guid
+        if ($null -eq $o) { Anotar ($m.Nombre + ': no hay copia del DNS original, no se toca'); continue }
+        if ($o.Count -eq 0) { try { Set-DnsClientServerAddress -InterfaceIndex $m.Idx -ResetServerAddresses -ErrorAction Stop } catch { }; $ok = $true }
+        else { $ok = Poner-Dns $m $o }
+        if ($ok) { Set-Content -LiteralPath $m.Flag -Value (Get-Date).ToString('o'); Anotar ($m.Nombre + ': vuelve a su DNS original') }
+        else { Anotar ($m.Nombre + ': no se pudo volver al DNS original') }
+    }
+    Clear-DnsClientCache
+    exit
+}
+
+$mejor = $res[0]
+foreach ($m in $enOriginal) {
+    $ips = @($cand[$mejor.Nombre])
+    if (Poner-Dns $m $ips) { Remove-Item -LiteralPath $m.Flag -Force; Anotar ($m.Nombre + ': la lista volvio a responder, ahora usa ' + $mejor.Nombre + ' (' + $mejor.Ms + ' ms)') }
+    else { Anotar ($m.Nombre + ': no se pudo pasar a ' + $mejor.Nombre) }
+}
+if ($activas.Count -gt 0) {
+    $actual = $activas[0].Dns
+    # Solo se llega aca si el DNS actual no responde (si respondia, no hay nada que cambiar)
+    $otros = @($res | Where-Object { $_.Nombre -ne $actual })
+    if ($otros.Count -eq 0) { Anotar ('el DNS ' + $actual + ' no responde bien pero no hay otro que ande'); exit }
+    $elegido = $otros[0]
+    Anotar ('el DNS ' + $actual + ' dejo de responder, se pasa a ' + $elegido.Nombre)
+    $ips = @($cand[$elegido.Nombre])
+    foreach ($m in $activas) {
+        if (Poner-Dns $m $ips) { Anotar ($m.Nombre + ': ahora usa ' + $elegido.Nombre + ' (' + $elegido.Ms + ' ms)') }
+        else { Anotar ($m.Nombre + ': no se pudo cambiar el DNS') }
+    }
+}
+Clear-DnsClientCache
+'@
+$DnsAutoTarea = 'BrioDNS'
+function Dns-Auto-On {
+    $dir = Join-Path $env:ProgramData 'Brio'
+    $ps1 = Join-Path $dir 'autodns.ps1'
+    Proteger-Carpeta $dir
+    $lista = (@($dnsCand.Keys | ForEach-Object { "    '" + $_ + "' = @(" + ((@($dnsCand[$_]) | ForEach-Object { "'" + $_ + "'" }) -join ', ') + ')' }) -join "`r`n")
+    try { Set-Content -LiteralPath $ps1 -Value ($DnsAutoScript.Replace('__CAND__', $lista)) -Encoding ASCII -ErrorAction Stop }
+    catch { Log 'FALLO' ('no se pudo guardar el script del DNS automatico: ' + $_.Exception.Message); return 1 }
+    # El script nuevo hereda los permisos de la carpeta: solo administradores y SYSTEM pueden cambiarlo
+    Proteger-Carpeta $dir
+    try {
+        # RemoteSigned alcanza: es un archivo local, no hace falta saltarse la politica de scripts
+        $acc = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + $ps1 + '"')
+        $t1 = New-ScheduledTaskTrigger -AtStartup
+        # Solo cuando Windows avisa que cambio la red: se conecta o desconecta (NetworkProfile 10000/10001) o cambia su estado de internet (NlaSvc 4004)
+        $cls = Get-CimClass -ClassName MSFT_TaskEventTrigger -Namespace 'Root/Microsoft/Windows/TaskScheduler' -ErrorAction Stop
+        $t2 = New-CimInstance -CimClass $cls -ClientOnly
+        $t2.Enabled = $true
+        $t2.Subscription = '<QueryList><Query Id="0" Path="Microsoft-Windows-NetworkProfile/Operational">' +
+            '<Select Path="Microsoft-Windows-NetworkProfile/Operational">*[System[(EventID=10000 or EventID=10001)]]</Select>' +
+            '<Select Path="Microsoft-Windows-NlaSvc/Operational">*[System[(EventID=4004)]]</Select></Query></QueryList>'
+        $pri = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+        $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 10)
+        Register-ScheduledTask -TaskName $DnsAutoTarea -Action $acc -Trigger @($t1, $t2) -Principal $pri -Settings $set -Force -ErrorAction Stop | Out-Null
+    } catch { Log 'FALLO' ('no se pudo crear la tarea del DNS automatico: ' + $_.Exception.Message); return 1 }
+    # Recien se eligio el DNS: se borran las marcas de una caida anterior
+    Get-ChildItem -LiteralPath $dir -Filter 'dns_*.flag' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+    if (Get-ScheduledTask -TaskName $DnsAutoTarea -ErrorAction SilentlyContinue) { Log 'OK' 'verificado: tarea BrioDNS creada (revisa el DNS solo cuando Windows avisa que cambio la red)'; return 0 }
+    Log 'FALLO' 'la tarea BrioDNS no quedo creada'; return 1
+}
+function Dns-Auto-Off {
+    $dir = Join-Path $env:ProgramData 'Brio'
+    $t = Get-ScheduledTask -TaskName $DnsAutoTarea -ErrorAction SilentlyContinue
+    if ($t) { Stop-ScheduledTask -TaskName $DnsAutoTarea -ErrorAction SilentlyContinue; Unregister-ScheduledTask -TaskName $DnsAutoTarea -Confirm:$false -ErrorAction SilentlyContinue }
+    Remove-Item -LiteralPath (Join-Path $dir 'autodns.ps1'), (Join-Path $dir 'autodns.log'), (Join-Path $dir 'autodns_ultima.txt') -Force -ErrorAction SilentlyContinue
+    Get-ChildItem -LiteralPath $dir -Filter 'dns_*.flag' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+    if (Get-ScheduledTask -TaskName $DnsAutoTarea -ErrorAction SilentlyContinue) { Log 'FALLO' 'la tarea BrioDNS no se pudo borrar'; return 1 }
+    if ($t) { Log 'OK' 'verificado: tarea BrioDNS borrada' }
+    return 0
+}
+
 # ---------- Afinidad de CPU (opcion afi) ----------
 # Juegos: ya no hay lista fija. Se detectan los que tenes instalados (ver XUCA-JUEGOS) y se suman los que agregues vos.
 $afiJuegosCat = ''
@@ -144,8 +333,52 @@ public class P {
     static bool[] tragada = new bool[2];
     static bool[] inyectada = new bool[2];
     static bool[] bloqueada = new bool[256];
-    // Pantalla completa (2 = ocupado, 3 = Direct3D a pantalla completa): lo calcula Windows, es una llamada barata
-    static bool Juego() { int s; return SHQueryUserNotificationState(out s) == 0 && (s == 2 || s == 3); }
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out int pid);
+    [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(int acceso, bool hereda, int pid);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr h, int fl, System.Text.StringBuilder s, ref int n);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+    // Juegos elegidos en la app (renglon "foco=" de listas_app.txt), como ",a,b,". null = no hay lista: cualquier juego a pantalla completa
+    static string archivo = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData) + "\\Brio\\listas_app.txt";
+    static DateTime leido;
+    static string lista;
+    // Se vuelve a leer solo si el archivo cambio: asi lo que guardas en la app vale al instante
+    static void LeerLista() {
+        try {
+            DateTime t = System.IO.File.GetLastWriteTimeUtc(archivo);
+            if (t == leido) return;
+            string n = null;
+            if (System.IO.File.Exists(archivo))
+                foreach (string l in System.IO.File.ReadAllLines(archivo))
+                    if (l.StartsWith("foco=") && l.Length > 5) n = "," + l.Substring(5) + ",";
+            lista = n; leido = t;
+        } catch { }
+    }
+    // Nombre (sin .exe) del programa de la ventana que estas usando
+    static string Delante() {
+        int pid; IntPtr w = GetForegroundWindow();
+        if (w == IntPtr.Zero) return null;
+        GetWindowThreadProcessId(w, out pid);
+        if (pid <= 0) return null;
+        IntPtr h = OpenProcess(0x1000, false, pid);
+        if (h != IntPtr.Zero) {
+            try {
+                System.Text.StringBuilder s = new System.Text.StringBuilder(1024); int n = s.Capacity;
+                if (QueryFullProcessImageName(h, 0, s, ref n)) return System.IO.Path.GetFileNameWithoutExtension(s.ToString());
+            } finally { CloseHandle(h); }
+        }
+        try { return System.Diagnostics.Process.GetProcessById(pid).ProcessName; } catch { return null; }
+    }
+    // Con lista: el programa que estas usando es uno de tus juegos (a pantalla completa o en ventana).
+    // Sin lista: pantalla completa (2 = ocupado, 3 = Direct3D a pantalla completa), que lo calcula Windows
+    static bool Juego() {
+        LeerLista();
+        if (lista != null) {
+            string p = Delante();
+            return p != null && lista.IndexOf("," + p + ",", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+        int s; return SHQueryUserNotificationState(out s) == 0 && (s == 2 || s == 3);
+    }
     static bool Modificadora(int vk) { return (vk >= 0x10 && vk <= 0x12) || (vk >= 0xA0 && vk <= 0xA5); }
     // Los unicos atajos con Windows que andan: Win + Tab (vista de tareas), Win + D (mostrar el escritorio, minimiza todo)
     // y Win + Shift + Izquierda / Derecha (pasar la ventana al otro monitor)
@@ -1022,7 +1255,7 @@ function Puntero-Off {
     return $code
 }
 
-# Modo foco sin programa (fsm): apaga las dos teclas Windows con el Scancode Map del registro (lo lee el driver del teclado al arrancar).
+# fsm: las dos teclas Windows apagadas con el Scancode Map del registro (lo lee el driver del teclado al arrancar). Hoy solo se restauran.
 # No queda ningun programa ni gancho de teclado. El mapa que ya tengas (por ejemplo Bloq Mayus -> Ctrl) se respeta: solo se agregan o quitan estas dos entradas.
 # Formato: 8 bytes en 0, cantidad de entradas + 1 (DWORD), entradas de 4 bytes (scancode nuevo y de origen, 2 bytes cada uno) y 4 bytes en 0.
 $ScmClave = 'HKLM\SYSTEM\CurrentControlSet\Control\Keyboard Layout'
@@ -1782,12 +2015,23 @@ function Gaming-Act([string]$XAct, [string]$XDato) {
                 }
                 if ($cambio) { Clear-DnsClientCache; & ipconfig /flushdns | Out-Null }
                 elseif ($code -eq 0) { $code = 5 }
+                # DNS automatico: si hay una placa con DNS de Brio, la tarea la cuida (cambia sola si el DNS deja de responder)
+                if (@(Get-ChildItem -LiteralPath $dir -Filter 'dns_*.txt' -ErrorAction SilentlyContinue).Count -gt 0) {
+                    $teniaTarea = [bool](Get-ScheduledTask -TaskName $DnsAutoTarea -ErrorAction SilentlyContinue)
+                    if ((Dns-Auto-On) -ne 0) { $code = 1 }
+                    else {
+                        Say '  Cambio automatico activado: cuando Windows avisa que la red cambio o que no hay internet, Brio revisa el DNS: si se cayo pasa al mas rapido, y si ninguno responde vuelve al tuyo.' 'Green'
+                        if (($code -eq 5) -and (-not $teniaTarea)) { $code = 0 }
+                    }
+                }
             }
         }
     }
 
     'DNS_OFF' {
         $dir = Join-Path $env:ProgramData 'Brio'
+        # Primero se saca la tarea, asi no vuelve a cambiar el DNS mientras se restaura
+        if ((Dns-Auto-Off) -ne 0) { $code = 1 }
         $rk0 = 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\'
         $adaps = @(Get-NetAdapter -Physical | Where-Object { $_.Status -eq 'Up' })
         if ($adaps.Count -eq 0) {
@@ -2363,8 +2607,20 @@ public static class SpiNative {
         }
     }
 
+    # Anota cuando se apago VBS. Asi la tarjeta distingue "falta reiniciar" (aplicado hace poco) de "ya reinicie y Windows lo volvio a encender".
+    'VBS_MARCA' {
+        $dir = Join-Path $env:ProgramData 'Brio'
+        try {
+            if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+            Set-Content -LiteralPath (Join-Path $dir 'vbs_apagado.txt') -Value ((Get-Date).ToString('o')) -ErrorAction Stop
+        } catch { Log 'OMITIDO' ('no se pudo anotar cuando se apago VBS: ' + $_.Exception.Message) }
+    }
+    'VBS_MARCA_OFF' {
+        Remove-Item -LiteralPath (Join-Path (Join-Path $env:ProgramData 'Brio') 'vbs_apagado.txt') -Force -ErrorAction SilentlyContinue
+    }
+
     'PRIO_ON' {
-        $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\'
+        $ifeo ='HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\'
         # Procesos de Windows: cambiarles la prioridad puede trabar o colgar la PC.
         $prioNo = @('system', 'idle', 'registry', 'smss', 'csrss', 'wininit', 'winlogon', 'services', 'lsass', 'lsaiso', 'svchost', 'dwm', 'explorer', 'audiodg', 'fontdrvhost', 'sihost', 'ctfmon', 'conhost', 'taskmgr', 'spoolsv', 'searchindexer', 'msmpeng', 'runtimebroker', 'dllhost', 'rundll32', 'cmd', 'powershell', 'pwsh')
         # Cada nombre es el proceso del juego tal como aparece en el Administrador de tareas, sin el .exe.
@@ -3393,14 +3649,14 @@ $ListaOpciones = @(
     },
     @{
         Id = 'dns'; Seccion = 'DNS'
-        Q = '- Desea cambiar el DNS por el mas rapido para tu conexion? (R vuelve al DNS que tenias)'
-        Hace = 'mide Cloudflare, Google, Quad9 y OpenDNS desde tu conexion y pone el mas rapido.'
-        Favor = 'logins, matchmaking y paginas web cargan mas rapido.'
-        Contra = 'no baja el ping dentro de la partida.'
+        Q = '- Desea cambiar el DNS por el mas rapido para tu conexion, y que se cambie solo si deja de andar? (R vuelve al DNS que tenias)'
+        Hace = 'mide Cloudflare, Google, Quad9 y OpenDNS desde tu conexion y pone el mas rapido. Ademas deja una tarea de Windows que se ejecuta solo cuando la red cambia o Windows detecta que no hay internet (no revisa cada tanto): si el DNS se cayo, prueba los demas y cambia al mas rapido; si ninguno responde, vuelve a tu DNS de antes para descartar que sea la lista, y cuando la lista vuelve a andar la retoma.'
+        Favor = 'logins, matchmaking y paginas web cargan mas rapido, y si tu DNS se cae no te quedas sin paginas aunque tengas internet.'
+        Contra = 'no baja el ping dentro de la partida. Deja una tarea programada de Windows (BrioDNS) que se borra al restaurar. Solo cuida las placas que cambio Brio: si despues pones otro DNS a mano, deja de tocarla.'
         S = {
             Opt-Ini 'DNS mas rapido'
             Resps (Act 'DNS_ON')
-            Opt-Fin 'DNS cambiado por el mas rapido (los tiempos de cada uno estan en el log)'
+            Opt-Fin 'DNS cambiado por el mas rapido, con cambio automatico si deja de andar (los tiempos estan en el log)'
         }
         R = {
             Opt-Ini 'DNS (restaurar)'
@@ -3417,6 +3673,7 @@ $ListaOpciones = @(
         S = {
             Opt-Ini 'Integridad de memoria'
             Reg-Set 'HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity' 'Enabled' 'REG_DWORD' '0'
+            [void](Act 'VBS_MARCA')
             Opt-Fin 'Integridad de memoria desactivada (se aplica al reiniciar)'
             Vanguard-Check
         }
@@ -3450,9 +3707,9 @@ $ListaOpciones = @(
     @{
         Id = 'vbs'; Seccion = 'SEGURIDAD (MAS RENDIMIENTO)'
         Q = '- Desea desactivar VBS? (Hasta 5 a 10 por ciento mas en algunos juegos; rompe Docker, WSL y Hyper-V)'
-        Hace = 'apaga la seguridad basada en virtualizacion.'
+        Hace = 'apaga la seguridad basada en virtualizacion, incluida la que pide el inicio de sesion mejorado de Windows Hello.'
         Favor = 'en algunos juegos, sobre todo con procesadores viejos, hasta 5 a 10 por ciento mas de FPS; en otros casi no cambia.'
-        Contra = 'deja de andar WSL, Docker, Hyper-V y las maquinas virtuales. Si tenes Riot Vanguard, se borra: REINICIA LA PC SIN FALTA antes de volver a instalarlo (o abrir VALORANT o LoL), o pueden salir errores y bucles de instalacion.'
+        Contra = 'deja de andar WSL, Docker, Hyper-V y las maquinas virtuales. Si usas PIN, huella o cara (Windows Hello), puede que tengas que configurarlos de nuevo: asegurate de saber tu contrasena. Si tenes Riot Vanguard, se borra: REINICIA LA PC SIN FALTA antes de volver a instalarlo (o abrir VALORANT o LoL), o pueden salir errores y bucles de instalacion.'
         S = {
             Opt-Ini 'VBS'
             Say '  Revisando el estado de la virtualizacion, un momento...'
@@ -3462,6 +3719,13 @@ $ListaOpciones = @(
             Reg-Set 'HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard' 'EnableVirtualizationBasedSecurity' 'REG_DWORD' '0'
             Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard' 'EnableVirtualizationBasedSecurity' 'REG_DWORD' '0'
             Reg-Set 'HKLM\SYSTEM\CurrentControlSet\Control\Lsa' 'LsaCfgFlags' 'REG_DWORD' '0'
+            # El inicio de sesion mejorado de Windows Hello deja VBS encendido aunque todo lo de arriba diga apagado.
+            # Se anota que estaba activo para que Restaurar lo devuelva.
+            if ((Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\WindowsHello' -ErrorAction SilentlyContinue).Enabled -eq 1) {
+                Reg-Set 'HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\WindowsHello' 'BrioEnabledAntes' 'REG_DWORD' '1'
+                Reg-Set 'HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\WindowsHello' 'Enabled' 'REG_DWORD' '0'
+            }
+            [void](Act 'VBS_MARCA')
             Opt-Fin 'VBS desactivado (se aplica al reiniciar)'
             Vanguard-Check
         }
@@ -3472,6 +3736,11 @@ $ListaOpciones = @(
             Reg-Del 'HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard' 'EnableVirtualizationBasedSecurity'
             Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard' 'EnableVirtualizationBasedSecurity'
             Reg-Del 'HKLM\SYSTEM\CurrentControlSet\Control\Lsa' 'LsaCfgFlags'
+            if ((Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\WindowsHello' -ErrorAction SilentlyContinue).BrioEnabledAntes -eq 1) {
+                Reg-Set 'HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\WindowsHello' 'Enabled' 'REG_DWORD' '1'
+                Reg-Del 'HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\WindowsHello' 'BrioEnabledAntes'
+            }
+            [void](Act 'VBS_MARCA_OFF')
             Opt-Fin 'VBS restaurado. Hyper-V y WSL, si los usabas, hay que volver a activarlos a mano'
         }
     },
@@ -3655,34 +3924,32 @@ $ListaOpciones = @(
     },
     @{
         Id = 'foc'; Seccion = 'TECLADO'
-        Q = '- Desea activar el Modo foco? (Con un juego en pantalla completa se bloquea la tecla Windows y todos sus atajos, menos Win + Tab, Win + D y Win + Shift + Izquierda/Derecha; Ctrl + Alt + F lo bloquea siempre)'
-        Hace = 'un programa chico en segundo plano ignora la tecla Windows sola y TODOS sus atajos mientras hay un juego en pantalla completa. Solo siguen andando 3: Win + Tab (vista de tareas), Win + D (muestra el escritorio, minimiza todo) y Win + Shift + Izquierda o Derecha (pasa la ventana al otro monitor). Con Ctrl + Alt + F lo hace siempre, hasta que repitas el atajo (suena un pitido).'
-        Favor = 'un toque sin querer a la tecla Windows ya no te saca de la partida ni abre el menu Inicio.'
-        Contra = 'con el juego en pantalla completa no andan los otros atajos con Windows (Win + E, Win + Shift + S, Win + G...). Algunos antitrampas (Valorant/Vanguard, FACEIT) pueden no llevarse bien con un programa que mira el teclado: para esos juegos esta el Modo foco sin programa.'
+        Q = '- Desea activar el Modo foco? (Mientras jugas se bloquea la tecla Windows y todos sus atajos, menos Win + Tab, Win + D y Win + Shift + Izquierda/Derecha; Ctrl + Alt + F lo bloquea siempre)'
+        Hace = 'un programa chico en segundo plano ignora la tecla Windows sola y TODOS sus atajos mientras hay un juego en pantalla completa. Si armas tu lista con "Editar juegos del Modo foco", actua solo mientras estas en uno de esos juegos, a pantalla completa o en ventana. Solo siguen andando 3 atajos: Win + Tab (vista de tareas), Win + D (muestra el escritorio, minimiza todo) y Win + Shift + Izquierda o Derecha (pasa la ventana al otro monitor). Con Ctrl + Alt + F lo hace siempre, hasta que repitas el atajo (suena un pitido).'
+        Favor = 'un toque sin querer a la tecla Windows ya no te saca de la partida ni abre el menu Inicio. Fuera de los juegos la tecla anda normal.'
+        Contra = 'mientras actua no andan los otros atajos con Windows (Win + E, Win + Shift + S, Win + G...). Es un programa que mira el teclado: si un juego te da problemas, restablecelo.'
         S = {
             Opt-Ini 'Modo foco'
+            # Si una version anterior habia apagado las teclas desde el registro, se devuelven: ahora solo se bloquean en juegos
+            Resps (Act 'FSM_OFF')
             Resps (Act 'FOCO_ON')
-            Opt-Fin 'Modo foco activo (arranca al iniciar sesion)'
+            Opt-Fin 'Modo foco activo: bloquea la tecla Windows solo mientras jugas'
         }
         R = {
             Opt-Ini 'Modo foco (restaurar)'
             Resps (Act 'FOCO_OFF')
-            Opt-Fin 'Modo foco desactivado: la tecla Windows vuelve a andar siempre'
+            Resps (Act 'FSM_OFF')
+            Opt-Fin 'Modo foco desactivado: la tecla Windows vuelve a andar siempre (si habia quedado apagada del todo, vuelve al reiniciar)'
         }
     },
     @{
+        # Version anterior que apagaba las teclas desde el registro. Sin tarjeta; solo restaurar.
         Id = 'fsm'; Seccion = 'TECLADO'
-        Q = '- Desea apagar las teclas Windows sin ningun programa? (Compatible con antitrampas: se apagan desde el registro, siempre y para todos; pide reiniciar)'
-        Hace = 'apaga las dos teclas Windows desde el registro (Scancode Map), sin ningun programa ni gancho de teclado. Si ya tenias otras teclas cambiadas, se respetan.'
-        Favor = 'no queda ningun programa corriendo ni mirando el teclado: el antitrampas no ve nada.'
-        Contra = 'las teclas Windows quedan apagadas SIEMPRE, tambien fuera de los juegos y para todos los usuarios de la PC (sin Inicio por teclado ni atajos como Win + D). Hay que reiniciar para que se aplique y para que vuelvan.'
-        S = {
-            Opt-Ini 'Modo foco sin programa'
-            Resps (Act 'FSM_ON')
-            Opt-Fin 'Teclas Windows apagadas (se aplica al reiniciar)'
-        }
+        Q = '- Modo foco: teclas apagadas desde el registro'
+        Hace = 'devuelve las teclas Windows apagadas desde el registro.'
+        Saltar = { (Respuesta 'fsm') -ne 'R' }
         R = {
-            Opt-Ini 'Modo foco sin programa (restaurar)'
+            Opt-Ini 'Modo foco (devolver teclas)'
             Resps (Act 'FSM_OFF')
             Opt-Fin 'Teclas Windows devueltas (se aplica al reiniciar)'
         }

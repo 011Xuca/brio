@@ -342,6 +342,36 @@ en: List saved. It's used when you apply "High priority" or "Affinity".
 es: Tu lista de juegos
 en: Your games list
 
+es: Editar juegos del Modo foco
+en: Edit Focus mode games
+
+es: Juegos del Modo foco
+en: Focus mode games
+
+es: La tecla Windows se bloquea mientras estas en uno de estos juegos, a pantalla completa o en ventana.
+en: The Windows key is blocked while you are in one of these games, full screen or windowed.
+
+es: Esta lista es solo del Modo foco: no cambia la de "Prioridad alta" ni la de "Afinidad de CPU".
+en: This list is only for Focus mode: it doesn't change the one for "High priority" or "CPU affinity".
+
+es: Si no marcas ninguno, vuelve a bloquearse con cualquier juego a pantalla completa.
+en: If you select none, it goes back to blocking with any full-screen game.
+
+es: Sin juegos elegidos: el Modo foco actua con cualquier juego a pantalla completa.
+en: No games selected: Focus mode works with any full-screen game.
+
+es: Lista guardada. El Modo foco ya la usa.
+en: List saved. Focus mode is already using it.
+
+es: Lista guardada. Se usa cuando apliques "Modo foco".
+en: List saved. It's used when you apply "Focus mode".
+
+es: Se activa con cualquier juego a pantalla completa.
+en: Active with any full-screen game.
+
+es: Se activa solo en
+en: Only active in
+
 es: Aplicando tu lista nueva
 en: Applying your new list
 
@@ -438,8 +468,8 @@ en: On low-quality motherboards it can cut the internet.
 es: Si cambia algo, borra Riot Vanguard y cierra Riot (lo reinstalas abriendo el cliente de Riot). REINICIA LA PC SIN FALTA antes de volver a instalar Vanguard (o abrir VALORANT o LoL): si lo instalas sin reiniciar pueden salir errores y bucles de instalacion.
 en: If it changes anything, it deletes Riot Vanguard and closes Riot (you reinstall it by opening the Riot client). RESTART THE PC WITHOUT FAIL before reinstalling Vanguard (or opening VALORANT or LoL): if you install it without restarting, errors and install loops can happen.
 
-es: Deja de andar WSL, Docker, Hyper-V y las maquinas virtuales. Si cambia algo, borra Riot Vanguard. REINICIA LA PC SIN FALTA antes de volver a instalar Vanguard (o abrir VALORANT o LoL): si lo instalas sin reiniciar pueden salir errores y bucles de instalacion.
-en: WSL, Docker, Hyper-V and virtual machines stop working. If it changes anything, it deletes Riot Vanguard. RESTART THE PC WITHOUT FAIL before reinstalling Vanguard (or opening VALORANT or LoL): if you install it without restarting, errors and install loops can happen.
+es: Deja de andar WSL, Docker, Hyper-V y las maquinas virtuales. Puede que tengas que configurar de nuevo el PIN, la huella o la cara: asegurate de saber tu contrasena. Si cambia algo, borra Riot Vanguard. REINICIA LA PC SIN FALTA antes de volver a instalar Vanguard (o abrir VALORANT o LoL): si lo instalas sin reiniciar pueden salir errores y bucles de instalacion.
+en: WSL, Docker, Hyper-V and virtual machines stop working. You may have to set up your PIN, fingerprint or face again: make sure you know your password. If it changes anything, it deletes Riot Vanguard. RESTART THE PC WITHOUT FAIL before reinstalling Vanguard (or opening VALORANT or LoL): if you install it without restarting, errors and install loops can happen.
 
 es: "Tu Windows no lo soporta: necesita "
 en: "Your Windows doesn't support it: it needs "
@@ -3583,11 +3613,6 @@ es: Programas de Brio actualizados
 en: Brio programs updated
 es: " a la version nueva (la vieja se cierra sola)..."
 en: " to the new version (the old one closes by itself)..."
-
-es: Algunos antitrampas (Valorant/Vanguard, Fortnite, FACEIT) desconfian de los programas que miran el teclado: si un juego te da problemas, restablecelo y usa el Modo foco sin programa.
-en: Some anti-cheats (Valorant/Vanguard, Fortnite, FACEIT) distrust programs that watch the keyboard: if a game gives you trouble, reset it and use Focus mode without a program.
-es: Las teclas Windows quedan apagadas siempre y para todos los usuarios, no solo en los juegos. Para que vuelvan, restablecela y reinicia.
-en: The Windows keys stay off always and for every user, not only in games. To get them back, reset it and restart.
 
 es: Elegi un perfil armado: "Aplicar perfil" lo aplica directo, con 2 o 3 preguntas cortas (OneDrive, Copilot, Bluetooth...) para dejar lo que uses, y sin carteles de choques ni listas para elegir. "Marcar y revisar" te deja ajustar las opciones antes. Si al perfil le faltan drivers, no se aplica hasta que los instales. Lo que no es compatible con tu PC o ya tenes aplicado se saltea solo.
 en: Pick a ready-made profile: "Apply profile" applies it directly, with 2 or 3 short questions (OneDrive, Copilot, Bluetooth...) so you can keep what you use, and with no conflict prompts or lists to choose from. "Select and review" lets you adjust the options first. If the profile is missing drivers, it is not applied until you install them. What is not compatible with your PC or is already applied is skipped automatically.
