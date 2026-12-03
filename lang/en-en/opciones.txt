@@ -522,7 +522,7 @@ Contra: most modern shooters use UDP and notice no change; on slow connections n
 
 [Gaming dns]
 Titulo: Fastest DNS
-Hace: measures Cloudflare, Google, Quad9 and OpenDNS from your connection and sets the fastest. It also leaves a Windows task that checks every 5 minutes that the DNS answers: if it goes down and there is internet, it tests the others and switches to the fastest. Once a week it measures again.
+Hace: measures Cloudflare, Google, Quad9 and OpenDNS from your connection and sets the fastest. It also leaves a Windows task that checks every 5 minutes that the DNS answers: if it goes down, it tests the others and switches to the fastest; if none answers, it goes back to your previous DNS to rule out the list, and picks the list up again when it works. Once a week it measures again.
 Favor: logins, matchmaking and web pages load faster, and if your DNS goes down you don't lose web pages even though you still have internet.
 Contra: it doesn't lower in-game ping. It leaves a Windows scheduled task (BrioDNS) that is removed when you restore. It only looks after the adapters Brio changed: if you later set another DNS by hand, it stops touching that adapter.
 
