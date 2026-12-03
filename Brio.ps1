@@ -77,7 +77,7 @@ try {
 
 $AppPath = $PSCommandPath
 $Root = Split-Path -Parent $AppPath
-$Redes = 'https://011xuca.github.io/links/'
+$Redes = 'https://xuca.app/links/'
 $Scripts = Join-Path $Root 'scripts'
 $Rutas = [ordered]@{
     Debloat  = Join-Path $Scripts 'Debloat.ps1'
