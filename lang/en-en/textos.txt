@@ -1575,6 +1575,9 @@ en: Completely removes your graphics card driver. The fix when games stutter or 
 es: Compila antes de jugar los shaders del juego que elijas, asi no da tirones ni bajones de FPS en las primeras partidas. Anda con NVIDIA y AMD.
 en: Compiles the shaders of the game you pick before you play, so it doesn't stutter or drop FPS in the first matches. Works with NVIDIA and AMD.
 
+es: Usa tu PC a distancia y juga desde otra compu con muy poco retraso. Tambien deja que un amigo se sume por internet a tus juegos de a dos en la misma pantalla. Pide crear una cuenta.
+en: Use your PC remotely and play from another computer with very little lag. It also lets a friend join your same-screen two-player games over the internet. Requires creating an account.
+
 es: Cliente de torrent liviano, minimalista y de codigo abierto, sin publicidad ni programas de mas como uTorrent.
 en: Lightweight, minimalist and open-source torrent client, without the ads and bundled programs of uTorrent.
 

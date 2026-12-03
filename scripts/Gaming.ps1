@@ -442,16 +442,26 @@ function Afi-Bit([long]$m, [int]$i) { return (($m -band ([long]1 -shl $i)) -ne 0
 function Afi-BitBajo([long]$m) { for ($i = 0; $i -lt 64; $i++) { if (Afi-Bit $m $i) { return $i } }; return 64 }
 function Afi-Hilos([long]$m) { $c = 0; for ($i = 0; $i -lt 64; $i++) { if (Afi-Bit $m $i) { $c++ } }; return $c }
 # Micrófonos activos (DeviceState 1) y su interruptor de "Mejoras de audio": {1da5d803-...},5 en FxProperties (1 = apagadas, 0 = encendidas).
-# Las claves son de SYSTEM, asi que se escriben con Como-Sistema.
+# Las claves son de SYSTEM y dejan fijar valores pero no crear subclaves: hay que abrirlas pidiendo solo eso. reg add pide las
+# dos cosas y le dan "Acceso denegado" (tambien como SYSTEM), asi que Como-Sistema queda solo por si en otra PC los permisos son otros.
 function Mic-Endpoints {
     $b = 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Capture\'
     return @(Get-ChildItem ('Registry::' + $b) -ErrorAction SilentlyContinue | Where-Object { (Get-ItemProperty -LiteralPath $_.PSPath -ErrorAction SilentlyContinue).DeviceState -eq 1 } | ForEach-Object { $b + $_.PSChildName + '\FxProperties' })
 }
 function Mic-Mejoras([string]$k, [int]$v) {
     $n = '{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},5'
+    if (-not (Reg-Existe $k)) { Log 'OMITIDO' ('este microfono no tiene mejoras de audio para cambiar: ' + $k); return }
+    if (Reg-Igual (Reg-Leer $k $n) ([string]$v) 'REG_DWORD') { $script:OptS++; Log 'OK' ('ya estaba ' + $k + ' = ' + $v); return }
     $script:OptT++
-    if ((Como-Sistema ('reg add "' + $k + '" /v "' + $n + '" /t REG_DWORD /d ' + $v + ' /f')) -and ((Get-ItemProperty -LiteralPath ('Registry::' + $k) -ErrorAction SilentlyContinue).$n -eq $v)) { Log 'OK' ($k + ' = ' + $v) }
-    else { $script:OptF++; Log 'FALLO' ('no se pudo cambiar las mejoras de audio de ' + $k) }
+    $causa = ''; $r = $null
+    try {
+        $i = $k.IndexOf('\')
+        $r = (Reg-Abrir $k.Substring(0, $i) 'leer').OpenSubKey($k.Substring($i + 1), [Microsoft.Win32.RegistryKeyPermissionCheck]::ReadWriteSubTree, [Security.AccessControl.RegistryRights]'QueryValues, SetValue')
+        $r.SetValue($n, $v, [Microsoft.Win32.RegistryValueKind]::DWord)
+    } catch { $causa = ' | causa: ' + ($_.Exception.Message -replace '\s+', ' ').Trim() } finally { if ($r) { $r.Dispose() } }
+    if (-not (Reg-Igual (Reg-Leer $k $n) ([string]$v) 'REG_DWORD')) { Como-Sistema ('reg add "' + $k + '" /v "' + $n + '" /t REG_DWORD /d ' + $v + ' /f') | Out-Null }
+    if (Reg-Igual (Reg-Leer $k $n) ([string]$v) 'REG_DWORD') { Log 'OK' ($k + ' = ' + $v) }
+    else { $script:OptF++; Log 'FALLO' ('no se pudo cambiar las mejoras de audio de ' + $k + $causa) }
 }
 function Afi-Lista([long]$m) {
     $idx = @(); for ($i = 0; $i -lt 64; $i++) { if (Afi-Bit $m $i) { $idx += $i } }
