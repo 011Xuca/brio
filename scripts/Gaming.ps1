@@ -28,17 +28,18 @@ $dnsCand = [ordered]@{
 }
 
 # ---------- DNS automatico (parte de la opcion dns) ----------
-# Una tarea de Windows (corre como SYSTEM, sin ventana ni programa residente) ejecuta este script cada 5 minutos y al arrancar.
+# Una tarea de Windows (corre como SYSTEM, sin ventana ni programa residente) ejecuta este script SOLO cuando Windows avisa que
+# cambio la conexion de red (se conecta, se desconecta, pasa a "sin internet") y al arrancar. No revisa cada tanto.
 # Solo toca las placas que cambio Brio (tienen su copia dns_*.txt y usan uno de los DNS de la lista).
 #  - Si el DNS actual no responde: mide los demas y cambia al mas rapido.
 #  - Si ninguno de la lista responde: vuelve al DNS original (el de la copia dns_*.txt) para descartar que el problema sea la lista,
 #    y deja una marca dns_*.flag para seguir cuidando esa placa: cuando la lista vuelve a responder, pasa de nuevo al mas rapido.
-#  - Una vez por semana vuelve a medir y cambia solo si el mejor gana por 5 ms o mas.
 $DnsAutoScript = @'
 $ErrorActionPreference = 'SilentlyContinue'
+# Windows tarda unos segundos en terminar de acomodar la red despues del aviso
+Start-Sleep -Seconds 20
 $dir = Join-Path $env:ProgramData 'Brio'
 $log = Join-Path $dir 'autodns.log'
-$marca = Join-Path $dir 'autodns_ultima.txt'
 $cand = [ordered]@{
 __CAND__
 }
@@ -122,10 +123,7 @@ if ($activas.Count -gt 0) {
     $sano = $false
     foreach ($ip in $cand[$activas[0].Dns]) { if (Responde $ip) { $sano = $true; break } }
 }
-$dias = 99
-if (Test-Path -LiteralPath $marca) { $dias = ((Get-Date) - (Get-Item -LiteralPath $marca).LastWriteTime).TotalDays }
-$semanal = ($sano -and ($activas.Count -gt 0) -and ($dias -ge 7))
-if ($sano -and ($enOriginal.Count -eq 0) -and (-not $semanal)) { exit }
+if ($sano -and ($enOriginal.Count -eq 0)) { exit }
 
 # Se prueba cada DNS de la lista y se miden los que responden
 $res = @()
@@ -163,21 +161,11 @@ foreach ($m in $enOriginal) {
 }
 if ($activas.Count -gt 0) {
     $actual = $activas[0].Dns
-    $elegido = $mejor
-    if (-not $sano) {
-        $otros = @($res | Where-Object { $_.Nombre -ne $actual })
-        if ($otros.Count -eq 0) { Anotar ('el DNS ' + $actual + ' no responde bien pero no hay otro que ande'); exit }
-        $elegido = $otros[0]
-        Anotar ('el DNS ' + $actual + ' dejo de responder, se pasa a ' + $elegido.Nombre)
-    } else {
-        $ya = $res | Where-Object { $_.Nombre -eq $actual } | Select-Object -First 1
-        if ((-not $ya) -or ($elegido.Nombre -eq $actual) -or (($ya.Ms - $elegido.Ms) -lt 5)) {
-            Set-Content -LiteralPath $marca -Value (Get-Date).ToString('o')
-            Anotar ('revision semanal: se queda con ' + $actual)
-            Clear-DnsClientCache
-            exit
-        }
-    }
+    # Solo se llega aca si el DNS actual no responde (si respondia, no hay nada que cambiar)
+    $otros = @($res | Where-Object { $_.Nombre -ne $actual })
+    if ($otros.Count -eq 0) { Anotar ('el DNS ' + $actual + ' no responde bien pero no hay otro que ande'); exit }
+    $elegido = $otros[0]
+    Anotar ('el DNS ' + $actual + ' dejo de responder, se pasa a ' + $elegido.Nombre)
     $ips = @($cand[$elegido.Nombre])
     foreach ($m in $activas) {
         if (Poner-Dns $m $ips) { Anotar ($m.Nombre + ': ahora usa ' + $elegido.Nombre + ' (' + $elegido.Ms + ' ms)') }
@@ -185,7 +173,6 @@ if ($activas.Count -gt 0) {
     }
 }
 Clear-DnsClientCache
-Set-Content -LiteralPath $marca -Value (Get-Date).ToString('o')
 '@
 $DnsAutoTarea = 'BrioDNS'
 function Dns-Auto-On {
@@ -201,16 +188,20 @@ function Dns-Auto-On {
         # RemoteSigned alcanza: es un archivo local, no hace falta saltarse la politica de scripts
         $acc = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + $ps1 + '"')
         $t1 = New-ScheduledTaskTrigger -AtStartup
-        $t2 = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(5) -RepetitionInterval (New-TimeSpan -Minutes 5) -RepetitionDuration (New-TimeSpan -Days 3650)
+        # Solo cuando Windows avisa que cambio la red: se conecta o desconecta (NetworkProfile 10000/10001) o cambia su estado de internet (NlaSvc 4004)
+        $cls = Get-CimClass -ClassName MSFT_TaskEventTrigger -Namespace 'Root/Microsoft/Windows/TaskScheduler' -ErrorAction Stop
+        $t2 = New-CimInstance -CimClass $cls -ClientOnly
+        $t2.Enabled = $true
+        $t2.Subscription = '<QueryList><Query Id="0" Path="Microsoft-Windows-NetworkProfile/Operational">' +
+            '<Select Path="Microsoft-Windows-NetworkProfile/Operational">*[System[(EventID=10000 or EventID=10001)]]</Select>' +
+            '<Select Path="Microsoft-Windows-NlaSvc/Operational">*[System[(EventID=4004)]]</Select></Query></QueryList>'
         $pri = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
         $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 10)
         Register-ScheduledTask -TaskName $DnsAutoTarea -Action $acc -Trigger @($t1, $t2) -Principal $pri -Settings $set -Force -ErrorAction Stop | Out-Null
     } catch { Log 'FALLO' ('no se pudo crear la tarea del DNS automatico: ' + $_.Exception.Message); return 1 }
     # Recien se eligio el DNS: se borran las marcas de una caida anterior
     Get-ChildItem -LiteralPath $dir -Filter 'dns_*.flag' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
-    # Recien se midio: la primera revision semanal cuenta desde ahora
-    Set-Content -LiteralPath (Join-Path $dir 'autodns_ultima.txt') -Value ((Get-Date).ToString('o')) -ErrorAction SilentlyContinue
-    if (Get-ScheduledTask -TaskName $DnsAutoTarea -ErrorAction SilentlyContinue) { Log 'OK' 'verificado: tarea BrioDNS creada (revisa el DNS cada 5 minutos)'; return 0 }
+    if (Get-ScheduledTask -TaskName $DnsAutoTarea -ErrorAction SilentlyContinue) { Log 'OK' 'verificado: tarea BrioDNS creada (revisa el DNS solo cuando Windows avisa que cambio la red)'; return 0 }
     Log 'FALLO' 'la tarea BrioDNS no quedo creada'; return 1
 }
 function Dns-Auto-Off {
@@ -1984,7 +1975,7 @@ function Gaming-Act([string]$XAct, [string]$XDato) {
                     $teniaTarea = [bool](Get-ScheduledTask -TaskName $DnsAutoTarea -ErrorAction SilentlyContinue)
                     if ((Dns-Auto-On) -ne 0) { $code = 1 }
                     else {
-                        Say '  Cambio automatico activado: cada 5 minutos Brio revisa que el DNS responda: si se cae pasa al mas rapido, y si ninguno responde vuelve al tuyo.' 'Green'
+                        Say '  Cambio automatico activado: cuando Windows avisa que la red cambio o que no hay internet, Brio revisa el DNS: si se cayo pasa al mas rapido, y si ninguno responde vuelve al tuyo.' 'Green'
                         if (($code -eq 5) -and (-not $teniaTarea)) { $code = 0 }
                     }
                 }
@@ -3612,7 +3603,7 @@ $ListaOpciones = @(
     @{
         Id = 'dns'; Seccion = 'DNS'
         Q = '- Desea cambiar el DNS por el mas rapido para tu conexion, y que se cambie solo si deja de andar? (R vuelve al DNS que tenias)'
-        Hace = 'mide Cloudflare, Google, Quad9 y OpenDNS desde tu conexion y pone el mas rapido. Ademas deja una tarea de Windows que cada 5 minutos revisa que el DNS responda: si se cae, prueba los demas y cambia al mas rapido; si ninguno responde, vuelve a tu DNS de antes para descartar que sea la lista, y cuando la lista vuelve a andar la retoma. Una vez por semana vuelve a medir.'
+        Hace = 'mide Cloudflare, Google, Quad9 y OpenDNS desde tu conexion y pone el mas rapido. Ademas deja una tarea de Windows que se ejecuta solo cuando la red cambia o Windows detecta que no hay internet (no revisa cada tanto): si el DNS se cayo, prueba los demas y cambia al mas rapido; si ninguno responde, vuelve a tu DNS de antes para descartar que sea la lista, y cuando la lista vuelve a andar la retoma.'
         Favor = 'logins, matchmaking y paginas web cargan mas rapido, y si tu DNS se cae no te quedas sin paginas aunque tengas internet.'
         Contra = 'no baja el ping dentro de la partida. Deja una tarea programada de Windows (BrioDNS) que se borra al restaurar. Solo cuida las placas que cambio Brio: si despues pones otro DNS a mano, deja de tocarla.'
         S = {
