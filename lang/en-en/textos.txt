@@ -1803,6 +1803,9 @@ en: Nothing matches
 es: Resultados:
 en: Results:
 
+es: No hay una coincidencia exacta; esto es lo mas parecido.
+en: No exact match; these are the closest ones.
+
 es: Marcalos aca mismo y toca Aplicar seleccionadas.
 en: Check them right here and press Apply selected.
 
