@@ -27,6 +27,146 @@ $dnsCand = [ordered]@{
     'OpenDNS'    = @('208.67.222.222', '208.67.220.220')
 }
 
+# ---------- DNS automatico (parte de la opcion dns) ----------
+# Una tarea de Windows (corre como SYSTEM, sin ventana ni programa residente) ejecuta este script cada 5 minutos y al arrancar.
+# Solo toca las placas que cambio Brio (tienen su copia dns_*.txt y usan uno de los DNS de la lista).
+#  - Si el DNS actual no responde pero hay internet: mide los demas y cambia al mas rapido.
+#  - Si no hay internet para nada: no hace nada (cambiar el DNS no lo arregla).
+#  - Una vez por semana vuelve a medir y cambia solo si el mejor gana por 5 ms o mas.
+$DnsAutoScript = @'
+$ErrorActionPreference = 'SilentlyContinue'
+$dir = Join-Path $env:ProgramData 'Brio'
+$log = Join-Path $dir 'autodns.log'
+$marca = Join-Path $dir 'autodns_ultima.txt'
+$cand = [ordered]@{
+__CAND__
+}
+function Anotar([string]$t) {
+    try {
+        if ((Test-Path -LiteralPath $log) -and ((Get-Item -LiteralPath $log).Length -gt 100KB)) { Remove-Item -LiteralPath $log -Force }
+        Add-Content -LiteralPath $log -Value ((Get-Date).ToString('yyyy-MM-dd HH:mm:ss') + '  ' + $t)
+    } catch { }
+}
+function Responde([string]$ip) {
+    $bien = 0
+    foreach ($d in 'google.com', 'microsoft.com', 'cloudflare.com') {
+        try { Resolve-DnsName -Name $d -Server $ip -Type A -DnsOnly -NoHostsFile -QuickTimeout -ErrorAction Stop | Out-Null; $bien++ } catch { }
+    }
+    return ($bien -ge 2)
+}
+function Medir([string]$ip) {
+    $doms = 'google.com', 'youtube.com', 'microsoft.com', 'steampowered.com', 'epicgames.com', 'riotgames.com', 'discord.com', 'twitch.tv', 'amazon.com', 'cloudflare.com'
+    $t = @(); $fallos = 0
+    foreach ($r in 1..3) {
+        foreach ($d in $doms) {
+            $sw = [Diagnostics.Stopwatch]::StartNew()
+            $ok = $true
+            try { Resolve-DnsName -Name $d -Server $ip -Type A -DnsOnly -NoHostsFile -QuickTimeout -ErrorAction Stop | Out-Null } catch { $ok = $false }
+            $sw.Stop()
+            if (-not $ok) { $fallos++ } elseif ($r -gt 1) { $t += $sw.Elapsed.TotalMilliseconds }
+            if ($fallos -gt 3) { return $null }
+        }
+    }
+    if ($t.Count -eq 0) { return $null }
+    $o = @($t | Sort-Object)
+    return [math]::Round($o[[int][math]::Floor(($o.Count - 1) / 2)], 1)
+}
+function Hay-Internet {
+    foreach ($h in '1.1.1.1', '8.8.8.8', '9.9.9.9') {
+        try {
+            $c = New-Object Net.Sockets.TcpClient
+            $r = $c.BeginConnect($h, 443, $null, $null)
+            $ok = ($r.AsyncWaitHandle.WaitOne(2000) -and $c.Connected)
+            $c.Close()
+            if ($ok) { return $true }
+        } catch { }
+    }
+    return $false
+}
+
+$mias = @()
+foreach ($a in @(Get-NetAdapter -Physical | Where-Object { $_.Status -eq 'Up' })) {
+    if (-not (Test-Path -LiteralPath (Join-Path $dir ('dns_' + $a.InterfaceGuid + '.txt')))) { continue }
+    $act = @((Get-DnsClientServerAddress -InterfaceIndex $a.ifIndex -AddressFamily IPv4).ServerAddresses)
+    $nombre = $null
+    foreach ($k in $cand.Keys) { if (($act -join ',') -eq ($cand[$k] -join ',')) { $nombre = $k } }
+    if ($nombre) { $mias += [pscustomobject]@{ Idx = $a.ifIndex; Nombre = $a.Name; Dns = $nombre } }
+}
+if ($mias.Count -eq 0) { exit }
+
+$sano = $false
+foreach ($ip in $cand[$mias[0].Dns]) { if (Responde $ip) { $sano = $true; break } }
+$dias = 99
+if (Test-Path -LiteralPath $marca) { $dias = ((Get-Date) - (Get-Item -LiteralPath $marca).LastWriteTime).TotalDays }
+if ($sano -and ($dias -lt 7)) { exit }
+if (-not (Hay-Internet)) { Anotar 'sin internet: no se cambia el DNS'; exit }
+
+$res = @()
+foreach ($k in $cand.Keys) {
+    $ms = Medir $cand[$k][0]
+    if ($null -ne $ms) { $res += [pscustomobject]@{ Nombre = $k; Ms = $ms } }
+}
+$res = @($res | Sort-Object Ms)
+if ($res.Count -eq 0) { Anotar 'ningun DNS respondio a la prueba: no se cambia nada'; exit }
+$actual = $mias[0].Dns
+$mejor = $res[0]
+if ($sano) {
+    $ya = $res | Where-Object { $_.Nombre -eq $actual } | Select-Object -First 1
+    if ((-not $ya) -or ($mejor.Nombre -eq $actual) -or (($ya.Ms - $mejor.Ms) -lt 5)) {
+        Set-Content -LiteralPath $marca -Value (Get-Date).ToString('o')
+        Anotar ('revision semanal: se queda con ' + $actual)
+        exit
+    }
+} else {
+    $otros = @($res | Where-Object { $_.Nombre -ne $actual })
+    if ($otros.Count -eq 0) { Anotar ('el DNS ' + $actual + ' no responde bien pero no hay otro que ande'); exit }
+    $mejor = $otros[0]
+    Anotar ('el DNS ' + $actual + ' dejo de responder, se prueba ' + $mejor.Nombre)
+}
+$ips = @($cand[$mejor.Nombre])
+foreach ($m in $mias) {
+    try { Set-DnsClientServerAddress -InterfaceIndex $m.Idx -ServerAddresses $ips -ErrorAction Stop } catch { }
+    $n = @((Get-DnsClientServerAddress -InterfaceIndex $m.Idx -AddressFamily IPv4).ServerAddresses)
+    if (($n -join ',') -eq ($ips -join ',')) { Anotar ($m.Nombre + ': ahora usa ' + $mejor.Nombre + ' (' + $mejor.Ms + ' ms)') }
+    else { Anotar ($m.Nombre + ': no se pudo cambiar el DNS') }
+}
+Clear-DnsClientCache
+Set-Content -LiteralPath $marca -Value (Get-Date).ToString('o')
+'@
+$DnsAutoTarea = 'BrioDNS'
+function Dns-Auto-On {
+    $dir = Join-Path $env:ProgramData 'Brio'
+    $ps1 = Join-Path $dir 'autodns.ps1'
+    Proteger-Carpeta $dir
+    $lista = (@($dnsCand.Keys | ForEach-Object { "    '" + $_ + "' = @(" + ((@($dnsCand[$_]) | ForEach-Object { "'" + $_ + "'" }) -join ', ') + ')' }) -join "`r`n")
+    try { Set-Content -LiteralPath $ps1 -Value ($DnsAutoScript.Replace('__CAND__', $lista)) -Encoding ASCII -ErrorAction Stop }
+    catch { Log 'FALLO' ('no se pudo guardar el script del DNS automatico: ' + $_.Exception.Message); return 1 }
+    # El script nuevo hereda los permisos de la carpeta: solo administradores y SYSTEM pueden cambiarlo
+    Proteger-Carpeta $dir
+    try {
+        # RemoteSigned alcanza: es un archivo local, no hace falta saltarse la politica de scripts
+        $acc = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + $ps1 + '"')
+        $t1 = New-ScheduledTaskTrigger -AtStartup
+        $t2 = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(5) -RepetitionInterval (New-TimeSpan -Minutes 5) -RepetitionDuration (New-TimeSpan -Days 3650)
+        $pri = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+        $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 10)
+        Register-ScheduledTask -TaskName $DnsAutoTarea -Action $acc -Trigger @($t1, $t2) -Principal $pri -Settings $set -Force -ErrorAction Stop | Out-Null
+    } catch { Log 'FALLO' ('no se pudo crear la tarea del DNS automatico: ' + $_.Exception.Message); return 1 }
+    # Recien se midio: la primera revision semanal cuenta desde ahora
+    Set-Content -LiteralPath (Join-Path $dir 'autodns_ultima.txt') -Value ((Get-Date).ToString('o')) -ErrorAction SilentlyContinue
+    if (Get-ScheduledTask -TaskName $DnsAutoTarea -ErrorAction SilentlyContinue) { Log 'OK' 'verificado: tarea BrioDNS creada (revisa el DNS cada 5 minutos)'; return 0 }
+    Log 'FALLO' 'la tarea BrioDNS no quedo creada'; return 1
+}
+function Dns-Auto-Off {
+    $dir = Join-Path $env:ProgramData 'Brio'
+    $t = Get-ScheduledTask -TaskName $DnsAutoTarea -ErrorAction SilentlyContinue
+    if ($t) { Stop-ScheduledTask -TaskName $DnsAutoTarea -ErrorAction SilentlyContinue; Unregister-ScheduledTask -TaskName $DnsAutoTarea -Confirm:$false -ErrorAction SilentlyContinue }
+    Remove-Item -LiteralPath (Join-Path $dir 'autodns.ps1'), (Join-Path $dir 'autodns.log'), (Join-Path $dir 'autodns_ultima.txt') -Force -ErrorAction SilentlyContinue
+    if (Get-ScheduledTask -TaskName $DnsAutoTarea -ErrorAction SilentlyContinue) { Log 'FALLO' 'la tarea BrioDNS no se pudo borrar'; return 1 }
+    if ($t) { Log 'OK' 'verificado: tarea BrioDNS borrada' }
+    return 0
+}
+
 # ---------- Afinidad de CPU (opcion afi) ----------
 # Juegos: ya no hay lista fija. Se detectan los que tenes instalados (ver XUCA-JUEGOS) y se suman los que agregues vos.
 $afiJuegosCat = ''
@@ -1782,12 +1922,23 @@ function Gaming-Act([string]$XAct, [string]$XDato) {
                 }
                 if ($cambio) { Clear-DnsClientCache; & ipconfig /flushdns | Out-Null }
                 elseif ($code -eq 0) { $code = 5 }
+                # DNS automatico: si hay una placa con DNS de Brio, la tarea la cuida (cambia sola si el DNS deja de responder)
+                if (@(Get-ChildItem -LiteralPath $dir -Filter 'dns_*.txt' -ErrorAction SilentlyContinue).Count -gt 0) {
+                    $teniaTarea = [bool](Get-ScheduledTask -TaskName $DnsAutoTarea -ErrorAction SilentlyContinue)
+                    if ((Dns-Auto-On) -ne 0) { $code = 1 }
+                    else {
+                        Say '  Cambio automatico activado: cada 5 minutos Brio revisa que el DNS responda y, si se cae, pasa al mas rapido.' 'Green'
+                        if (($code -eq 5) -and (-not $teniaTarea)) { $code = 0 }
+                    }
+                }
             }
         }
     }
 
     'DNS_OFF' {
         $dir = Join-Path $env:ProgramData 'Brio'
+        # Primero se saca la tarea, asi no vuelve a cambiar el DNS mientras se restaura
+        if ((Dns-Auto-Off) -ne 0) { $code = 1 }
         $rk0 = 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\'
         $adaps = @(Get-NetAdapter -Physical | Where-Object { $_.Status -eq 'Up' })
         if ($adaps.Count -eq 0) {
@@ -3403,14 +3554,14 @@ $ListaOpciones = @(
     },
     @{
         Id = 'dns'; Seccion = 'DNS'
-        Q = '- Desea cambiar el DNS por el mas rapido para tu conexion? (R vuelve al DNS que tenias)'
-        Hace = 'mide Cloudflare, Google, Quad9 y OpenDNS desde tu conexion y pone el mas rapido.'
-        Favor = 'logins, matchmaking y paginas web cargan mas rapido.'
-        Contra = 'no baja el ping dentro de la partida.'
+        Q = '- Desea cambiar el DNS por el mas rapido para tu conexion, y que se cambie solo si deja de andar? (R vuelve al DNS que tenias)'
+        Hace = 'mide Cloudflare, Google, Quad9 y OpenDNS desde tu conexion y pone el mas rapido. Ademas deja una tarea de Windows que cada 5 minutos revisa que el DNS responda: si se cae y hay internet, prueba los demas y cambia al mas rapido. Una vez por semana vuelve a medir.'
+        Favor = 'logins, matchmaking y paginas web cargan mas rapido, y si tu DNS se cae no te quedas sin paginas aunque tengas internet.'
+        Contra = 'no baja el ping dentro de la partida. Deja una tarea programada de Windows (BrioDNS) que se borra al restaurar. Solo cuida las placas que cambio Brio: si despues pones otro DNS a mano, deja de tocarla.'
         S = {
             Opt-Ini 'DNS mas rapido'
             Resps (Act 'DNS_ON')
-            Opt-Fin 'DNS cambiado por el mas rapido (los tiempos de cada uno estan en el log)'
+            Opt-Fin 'DNS cambiado por el mas rapido, con cambio automatico si deja de andar (los tiempos estan en el log)'
         }
         R = {
             Opt-Ini 'DNS (restaurar)'
