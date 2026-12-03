@@ -5057,6 +5057,8 @@ $AppsRec = @(
         Texto = 'controla tu placa de video: undervolt, overclock, ventiladores y el contador de FPS en pantalla. Anda con NVIDIA y AMD. En Herramientas > Undervolt y overclock te digo que valores ponerle.' },
     [pscustomobject]@{ Sec = 'Juegos y video'; Color = '#60A5FA'; Icono = 0xE7FC; Nombre = 'SCSKiller'; Critica = $false; Url = 'https://github.com/BlueHeisenberg/SCSKiller/releases/'
         Texto = 'compila antes de jugar los shaders del juego que elijas, asi no da tirones ni bajones de FPS en las primeras partidas. Anda con NVIDIA y AMD.' },
+    [pscustomobject]@{ Sec = 'Juegos y video'; Color = '#60A5FA'; Icono = 0xE8AF; Nombre = 'Parsec'; Critica = $false; Url = 'https://parsec.app/downloads'
+        Texto = 'usa tu PC a distancia y juga desde otra compu con muy poco retraso. Tambien deja que un amigo se sume por internet a tus juegos de a dos en la misma pantalla. Pide crear una cuenta.' },
     [pscustomobject]@{ Sec = 'Hardware y temperaturas'; Color = '#60A5FA'; Icono = 0xE839; Nombre = 'Pulso'; Critica = $false; Url = 'https://github.com/011Xuca/pulso/releases/latest/download/Pulso.exe'
         Texto = 'vigila tu PC desde la bandeja: cortes de internet y lag, USB que se desconectan, que te baja los FPS mientras jugas, que tan caliente esta tu PC y errores como pantalla negra o pantallazo azul. Te dice que fue y que probar. Se actualiza sola y casi no gasta nada.' },
     [pscustomobject]@{ Sec = 'Hardware y temperaturas'; Color = '#60A5FA'; Icono = 0xE774; Nombre = 'Hiber'; Critica = $false; Url = 'https://github.com/011Xuca/hiber'

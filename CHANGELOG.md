@@ -7,6 +7,7 @@ Todo lo que cambió en cada versión de **Brío**. La más nueva va arriba.
 ### Nuevo
 - **Zona gamer, DNS: cambio automático.** Al activar **DNS más rápido**, Brío además deja una tarea de Windows (`BrioDNS`) que corre solo cuando cambia la red o Windows avisa un cambio de conexión, y al arrancar; no revisa cada tanto. Si el DNS dejó de responder, pasa al más rápido de los otros; si ninguno responde, vuelve al DNS que tenías para descartar que el problema sea esa lista, y la retoma cuando anda de nuevo. Solo toca las placas de red que cambió Brío. **Restablecer** borra la tarea y devuelve tu DNS. Si lo aplicaste con una versión anterior, sale **Desactualizada** hasta que lo apliques de nuevo.
 - **Zona gamer, Modo foco: elegís tus juegos.** Con **Editar juegos del Modo foco** armás tu lista y la tecla Windows se bloquea solo mientras estás en uno de ellos, a pantalla completa o en ventana. Sin lista sigue actuando con cualquier juego a pantalla completa. La lista vale apenas la guardás.
+- **Apps recomendadas: Parsec**, para usar tu PC o jugar a distancia desde otra compu.
 
 ### Cambios
 - **Barra de búsqueda mejorada.** Los resultados salen ordenados por parecido con lo que escribís (el título pesa más que la categoría o la descripción), así la opción que buscás queda arriba. Tolera errores de tipeo ("optimisacion", "telemtria"), singular y plural, y palabras juntas o con guion ("gamebar", "wifi"). Entiende sinónimos ("ratón" encuentra "mouse", "eliminar" encuentra "borrar"). Si ninguna opción tiene todo lo que escribiste, muestra las más parecidas.

@@ -7,6 +7,7 @@ English changelog of **Brío** (the app shows the section of your version when t
 ### New
 - **Gamer zone, DNS: automatic switching.** When you turn on **Fastest DNS**, Brío also leaves a Windows task (`BrioDNS`) that runs only when the network changes or Windows reports a connection change, and at startup; it doesn't check on a timer. If the DNS stopped answering, it switches to the fastest of the others; if none answers, it goes back to the DNS you had, to rule out that list, and picks it up again when it works. It only touches the network adapters Brío changed. **Restore** deletes the task and gives you your DNS back. If you applied it with an earlier version, it shows as **Outdated** until you apply it again.
 - **Gamer zone, Focus mode: pick your games.** With **Edit Focus mode games** you build your list and the Windows key is blocked only while you are in one of them, full screen or windowed. Without a list it still acts with any full-screen game. The list applies as soon as you save it.
+- **Recommended apps: Parsec**, to use your PC or play remotely from another computer.
 
 ### Changes
 - **Better search bar.** Results are sorted by how close they are to what you type (the title weighs more than the category or the description), so the option you want comes first. It tolerates typos, singular and plural, and joined or hyphenated words ("gamebar", "wifi"). It understands synonyms ("delete" finds "remove"). If no option has everything you typed, it shows the closest ones.
