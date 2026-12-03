@@ -408,6 +408,9 @@ en: " options are already applied."
 es: " no son compatibles con tu PC."
 en: " are not compatible with your PC."
 
+es: " Windows no respondio una parte de la lectura; el resto se leyo igual."
+en: " Windows didn't answer part of the scan; the rest was read."
+
 es: No se pudo leer el estado de Windows. Proba con "Volver a leer los ajustes".
 en: Couldn't read the state of Windows. Try "Read settings again".
 
