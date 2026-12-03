@@ -9,7 +9,7 @@ English changelog of **Brío** (the app shows the section of your version when t
 - **Gamer zone, Focus mode: pick your games.** With **Edit Focus mode games** you build your list and the Windows key is blocked only while you are in one of them, full screen or windowed. Without a list it still acts with any full-screen game. The list applies as soon as you save it.
 
 ### Changes
-- **Better search bar.** Results are sorted by how close they are to what you type (the title weighs more than the category or the description), so the option you want comes first. It tolerates typos, singular and plural, and joined or hyphenated words ("gamebar", "wifi"). If no option has everything you typed, it shows the closest ones.
+- **Better search bar.** Results are sorted by how close they are to what you type (the title weighs more than the category or the description), so the option you want comes first. It tolerates typos, singular and plural, and joined or hyphenated words ("gamebar", "wifi"). It understands synonyms ("delete" finds "remove"). If no option has everything you typed, it shows the closest ones.
 - **Disable VBS** also turns off the Windows Hello scenario that could keep VBS on, and **Restore** brings it back. You may have to set up your PIN, fingerprint or face again: make sure you know your password.
 - Links to the website now point to **xuca.app**.
 

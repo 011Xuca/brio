@@ -291,6 +291,34 @@ function Sin-Acentos([string]$t) {
 # o un pedazo. Si una palabra no aparece en ningun lado, se buscan las que se le parecen (errores de tipeo).
 # ------------------------------------------------------------
 $BuscaVacias = @('a', 'al', 'con', 'de', 'del', 'el', 'en', 'la', 'las', 'lo', 'los', 'mi', 'o', 'para', 'por', 'que', 'un', 'una', 'y', 'an', 'and', 'for', 'in', 'my', 'of', 'the', 'to')
+# Palabras que quieren decir lo mismo (sin acentos ni enie): escribir una tambien encuentra las otras de su renglon,
+# un poco mas abajo que la palabra escrita. Van las de los dos idiomas juntas.
+$BuscaSinonimos = @(
+    'mouse raton', 'teclado keyboard', 'audio sonido sound', 'pantalla monitor screen display',
+    'gpu grafica graficos graphics', 'cpu procesador processor', 'ram memoria memory', 'disco ssd hdd disk',
+    'internet red network conexion connection', 'wifi inalambrico inalambrica wireless',
+    'borrar eliminar quitar sacar desinstalar delete remove uninstall', 'apagar desactivar deshabilitar disable',
+    'activar prender encender habilitar enable', 'actualizar actualizacion actualizaciones update',
+    'antivirus defender', 'telemetria rastreo espionaje seguimiento telemetry tracking', 'privacidad privacy',
+    'juego juegos game gaming', 'lag latencia retraso demora lento lenta latency delay slow', 'fps rendimiento performance',
+    'bateria energia battery power', 'notificacion notificaciones aviso avisos notification', 'navegador browser',
+    'ia ai copilot', 'basura temporales cache junk', 'anuncio anuncios publicidad propaganda ads',
+    'impresora imprimir printer', 'grabar grabacion record recording', 'arranque arrancar boot startup'
+)
+$script:SinonimosDe = $null
+# Los sinonimos de una palabra escrita (tambien si va en plural), cada uno con sus plurales
+function Sinonimos-De([string]$q) {
+    if ($null -eq $script:SinonimosDe) {
+        $script:SinonimosDe = @{}
+        foreach ($renglon in $BuscaSinonimos) {
+            $g = $renglon -split ' '
+            foreach ($w in $g) { $script:SinonimosDe[$w] = @(@($script:SinonimosDe[$w]) + @($g | Where-Object { $_ -ne $w }) | Where-Object { $_ }) }
+        }
+    }
+    $formas = @($q)
+    if (($q.Length -ge 4) -and $q.EndsWith('s')) { $formas += $q.Substring(0, $q.Length - 1); if ($q.EndsWith('es')) { $formas += $q.Substring(0, $q.Length - 2) } }
+    foreach ($f in $formas) { if ($script:SinonimosDe.ContainsKey($f)) { foreach ($s in $script:SinonimosDe[$f]) { $s; $s + 's'; $s + 'es' } } }
+}
 # Lo que se guarda en cada tarjeta ($titulo, $seccion y $cuerpo ya traducidos); las palabras se separan en la primera busqueda
 function Datos-Busqueda([string]$titulo, [string]$seccion, [string]$cuerpo) {
     return @{ T = (Sin-Acentos $titulo); S = (Sin-Acentos $seccion); C = (Sin-Acentos $cuerpo); PT = $null; PS = $null; PC = $null }
@@ -371,6 +399,8 @@ function Puntuar-Busqueda($datos, [string]$consulta) {
     $mapas = @(foreach ($q in $pal) {
         $mapa = New-Object 'System.Collections.Generic.Dictionary[string,double]' ([StringComparer]::Ordinal)
         foreach ($w in $vocab) { if ($w.Contains($q) -or ($q.Length -ge 4)) { $c = Calidad-Directa $q $w; if ($c -gt 0) { $mapa[$w] = $c } } }
+        # Sinonimos: valen un poco menos que lo que se escribio
+        foreach ($w in @(Sinonimos-De $q)) { if ($vocab.Contains($w) -and ((-not $mapa.ContainsKey($w)) -or ($mapa[$w] -lt 0.8))) { $mapa[$w] = 0.8 } }
         # Dos palabras escritas juntas ("gamebar" por "game bar")
         $junta = $null; $hayJunta = $false
         if ($q.Length -ge 6) {
@@ -379,9 +409,18 @@ function Puntuar-Busqueda($datos, [string]$consulta) {
         }
         if (($mapa.Count -eq 0) -and (-not $hayJunta)) {
             foreach ($w in $vocab) { $c = Calidad-Parecida $q $w; if ($c -gt 0) { $mapa[$w] = $c; $aprox = $true } }
+            # Un sinonimo mal escrito ("ratn") tambien vale, aunque esa palabra no este en ningun texto
+            Sinonimos-De $q | Out-Null
+            foreach ($k in @($script:SinonimosDe.Keys)) {
+                $c = Calidad-Parecida $q $k
+                if ($c -le 0) { continue }
+                foreach ($w in @(Sinonimos-De $k)) { if ($vocab.Contains($w) -and ((-not $mapa.ContainsKey($w)) -or ($mapa[$w] -lt ($c * 0.8)))) { $mapa[$w] = $c * 0.8; $aprox = $true } }
+            }
         }
         @{ Mapa = $mapa; Junta = $(if ($hayJunta) { $junta } else { $null }) }
     })
+    # La frase tal cual en un titulo, desde el comienzo de una palabra (si es muy corta, entera: "red" no es "reducir")
+    $fraseRx = New-Object regex ('\b' + [regex]::Escape($frase) + $(if ($frase.Length -le 3) { '\b' } else { '' }))
     $tiene = New-Object int[] $datos.Count
     $mejor = 0
     for ($i = 0; $i -lt $datos.Count; $i++) {
@@ -398,7 +437,8 @@ function Puntuar-Busqueda($datos, [string]$consulta) {
         }
         if ($total -gt 0) {
             # La frase tal cual en el titulo (y mas si empieza asi) va primero
-            if ($d.T.Contains($frase)) { $total += 8; if ($d.T.StartsWith($frase, [StringComparison]::Ordinal)) { $total += 4 } }
+            $en = $fraseRx.Match($d.T)
+            if ($en.Success) { $total += 8; if ($en.Index -eq 0) { $total += 4 } }
             elseif ($d.C.Contains($frase) -and ($pal.Count -gt 1)) { $total += 2 }
         }
         $puntos[$i] = $total
