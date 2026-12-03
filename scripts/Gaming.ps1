@@ -333,8 +333,52 @@ public class P {
     static bool[] tragada = new bool[2];
     static bool[] inyectada = new bool[2];
     static bool[] bloqueada = new bool[256];
-    // Pantalla completa (2 = ocupado, 3 = Direct3D a pantalla completa): lo calcula Windows, es una llamada barata
-    static bool Juego() { int s; return SHQueryUserNotificationState(out s) == 0 && (s == 2 || s == 3); }
+    [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h, out int pid);
+    [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(int acceso, bool hereda, int pid);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool QueryFullProcessImageName(IntPtr h, int fl, System.Text.StringBuilder s, ref int n);
+    [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+    // Juegos elegidos en la app (renglon "foco=" de listas_app.txt), como ",a,b,". null = no hay lista: cualquier juego a pantalla completa
+    static string archivo = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData) + "\\Brio\\listas_app.txt";
+    static DateTime leido;
+    static string lista;
+    // Se vuelve a leer solo si el archivo cambio: asi lo que guardas en la app vale al instante
+    static void LeerLista() {
+        try {
+            DateTime t = System.IO.File.GetLastWriteTimeUtc(archivo);
+            if (t == leido) return;
+            string n = null;
+            if (System.IO.File.Exists(archivo))
+                foreach (string l in System.IO.File.ReadAllLines(archivo))
+                    if (l.StartsWith("foco=") && l.Length > 5) n = "," + l.Substring(5) + ",";
+            lista = n; leido = t;
+        } catch { }
+    }
+    // Nombre (sin .exe) del programa de la ventana que estas usando
+    static string Delante() {
+        int pid; IntPtr w = GetForegroundWindow();
+        if (w == IntPtr.Zero) return null;
+        GetWindowThreadProcessId(w, out pid);
+        if (pid <= 0) return null;
+        IntPtr h = OpenProcess(0x1000, false, pid);
+        if (h != IntPtr.Zero) {
+            try {
+                System.Text.StringBuilder s = new System.Text.StringBuilder(1024); int n = s.Capacity;
+                if (QueryFullProcessImageName(h, 0, s, ref n)) return System.IO.Path.GetFileNameWithoutExtension(s.ToString());
+            } finally { CloseHandle(h); }
+        }
+        try { return System.Diagnostics.Process.GetProcessById(pid).ProcessName; } catch { return null; }
+    }
+    // Con lista: el programa que estas usando es uno de tus juegos (a pantalla completa o en ventana).
+    // Sin lista: pantalla completa (2 = ocupado, 3 = Direct3D a pantalla completa), que lo calcula Windows
+    static bool Juego() {
+        LeerLista();
+        if (lista != null) {
+            string p = Delante();
+            return p != null && lista.IndexOf("," + p + ",", StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+        int s; return SHQueryUserNotificationState(out s) == 0 && (s == 2 || s == 3);
+    }
     static bool Modificadora(int vk) { return (vk >= 0x10 && vk <= 0x12) || (vk >= 0xA0 && vk <= 0xA5); }
     // Los unicos atajos con Windows que andan: Win + Tab (vista de tareas), Win + D (mostrar el escritorio, minimiza todo)
     // y Win + Shift + Izquierda / Derecha (pasar la ventana al otro monitor)
@@ -3880,16 +3924,16 @@ $ListaOpciones = @(
     },
     @{
         Id = 'foc'; Seccion = 'TECLADO'
-        Q = '- Desea activar el Modo foco? (Con un juego en pantalla completa se bloquea la tecla Windows y todos sus atajos, menos Win + Tab, Win + D y Win + Shift + Izquierda/Derecha; Ctrl + Alt + F lo bloquea siempre)'
-        Hace = 'un programa chico en segundo plano ignora la tecla Windows sola y TODOS sus atajos mientras hay un juego en pantalla completa. Solo siguen andando 3: Win + Tab (vista de tareas), Win + D (muestra el escritorio, minimiza todo) y Win + Shift + Izquierda o Derecha (pasa la ventana al otro monitor). Con Ctrl + Alt + F lo hace siempre, hasta que repitas el atajo (suena un pitido).'
+        Q = '- Desea activar el Modo foco? (Mientras jugas se bloquea la tecla Windows y todos sus atajos, menos Win + Tab, Win + D y Win + Shift + Izquierda/Derecha; Ctrl + Alt + F lo bloquea siempre)'
+        Hace = 'un programa chico en segundo plano ignora la tecla Windows sola y TODOS sus atajos mientras hay un juego en pantalla completa. Si armas tu lista con "Editar juegos del Modo foco", actua solo mientras estas en uno de esos juegos, a pantalla completa o en ventana. Solo siguen andando 3 atajos: Win + Tab (vista de tareas), Win + D (muestra el escritorio, minimiza todo) y Win + Shift + Izquierda o Derecha (pasa la ventana al otro monitor). Con Ctrl + Alt + F lo hace siempre, hasta que repitas el atajo (suena un pitido).'
         Favor = 'un toque sin querer a la tecla Windows ya no te saca de la partida ni abre el menu Inicio. Fuera de los juegos la tecla anda normal.'
-        Contra = 'con el juego en pantalla completa no andan los otros atajos con Windows (Win + E, Win + Shift + S, Win + G...). Es un programa que mira el teclado: si un juego te da problemas, restablecelo.'
+        Contra = 'mientras actua no andan los otros atajos con Windows (Win + E, Win + Shift + S, Win + G...). Es un programa que mira el teclado: si un juego te da problemas, restablecelo.'
         S = {
             Opt-Ini 'Modo foco'
             # Si una version anterior habia apagado las teclas desde el registro, se devuelven: ahora solo se bloquean en juegos
             Resps (Act 'FSM_OFF')
             Resps (Act 'FOCO_ON')
-            Opt-Fin 'Modo foco activo: bloquea la tecla Windows solo con un juego en pantalla completa'
+            Opt-Fin 'Modo foco activo: bloquea la tecla Windows solo mientras jugas'
         }
         R = {
             Opt-Ini 'Modo foco (restaurar)'

@@ -331,9 +331,9 @@ Contra: a key held for more than 30 seconds with no other input is released by i
 
 [Gaming foc]
 Titulo: Focus mode
-Hace: a small background program ignores the Windows key on its own and ALL its shortcuts while a game is in full screen. Only 3 keep working: Win + Tab (task view), Win + D (shows the desktop, minimizes everything) and Win + Shift + Left or Right (moves the window to the other monitor). With Ctrl + Alt + F it does this always, until you repeat the shortcut (it beeps).
+Hace: a small background program ignores the Windows key on its own and ALL its shortcuts while a game is in full screen. If you build your list with "Edit Focus mode games", it only acts while you are in one of those games, full screen or windowed. Only 3 shortcuts keep working: Win + Tab (task view), Win + D (shows the desktop, minimizes everything) and Win + Shift + Left or Right (moves the window to the other monitor). With Ctrl + Alt + F it does this always, until you repeat the shortcut (it beeps).
 Favor: an accidental tap on the Windows key no longer kicks you out of the match or opens the Start menu. Outside games the key works as usual.
-Contra: with the game in full screen the other Windows shortcuts (Win + E, Win + Shift + S, Win + G...) don't work. It is a program that watches the keyboard: if a game gives you trouble, reset it.
+Contra: while it is acting, the other Windows shortcuts (Win + E, Win + Shift + S, Win + G...) don't work. It is a program that watches the keyboard: if a game gives you trouble, reset it.
 
 [Gaming du]
 Titulo: Fixed volume during calls

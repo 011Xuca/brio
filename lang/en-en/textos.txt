@@ -342,6 +342,36 @@ en: List saved. It's used when you apply "High priority" or "Affinity".
 es: Tu lista de juegos
 en: Your games list
 
+es: Editar juegos del Modo foco
+en: Edit Focus mode games
+
+es: Juegos del Modo foco
+en: Focus mode games
+
+es: La tecla Windows se bloquea mientras estas en uno de estos juegos, a pantalla completa o en ventana.
+en: The Windows key is blocked while you are in one of these games, full screen or windowed.
+
+es: Esta lista es solo del Modo foco: no cambia la de "Prioridad alta" ni la de "Afinidad de CPU".
+en: This list is only for Focus mode: it doesn't change the one for "High priority" or "CPU affinity".
+
+es: Si no marcas ninguno, vuelve a bloquearse con cualquier juego a pantalla completa.
+en: If you select none, it goes back to blocking with any full-screen game.
+
+es: Sin juegos elegidos: el Modo foco actua con cualquier juego a pantalla completa.
+en: No games selected: Focus mode works with any full-screen game.
+
+es: Lista guardada. El Modo foco ya la usa.
+en: List saved. Focus mode is already using it.
+
+es: Lista guardada. Se usa cuando apliques "Modo foco".
+en: List saved. It's used when you apply "Focus mode".
+
+es: Se activa con cualquier juego a pantalla completa.
+en: Active with any full-screen game.
+
+es: Se activa solo en
+en: Only active in
+
 es: Aplicando tu lista nueva
 en: Applying your new list
 

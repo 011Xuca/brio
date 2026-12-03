@@ -678,14 +678,24 @@ function Leer-Vistos {
     return , $v
 }
 
-# Devuelve @{ juegos = <lista o $null>; fondo = <lista o $null> }. $null = nunca se eligio (van todos los del catalogo).
+# Lo que ya estaba guardado para el Modo foco (sin sumar juegos nuevos: eso lo hace Leer-Listas)
+function Leer-Listas-Foco {
+    $v = $null
+    if (Test-Path -LiteralPath $ListasArchivo) {
+        foreach ($l in @(Get-Content -LiteralPath $ListasArchivo -ErrorAction SilentlyContinue)) { if ($l.StartsWith('foco=')) { $v = @(Normalizar-Procesos $l.Substring(5)) } }
+    }
+    return , $v
+}
+
+# Devuelve @{ juegos; fondo; foco }. $null = nunca se eligio: en juegos y fondo van todos los del catalogo,
+# y el Modo foco actua con cualquier juego a pantalla completa.
 function Leer-Listas {
-    $r = @{ juegos = $null; fondo = $null }
+    $r = @{ juegos = $null; fondo = $null; foco = $null }
     if (Test-Path -LiteralPath $ListasArchivo) {
         foreach ($l in @(Get-Content -LiteralPath $ListasArchivo -ErrorAction SilentlyContinue)) {
             $i = $l.IndexOf('='); if ($i -lt 1) { continue }
             $k = $l.Substring(0, $i)
-            if ($k -in 'juegos', 'fondo') { $r[$k] = @(Normalizar-Procesos $l.Substring($i + 1)) }
+            if ($k -in 'juegos', 'fondo', 'foco') { $r[$k] = @(Normalizar-Procesos $l.Substring($i + 1)) }
         }
     }
     # Si todavia no hay lista guardada, se arma con lo que ya tenias puesto con los scripts
@@ -707,18 +717,23 @@ function Leer-Listas {
             $suma = @($nuevos | Where-Object { $r.juegos -notcontains $_ })
             if ($suma.Count -gt 0) { $r.juegos = @(@($r.juegos) + $suma); $script:JuegosNuevos += $suma.Count }
         }
-        try { Guardar-Listas $r.juegos $r.fondo (@($vistos) + $nuevos) } catch { }
+        if ($null -ne $r.foco) { $r.foco = @(@($r.foco) + @($nuevos | Where-Object { $r.foco -notcontains $_ })) }
+        try { Guardar-Listas $r.juegos $r.fondo (@($vistos) + $nuevos) $r.foco } catch { }
     }
     return $r
 }
 
 # $vistos = juegos instalados ya vistos ($null = deja los que habia)
-function Guardar-Listas($juegos, $fondo, $vistos) {
+# $foco = juegos del Modo foco (sin pasarlo = deja los que habia; vacio = sin lista, vuelve a cualquier juego a pantalla completa)
+function Guardar-Listas($juegos, $fondo, $vistos, $foco) {
     if ($null -eq $vistos) { $vistos = Leer-Vistos }
+    if (-not $PSBoundParameters.ContainsKey('foco')) { $foco = (Leer-Listas-Foco) }
     if (-not (Test-Path -LiteralPath $BrioDir)) { New-Item -ItemType Directory -Path $BrioDir -Force | Out-Null }
     $l = @()
     if ($null -ne $juegos) { $l += ('juegos=' + (@($juegos) -join ',')) }
     if ($null -ne $fondo) { $l += ('fondo=' + (@($fondo) -join ',')) }
+    $f = @($foco | Where-Object { $_ })
+    if ($f.Count -gt 0) { $l += ('foco=' + ($f -join ',')) }
     if (@($vistos).Count -gt 0) { $l += ('detectados=' + (@($vistos | Select-Object -Unique) -join ',')) }
     Set-Content -LiteralPath $ListasArchivo -Value $l -Encoding ASCII
 }
@@ -2597,6 +2612,22 @@ function Editar-Fondo([bool]$aplicar) {
     return $true
 }
 
+# Juegos en los que actua el Modo foco. El programa lee el archivo solo: no hace falta volver a aplicar nada.
+# La primera vez salen marcados los de "Tus juegos".
+function Editar-Foco {
+    $L = Leer-Listas
+    $actual = $(if ($null -ne $L.foco) { $L.foco } else { $L.juegos })
+    $r = Elegir-Lista 'Juegos del Modo foco' ('La tecla Windows se bloquea mientras estas en uno de estos juegos, a pantalla completa o en ventana.' + "`n" + 'Esta lista es solo del Modo foco: no cambia la de "Prioridad alta" ni la de "Afinidad de CPU".' + "`n" + 'Si no marcas ninguno, vuelve a bloquearse con cualquier juego a pantalla completa.') (Items-De (Cat-Juegos) $actual) 'Agregar otros juegos: escribi su proceso sin .exe (separados por comas) y toca Agregar. Lo ves con el juego abierto: Administrador de tareas, pestana Detalles.' (Items-De (Cat-Juegos) $null)
+    if ($null -eq $r) { return }
+    $sel = @(Normalizar-Procesos $r)
+    Guardar-Listas $L.juegos $L.fondo $null $sel
+    Actualizar-Resumenes
+    $aviso = $(if ($sel.Count -eq 0) { 'Sin juegos elegidos: el Modo foco actua con cualquier juego a pantalla completa.' }
+        elseif (Hay-Tarea 'BrioFoco') { 'Lista guardada. El Modo foco ya la usa.' }
+        else { 'Lista guardada. Se usa cuando apliques "Modo foco".' })
+    $ui.Estado.Text = (Con-Enie $aviso)
+}
+
 # Vuelve a aplicar la prioridad alta y/o la afinidad con la lista guardada, solo si ya estaban activas.
 # Si dejaste la lista de juegos vacia, se quitan (la lista manda).
 function Aplicar-ListaActiva([bool]$pri, [bool]$afi) {
@@ -2677,6 +2708,7 @@ $script:CpuTxt = @{}        # 'afi' / 'xb' -> texto con lo que cambia con tu pro
 $script:XbIcono = $null     # icono de advertencia de la Game Bar (solo se ve en los Ryzen X3D de dos bloques)
 $script:TxtJuegos = New-Object System.Collections.Generic.List[object]
 $script:TxtFondo = $null
+$script:TxtFoco = $null
 $script:Tarjetas = @{}      # 'Pagina|id' -> @{ Card; Cb; Nota }
 $script:NoDisp = @{}        # 'Pagina|id' -> motivo por el que no es compatible con tu Windows
 $script:Estados = @{}       # 'Pagina|id' -> $true (ya aplicado), $false o $null
@@ -2907,6 +2939,17 @@ function Nueva-Tarjeta($it, $casillas, [bool]$marcada, [string]$pagina) {
         $sp.Children.Add($estadoTxt) | Out-Null
     }
 
+    if ($pagina -eq 'Gaming' -and $it.Id -eq 'foc') {
+        $script:TxtFoco = Nota '' '#C3C8D0' '24,8,0,0'
+        $sp.Children.Add($script:TxtFoco) | Out-Null
+        $fila = New-Object Windows.Controls.WrapPanel
+        $fila.Margin = '24,0,0,0'
+        $bM = Nuevo-Boton 'Editar juegos del Modo foco'
+        $bM.Add_Click({ Editar-Foco })
+        $fila.Children.Add($bM) | Out-Null
+        $sp.Children.Add($fila) | Out-Null
+    }
+
     # Si tiene las dos cosas gana el color de drivers (es lo mas importante)
     if ($drv) { Caja-Borde $card $ColorDrv } elseif ($adv) { Caja-Borde $card '#E5B567' }
     # Lo que encuentra la barra de busqueda (ya traducido)
@@ -2927,6 +2970,10 @@ function Actualizar-Resumenes {
     $tj = Resumen-De (Cat-Juegos) $L.juegos 'Tus juegos'
     foreach ($t in $script:TxtJuegos) { $t.Text = (Con-Enie $tj) }
     if ($script:TxtFondo) { $script:TxtFondo.Text = (Con-Enie (Resumen-De $AfiFondoCat $L.fondo 'Programas de fondo')) }
+    if ($script:TxtFoco) {
+        $tf = $(if ($null -eq $L.foco) { 'Se activa con cualquier juego a pantalla completa.' } else { Resumen-De (Cat-Juegos) $L.foco 'Se activa solo en' })
+        $script:TxtFoco.Text = (Con-Enie $tf)
+    }
 }
 
 # Emoji de cada categoria (va donde antes estaba la barrita vertical). Se arma con el codigo para que el archivo siga en ASCII.
