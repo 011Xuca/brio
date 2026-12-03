@@ -2505,8 +2505,8 @@ $ListaOpciones = @(
         Id = 'bl'; Seccion = 'SEGURIDAD'
         Q = '- Desea desactivar BitLocker? (Descifra el disco; con R solo se quita el bloqueo)'
         Hace = 'descifra el disco y evita que Windows lo vuelva a cifrar solo.'
-        Favor = 'un poco mas de velocidad de disco y no te bloquea el acceso si cambias hardware o la BIOS.'
-        Contra = 'si te roban la PC, pueden leer tus archivos. Si tenes Riot Vanguard, se borra: REINICIA LA PC SIN FALTA antes de volver a instalarlo (o abrir VALORANT o LoL), o pueden salir errores y bucles de instalacion.'
+        Favor = 'no te pide la clave de recuperacion si cambias hardware o tocas la BIOS. La velocidad del disco casi no cambia en PCs con procesador moderno.'
+        Contra = 'si te roban la PC o el disco, pueden leer tus archivos. Descifrar el disco tarda y mientras tanto la PC puede andar mas lenta. Si tenes Riot Vanguard, se borra: REINICIA LA PC SIN FALTA antes de volver a instalarlo (o abrir VALORANT o LoL), o pueden salir errores y bucles de instalacion.'
         S = {
             Opt-Ini 'BitLocker'
             Resps (Act 'BL_OFF')
@@ -2525,7 +2525,7 @@ $ListaOpciones = @(
     @{
         Id = 'hib'; Seccion = 'ALMACENAMIENTO Y MEMORIA'
         Q = '- Desea desactivar la hibernacion? (Libera espacio y apaga el Inicio rapido)'
-        Hace = 'apaga la hibernacion y el Inicio rapido.'
+        Hace = 'apaga la hibernacion y el Inicio rapido (que al apagar deja Windows medio hibernado para prender mas rapido), y borra el archivo de hibernacion (hiberfil.sys).'
         Favor = 'libera varios GB del disco y cada apagado es completo, con menos errores raros.'
         Contra = 'prender la PC desde apagada tarda unos segundos mas. En una notebook, si la bateria se agota la PC se apaga y se pierde lo que tenias abierto.'
         S = {
@@ -2541,10 +2541,10 @@ $ListaOpciones = @(
     },
     @{
         Id = 'mc'; Seccion = 'ALMACENAMIENTO Y MEMORIA'
-        Q = '- Desea activar la compresion de memoria? (Windows la trae prendida; algunos optimizadores la apagan)'
-        Hace = 'activa la compresion de memoria: Windows comprime lo que esta en RAM y no se usa, en vez de mandarlo al disco. Tambien prende SysMain si estaba apagado.'
-        Favor = 'con 4 a 8 GB de RAM entran mas programas abiertos y hay menos tirones por usar el archivo de paginacion.'
-        Contra = 'usa un poco de CPU al comprimir. Con 16 GB o mas casi no cambia nada. Necesita SysMain prendido, por eso no se puede usar junto con "Desactivar SysMain y Prefetch".'
+        Q = '- Desea activar la compresion de memoria? (Viene prendida en Windows; sirve sobre todo con 8 GB de RAM o menos)'
+        Hace = 'activa la compresion de memoria: cuando la RAM se llena, Windows comprime lo que no se esta usando y lo deja en la RAM, en vez de mandarlo al disco (archivo de paginacion). Si SysMain estaba apagado lo prende, porque la compresion lo necesita.'
+        Favor = 'con 4 a 8 GB de RAM entran mas programas abiertos y hay menos tirones por usar el disco.'
+        Contra = 'usa un poco de CPU al comprimir. Con 16 GB o mas casi no cambia nada. No va junto con "Apagar la precarga de programas (SysMain)", que la apaga: si marcas las dos, la app te pregunta cual dejar.'
         S = {
             Opt-Ini 'Compresion de memoria'
             # La compresion necesita SysMain: se prende primero (si estaba apagado por la opcion SysMain y Prefetch de Gaming)
@@ -2822,10 +2822,10 @@ $ListaOpciones = @(
     },
     @{
         Id = 'tel'; Seccion = 'PRIVACIDAD Y TELEMETRIA'
-        Q = '- Desea reducir la telemetria y recibir las actualizaciones mas recientes de Windows para menor uso de ram (26H2)?'
-        Hace = 'apaga el servicio que manda datos a Microsoft y sus tareas (diagnostico de discos y de energia, cola de errores, copia de MAR, medicion de inicio y mapas), y deja el nivel que Windows pide para recibir antes las versiones nuevas.'
-        Favor = 'menos procesos de fondo usando disco y CPU, y recibis primero la 26H2, que usa menos RAM.'
-        Contra = 'no es un apagado total de los datos: es el punto medio para seguir recibiendo lo nuevo. El Administrador de tareas deja de medir el impacto de inicio de los programas.'
+        Q = '- Desea reducir la telemetria? (Apaga el envio de datos de uso a Microsoft sin cortar las actualizaciones)'
+        Hace = 'apaga el servicio de telemetria (DiagTrack) y sus tareas programadas (diagnostico de discos y de energia, cola de errores, medicion de inicio y mapas). Deja los datos de diagnostico en el nivel que Windows necesita para seguir ofreciendo las versiones nuevas, como la 26H2.'
+        Favor = 'menos datos enviados a Microsoft y menos procesos de fondo usando disco y CPU, sin perder las actualizaciones.'
+        Contra = 'no corta todos los datos: es el punto medio para seguir recibiendo lo nuevo. El Administrador de tareas deja de medir el impacto de inicio de los programas.'
         S = {
             Opt-Ini 'Telemetria'
             Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DataCollection' 'AllowTelemetry'
@@ -2906,9 +2906,9 @@ $ListaOpciones = @(
     @{
         Id = 'do'; Seccion = 'ACTUALIZACIONES Y STORE'
         Q = '- Desea dejar de repartir actualizaciones a otras PCs? (Optimizacion de entrega)'
-        Hace = 'tu PC deja de mandar actualizaciones a otras PCs por internet.'
-        Favor = 'no gasta tu subida de internet y hay menos riesgo de lag en partidas.'
-        Contra = 'ninguno para vos.'
+        Hace = 'apaga la Optimizacion de distribucion entre PCs: tu PC baja las actualizaciones solo de los servidores de Microsoft y deja de compartir partes de ellas con otras PCs de internet o de tu red.'
+        Favor = 'no gasta tu subida de internet en mandar actualizaciones a otros y hay menos riesgo de lag en partidas.'
+        Contra = 'si tenes varias PCs en casa, cada una baja las actualizaciones por su cuenta en vez de pasarselas entre ellas.'
         S = {
             Opt-Ini 'Optimizacion de entrega'
             Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization' 'DODownloadMode' 'REG_DWORD' '0'
@@ -3042,16 +3042,15 @@ $ListaOpciones = @(
     @{
         Id = 'sv'; Seccion = 'SERVICIOS Y FUNCIONES QUE CASI NADIE USA'
         # v1.0.13: solo servicios. Internet Explorer, Fax y Escaner y el Media Player viejo los quitan "old" (con restablecer) y "dold".
-        Q = '- Desea desactivar servicios que casi nadie usa? (Fax, Mapas, modo demo, ubicacion y reportes de error)'
-        Hace = 'apaga los servicios de Fax, Mapas, modo demo, ubicacion y reportes de error. Internet Explorer, Fax y Escaner y el Media Player viejo los quita "Quitar componentes viejos".'
+        Q = '- Desea apagar servicios poco usados? (Fax, mapas sin conexion, modo demo de tienda y reportes de error)'
+        Hace = 'apaga los servicios de Fax, de mapas sin conexion (MapsBroker), el modo demo de las tiendas (RetailDemo) y el de reportes de error (WerSvc). La ubicacion no se toca: eso lo hace "Apagar la ubicacion de Windows". Internet Explorer, Fax y Escaner y el Media Player viejo los quita "Quitar componentes viejos".'
         Favor = 'menos servicios cargados en Windows.'
-        Contra = 'no podes mandar faxes desde Windows, las apps que usan tu ubicacion no la encuentran y Windows no junta informes de errores.'
+        Contra = 'no podes mandar faxes desde Windows, los mapas sin conexion no se actualizan y Windows no junta informes de errores.'
         S = {
             Opt-Ini 'Servicios que casi nadie usa'
             Svc 'Fax' 'disabled' '4'
             Svc 'MapsBroker' 'disabled' '4'
             Svc 'RetailDemo' 'disabled' '4'
-            Svc 'lfsvc' 'disabled' '4'
             Svc 'WerSvc' 'disabled' '4'
             Opt-Fin 'Servicios que casi nadie usa desactivados (se aplica al reiniciar)'
         }
@@ -3060,7 +3059,8 @@ $ListaOpciones = @(
             Svc 'Fax' 'demand' '3'
             Svc 'MapsBroker' 'delayed-auto' '2'
             Svc 'RetailDemo' 'demand' '3'
-            Svc 'lfsvc' 'demand' '3'
+            # Hasta v1.0.15 esta opcion tambien apagaba la ubicacion: vuelve, salvo que la haya apagado "Apagar la ubicacion de Windows"
+            if ((Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors' -ErrorAction SilentlyContinue).DisableLocation -ne 1) { Svc 'lfsvc' 'demand' '3' }
             Svc 'WerSvc' 'demand' '3'
             # Hasta v1.0.13 esta opcion tambien apagaba esas funciones: vuelven, salvo que las haya quitado "old" o "dold" (su restablecer las devuelve)
             if (-not ((Test-Path -LiteralPath (Join-Path $env:ProgramData 'Brio\old_apagado.txt')) -or (Test-Path -LiteralPath (Join-Path $env:ProgramData 'Brio\sv_dold.txt')))) {
@@ -3842,8 +3842,8 @@ $ListaOpciones = @(
     },
     @{
         Id = 'svh'; Seccion = 'APPS Y PROCESOS EN SEGUNDO PLANO'
-        Q = '- Desea juntar los servicios de Windows en menos procesos? (Ahorra RAM; se nota con 4 GB o mas)'
-        Hace = 'hace que Windows junte sus servicios en pocos procesos (svchost) en vez de uno por servicio.'
+        Q = '- Desea juntar los servicios de Windows en menos procesos? (Ahorra RAM; con menos de 4 GB Windows ya lo hace solo)'
+        Hace = 'hace que Windows junte sus servicios en pocos procesos (svchost) en vez de uno por servicio, como ya hace solo en las PCs con menos de 3.5 GB de RAM.'
         Favor = 'ahorra varios cientos de MB de RAM y baja la cantidad de procesos.'
         Contra = 'si un servicio se cuelga puede arrastrar a los que comparten su proceso. Se aplica al reiniciar.'
         S = {
@@ -3997,9 +3997,9 @@ $ListaOpciones = @(
     @{
         Id = 'ter'; Seccion = 'SERVICIOS Y FUNCIONES QUE CASI NADIE USA'
         Q = '- Desea desactivar Teredo? (Tunel IPv6 que puede sumar latencia; puede afectar el chat de Xbox en PC)'
-        Hace = 'apaga Teredo, un tunel de IPv6 que Windows usa por encima de IPv4.'
-        Favor = 'puede sacar latencia de mas en algunas conexiones.'
-        Contra = 'puede afectar el chat de grupo de Xbox y el NAT en juegos de Xbox en PC.'
+        Hace = 'apaga Teredo, un tunel que Windows usa para tener IPv6 cuando tu internet solo tiene IPv4. Casi no se usa: solo para algunas conexiones directas entre PCs.'
+        Favor = 'una conexion de red virtual menos, y ningun programa intenta conectarse por ese tunel, que es mas lento que tu conexion normal.'
+        Contra = 'puede afectar el chat de grupo de Xbox y el tipo de NAT de los juegos de Xbox en PC.'
         S = {
             Opt-Ini 'Teredo'
             Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\TCPIP\v6Transition' 'Teredo_State' 'REG_SZ' 'Disabled'
@@ -4203,7 +4203,7 @@ $ListaOpciones = @(
         Q = '- Desea apagar las funciones de IA de Windows? (Click to Do, agente de Configuracion y Copilot en la busqueda)'
         Hace = 'apaga Click to Do, el agente de IA de Configuracion, Copilot en la busqueda y el acceso de las apps a la IA generativa de Windows.'
         Favor = 'menos procesos de IA y mas privacidad.'
-        Contra = 'perdes esas funciones.'
+        Contra = 'no podes usar Click to Do, el agente de Configuracion ni Copilot desde la busqueda. La app de Copilot no se borra: eso lo hace "Apps del Sistema".'
         S = {
             Opt-Ini 'Funciones de IA de Windows'
             Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsAI' 'DisableClickToDo' 'REG_DWORD' '1'

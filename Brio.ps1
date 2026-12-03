@@ -545,8 +545,8 @@ $TitulosCortos = @{
     'Gaming|idle' = 'Nucleos siempre despiertos'; 'Gaming|fso' = 'Sin optimizacion de pantalla completa'; 'Gaming|msi' = 'Modo MSI'
     'Gaming|pca' = 'Apagar el Asistente de compatibilidad'; 'Gaming|ram' = 'Limpieza automatica de RAM'; 'Gaming|dsk' = 'Discos siempre encendidos'
     'Gaming|nag' = 'Paquetes sin espera (Nagle)'; 'Gaming|dns' = 'DNS mas rapido'
-    'Gaming|spc' = 'Desactivar Spectre y Meltdown'; 'Gaming|du' = 'Volumen fijo en llamadas'; 'Gaming|mae' = 'Mejoras de audio del microfono'; 'Gaming|tk' = 'Sin atajos de accesibilidad'
-    'Gaming|md' = 'Menus sin retraso'; 'Gaming|dtk' = 'Destrabar teclado'; 'Gaming|foc' = 'Modo foco'; 'Gaming|vpf' = 'Velocidad del puntero fija'; 'Gaming|esc' = 'Escala segun la resolucion'
+    'Gaming|spc' = 'Desactivar Spectre y Meltdown'; 'Gaming|wsr' = 'Apagar el indice de busqueda (Windows Search)'; 'Gaming|sm' = 'Apagar la precarga de programas (SysMain)'; 'Gaming|stg' = 'Apagar el Sensor de almacenamiento'; 'Gaming|du' = 'Volumen fijo en llamadas'; 'Gaming|mae' = 'Mejoras de audio del microfono'; 'Gaming|tk' = 'Sin atajos de accesibilidad'
+    'Gaming|md' = 'Submenus sin retraso'; 'Gaming|dtk' = 'Destrabar teclado'; 'Gaming|foc' = 'Modo foco'; 'Gaming|vpf' = 'Velocidad del puntero fija'; 'Gaming|esc' = 'Escala segun la resolucion'
 }
 # Favoritas de la comunidad: llevan una estrella y el nombre con el que se las conoce
 $Favoritas = @{
@@ -3445,9 +3445,10 @@ if ($Casillas.Debloat.ContainsKey('dold') -and $Casillas.Debloat.ContainsKey('db
     $Casillas.Debloat['dball'].Add_Checked({ $script:Casillas.Debloat['dold'].IsChecked = $false })
 }
 
-# Opciones que chocan: con las dos marcadas una anula o contradice a la otra, asi que se pregunta cual dejar
+# Opciones que chocan: con las dos marcadas una anula o contradice a la otra, asi que se pregunta cual dejar.
+# Cada una: las dos opciones, por que chocan, 'C' si cuenta tambien cuando la otra ya esta aplicada, y (opcional) cual conviene.
 $Conflictos = @(
-    @('Debloat|mc',  'Gaming|sm',   'La compresion de memoria necesita SysMain prendido, y la otra opcion lo apaga.', 'C'),
+    @('Debloat|mc',  'Gaming|sm',   'La compresion de memoria necesita SysMain prendido, y "Apagar la precarga de programas" lo apaga.', 'C', 'Con menos de 16 GB de RAM conviene la compresion de memoria. Con 16 GB o mas y un SSD la diferencia es chica: cualquiera de las dos esta bien.'),
     @('Gaming|xb', 'Gaming|dvr', 'Borrar la Game Bar ya apaga las grabaciones en segundo plano.'),
     @('Gaming|ms', 'Gaming|vpf', 'Mouse competitivo deja la velocidad fija en 10 y la otra la ajusta sola segun la resolucion: se pisan.', 'C'),
     @('Gaming|nb', 'Gaming|idle', 'Una prioriza la bateria y la otra impide que los nucleos duerman, tambien a bateria.', 'C'),
@@ -3502,7 +3503,7 @@ function Revisar-Conflictos([string]$nueva) {
             if ((-not $ca) -or (-not $cb) -or ($ca.IsChecked -ne $true)) { continue }
             $mb = ($cb.IsChecked -eq $true)
             $ap = (($c.Count -ge 4) -and ($c[3] -eq 'C') -and ($script:Estados[$b] -eq $true))
-            if ($mb -or $ap) { $pares += @{ A = $a; B = $b; Cb = $cb; Ca = $ca; Ya = (-not $mb); Motivo = $c[2] } }
+            if ($mb -or $ap) { $pares += @{ A = $a; B = $b; Cb = $cb; Ca = $ca; Ya = (-not $mb); Motivo = $c[2]; Guia = $(if ($c.Count -ge 5) { $c[4] } else { '' }) } }
         }
         if ($pares.Count -eq 0) { return }
         if (-not $nueva) {
@@ -3514,8 +3515,11 @@ function Revisar-Conflictos([string]$nueva) {
         }
         $pn, $in = $nueva -split '\|'
         $lin = @($pares | ForEach-Object { '- ' + (Titulo-De ($_.B -split '\|')[0] ($_.B -split '\|')[1]) + $(if ($_.Ya) { (Con-Enie ' (ya aplicada)') } else { (Con-Enie ' (marcada)') }) + ': ' + (Con-Enie $_.Motivo) })
-        $q = (Con-Enie 'Opcion nueva:') + ' ' + (Titulo-De $pn $in) + "`n`n" + (Con-Enie 'Choca con la que ya tenes:') + "`n" + ($lin -join "`n") + "`n`n" + (Con-Enie 'Cual queres conservar?')
-        if (Confirmar ($Aviso + ' Opciones que chocan') $q 'Usar la nueva' '#60A5FA' 'Conservar la actual') {
+        $q = (Con-Enie 'Marcaste:') + ' ' + (Titulo-De $pn $in) + "`n`n" + (Con-Enie 'No puede ir junto con:') + "`n" + ($lin -join "`n")
+        $guias = @($pares | Where-Object { $_.Guia } | ForEach-Object { Con-Enie $_.Guia })
+        if ($guias.Count -gt 0) { $q += "`n`n" + (Con-Enie 'Que conviene:') + ' ' + ($guias -join ' ') }
+        $q += "`n`n" + (Con-Enie 'Si te quedas con la nueva, la otra se desmarca (si ya estaba aplicada, conviene restablecerla). Si te quedas con la que tenias, se desmarca la nueva.')
+        if (Confirmar ($Aviso + ' Opciones que no van juntas') $q 'Quedarme con la nueva' '#60A5FA' 'Quedarme con la que tenia') {
             foreach ($p in $pares) { if ($p.Ya) { [void]$script:ChoqueOk.Add($p.A + '>' + $p.B) } else { $p.Cb.IsChecked = $false } }
         } else {
             $pares[0].Ca.IsChecked = $false
@@ -5739,25 +5743,25 @@ $Divididas = [ordered]@{
 $Perfiles = @(
     [pscustomobject]@{
         Id = 'seguro'; Nombre = 'Seguro (Debloat basico)'; Color = '#60A5FA'
-        Hace = 'saca publicidad, sugerencias, Bing, telemetria, rastreo y Widgets, apaga la IA de Windows, borra las apps basura y apaga servicios que casi nadie usa; suma ajustes comodos para jugar que no tienen riesgo (sin carteles de Teclas especiales, sin bajar el volumen en llamadas, Modo Juego, menus sin retraso).'
+        Hace = 'saca publicidad, sugerencias, Bing, telemetria, rastreo y Widgets, apaga la IA de Windows, borra las apps basura y apaga servicios que casi nadie usa; suma ajustes comodos sin riesgo (sin carteles de Teclas especiales, sin bajar el volumen en llamadas, Modo Juego, submenus sin retraso y las extensiones de los archivos a la vista).'
         Ideal = 'cualquier PC, incluso la de alguien que no sabe de esto.'
-        NoToca = 'la seguridad, el procesador ni tus programas: solo borra lo que viene de fabrica (WhatsApp, Xbox y la Store quedan).'
-        Adv = 'borrar las apps basura no tiene restablecimiento: si queres alguna, la reinstalas desde la Store. Sin los servicios que casi nadie usa, no podes mandar faxes desde Windows y las apps no encuentran tu ubicacion.'
+        NoToca = 'la seguridad, el procesador, los drivers ni tus programas: solo borra lo que viene de fabrica (WhatsApp, Xbox y la Store quedan).'
+        Adv = 'borrar las apps basura no tiene restablecimiento: si queres alguna, la reinstalas desde la Store. Antes de aplicar te pregunta que usas (OneDrive, apps, Copilot, ubicacion) y eso lo deja como esta.'
         D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvv', 'pvm', 'tp', 'tps', 'eb', 'ia', 'iap', 'iao', 'sv', 'db')
-        G = @('tk', 'du', 'gm', 'ext', 'hid', 'md')
+        G = @('tk', 'du', 'gm', 'ext', 'md')
     },
     [pscustomobject]@{
         Id = 'opt'; Nombre = 'Optimizado'; Color = '#60A5FA'
-        Hace = 'todo lo de Seguro, y ademas deja Windows mas liviano: apaga la hibernacion, los efectos visuales, los sonidos, las apps basura de inicio, SysMain, el Asistente de compatibilidad y el Storage Sense, y Windows Update deja de instalar drivers.'
+        Hace = 'todo lo de Seguro, y ademas deja Windows mas liviano: apaga la hibernacion (solo en PCs de escritorio con SSD), los efectos visuales y las transparencias, los sonidos, las apps basura de inicio, las tareas de diagnostico, el Asistente de compatibilidad y el Sensor de almacenamiento.'
         Ideal = 'cualquier PC que queres que ande mas rapida y liviana, sin tocar la seguridad ni los ajustes de juego.'
-        NoToca = 'el antivirus, BitLocker, la integridad de memoria ni VBS, ni los ajustes de juego competitivo (mouse, procesador, plan de energia, temporizador y red).'
-        Adv = 'borrar las apps basura no tiene restablecimiento: si queres alguna, la reinstalas desde la Store. Los drivers los actualizas vos (Herramientas > Buscar drivers, o la app de tu placa de video).'
-        D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvv', 'pvm', 'tp', 'tps', 'eb', 'ia', 'iap', 'iao', 'sv', 'db', 'hib', 'fx', 'trn', 'sch', 'sns', 'wud', 'ini', 'tsk', 'fsb', 'upd')
-        G = @('tk', 'du', 'gm', 'ext', 'hid', 'md', 'sm', 'pca', 'stg')
+        NoToca = 'el antivirus, BitLocker, la integridad de memoria ni VBS, los drivers de Windows Update, ni los ajustes de juego competitivo (mouse, procesador, plan de energia, temporizador y red).'
+        Adv = 'borrar las apps basura no tiene restablecimiento: si queres alguna, la reinstalas desde la Store. Antes de aplicar te pregunta que usas (OneDrive, apps, Copilot, ubicacion, programas al prender la PC) y eso lo deja como esta.'
+        D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvv', 'pvm', 'tp', 'tps', 'eb', 'ia', 'iap', 'iao', 'sv', 'db', 'hib', 'fx', 'trn', 'sch', 'sns', 'ini', 'tsk', 'fsb', 'upd')
+        G = @('tk', 'du', 'gm', 'ext', 'md', 'pca', 'stg')
     },
     [pscustomobject]@{
         Id = 'comp'; Nombre = 'Competitivo'; Color = '#60A5FA'
-        Hace = 'lo que mas FPS da por cada grado de mas, sin tocar la seguridad: mouse sin aceleracion, afinidad para tus juegos, temporizador al minimo, efectos visuales en rendimiento, sin grabacion de juegos ni Game Bar, DNS mas rapido, sin notificaciones en partida y sin programas de mas al arrancar (OneDrive y el icono de Defender incluidos). No incluye lo que puede molestar al stream (prioridad alta, limpieza de RAM, GPU por hardware); si haces stream con OBS o TikTok LIVE Studio, usa NVENC o AMF. Antes de borrar la Game Bar la app te pregunta.'
+        Hace = 'lo que mas FPS da por cada grado de mas, sin tocar la seguridad: mouse sin aceleracion, afinidad para tus juegos, temporizador al minimo, efectos visuales en rendimiento, sin grabacion de juegos ni Game Bar, DNS mas rapido, sin precarga de programas (con 16 GB y SSD), sin notificaciones en partida y sin programas de mas al arrancar (el icono de Defender incluido). No incluye lo que puede molestar al stream (prioridad alta, limpieza de RAM, GPU por hardware); si haces stream con OBS o TikTok LIVE Studio, usa NVENC o AMF. Antes de aplicar te pregunta que queres conservar (tu velocidad del mouse, tu DNS, los avisos, los programas al prender la PC) y antes de borrar la Game Bar.'
         Ideal = 'jugar competitivo (Valorant, CS2, Fortnite, Warzone, Marvel Rivals, LoL y Deadlock) con la PC protegida. Los antitrampas de esos juegos siguen andando.'
         NoToca = 'el antivirus (ni sus analisis), BitLocker, la integridad de memoria ni VBS, ni el plan de energia ni el procesador (nada de Alto rendimiento, Modo Nitro ni Baja latencia); tampoco borra apps.'
         Adv = 'el Modo Nitro, el plan Alto rendimiento y la Baja latencia no estan incluidos a proposito: suben mucho la temperatura, incluso en reposo. Si los queres, activalos a mano en Gaming y mira las temperaturas.'
@@ -5766,24 +5770,24 @@ $Perfiles = @(
     },
     [pscustomobject]@{
         Id = 'ramlow'; Nombre = 'RAM liviana'; Color = '#60A5FA'
-        Hace = 'baja el uso de RAM de Windows sin tocar la seguridad: saca publicidad, telemetria, rastreo, Widgets y la IA de Windows, borra las apps basura, apaga las apps basura de inicio, las apps en segundo plano, los efectos visuales, SysMain, el inicio rapido de Office, servicios que casi nadie usa (Telefono, Billetera, diagnostico y mas), activa la compresion de memoria y junta los servicios de Windows en menos procesos.'
+        Hace = 'baja el uso de RAM de Windows sin tocar la seguridad: saca publicidad, telemetria, rastreo, Widgets y la IA de Windows, borra las apps basura, apaga las apps basura de inicio, las apps en segundo plano, los efectos visuales, el inicio rapido de Office y servicios que casi nadie usa (Billetera, NFC, zona wifi movil, control parental, diagnostico y mas), deja prendida la compresion de memoria y junta los servicios de Windows en menos procesos.'
         Ideal = 'una PC con poca RAM (4 a 8 GB) que queres que arranque con el menor consumo posible, sin perder el antivirus.'
         NoToca = 'el antivirus, BitLocker, la integridad de memoria ni VBS, ni los ajustes de juego competitivo. Tampoco apaga los servicios de Xbox ni Gaming Services: Game Pass y Minecraft siguen andando.'
         Adv = 'la zona wifi movil deja de andar y Windows deja de buscar problemas solo. Borrar las apps basura no tiene restablecimiento. Juntar los servicios se aplica al reiniciar. En reposo ronda los 2,5 a 3 GB: bajar de ahi solo se logra con una imagen de Windows recortada.'
         Estima = '2,5 a 3,5 GB de RAM y 0 a 2 % de CPU, sin nada abierto en Windows 11 (estimado, no medido; depende del hardware y los drivers).'
         D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvv', 'pvm', 'tp', 'tps', 'eb', 'ia', 'iap', 'iao', 'sv', 'rsv', 'svh', 'mc', 'ofb', 'db', 'fx', 'trn', 'sch', 'sns', 'ini', 'tsk', 'cdp', 'clh', 'fsb', 'rap', 'sud', 'upd')
-        G = @('tk', 'du', 'gm', 'ext', 'hid', 'md', 'pca', 'stg')
+        G = @('tk', 'du', 'gm', 'ext', 'md', 'pca', 'stg')
         # "Diagnostico en manual" (dia) paso a ser un servicio de "Servicios del Sistema": el perfil lo sigue apagando
         Rsv = @('dia')
     },
     [pscustomobject]@{
         Id = 'tiny'; Nombre = 'RAM minima'; Color = '#60A5FA'
-        Hace = 'lo mas cerca de un Windows recortado sin reinstalar: todo lo de RAM liviana y ademas apaga la hibernacion, BitLocker, Windows Update (y sus drivers), Bluetooth, la Store y el Centro de seguridad, quita la Microsoft Store y los componentes viejos (Internet Explorer, WordPad, SMBv1, PowerShell 2), baja los servicios de usuario y de red local, la grabacion de juegos y el NVIDIA extra, y desactiva la integridad de memoria y VBS.'
+        Hace = 'lo mas cerca de un Windows recortado sin reinstalar: todo lo de RAM liviana y ademas apaga la hibernacion, Bluetooth, la impresion y el indice de busqueda, quita la Microsoft Store y los componentes viejos (Internet Explorer, WordPad, SMBv1, PowerShell 2), baja los servicios de usuario y de red local, la grabacion de juegos y el NVIDIA extra, y desactiva la integridad de memoria y VBS. Windows Update y BitLocker no se tocan: no liberan RAM y la PC sigue recibiendo parches de seguridad.'
         Ideal = 'una PC vieja o con poca RAM que solo tiene que abrir uno o dos programas con el menor consumo posible, sabiendo lo que haces.'
-        NoToca = 'los ajustes de juego competitivo, ni Edge ni Chrome. Crea un punto de restauracion antes de empezar.'
-        Adv = 'la PC queda sin parches de seguridad (Windows Update apagado), sin Store ni Bluetooth, y dejan de andar WSL, Docker y las maquinas virtuales. Si el disco estaba cifrado con BitLocker, la PC va mas lenta hasta que termine de descifrarse. Para pasar de ahi hace falta una ISO recortada (tiny11 o NTLite): desde una Windows instalada no se llega a 0,5 GB.'
+        NoToca = 'Windows Update, BitLocker, el antivirus, los ajustes de juego competitivo, ni Edge ni Chrome. Crea un punto de restauracion antes de empezar.'
+        Adv = 'quedas sin Store, sin impresion y, si no lo usas, sin Bluetooth, y dejan de andar WSL, Docker y las maquinas virtuales. Si tenes Riot Vanguard, se borra: reinicia la PC antes de volver a instalarlo. Para pasar de ahi hace falta una ISO recortada (tiny11 o NTLite): desde una Windows instalada no se llega a 0,5 GB.'
         Estima = 'alrededor de 3 GB de RAM en uso, sin nada abierto en Windows 11 (medido en una PC real; varia con el hardware y los drivers). Para bajar de ahi hace falta una ISO recortada (tiny11 o NTLite).'
-        D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvv', 'pvm', 'tp', 'tps', 'eb', 'ia', 'iap', 'iao', 'sv', 'rsv', 'svh', 'mc', 'ofb', 'db', 'hib', 'fx', 'trn', 'sch', 'sns', 'bl', 'ini', 'tsk', 'cdp', 'clh', 'fsb', 'rap', 'sud', 'upd', 'rmin', 'nvx', 'nvt', 'thm', 'leg', 'apl', 'wer', 'bt', 'msx', 'old', 'usv', 'wus')
+        D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvv', 'pvm', 'tp', 'tps', 'eb', 'ia', 'iap', 'iao', 'sv', 'rsv', 'svh', 'mc', 'ofb', 'db', 'hib', 'fx', 'trn', 'sch', 'sns', 'ini', 'tsk', 'cdp', 'clh', 'fsb', 'rap', 'sud', 'upd', 'rmin', 'nvx', 'nvt', 'thm', 'leg', 'apl', 'wer', 'bt', 'msx', 'old', 'usv')
         G = @('tk', 'du', 'gm', 'ext', 'hid', 'md', 'pca', 'stg', 'mi', 'vbs', 'wsr', 'dvr')
         # Opciones sueltas que pasaron a ser servicios de "Servicios del Sistema" (De en $Elegibles.rsv): el perfil los sigue apagando
         Rsv = @('rnet', 'rdp', 'dia')
@@ -5795,11 +5799,11 @@ $Perfiles = @(
         NoToca = 'la seguridad, la hibernacion (la notebook la usa cuando se queda sin bateria), los drivers de Windows Update, tus programas ni el rendimiento enchufada.'
         Adv = 'borrar las apps basura no tiene restablecimiento: si queres alguna, la reinstalas desde la Store.'
         D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvv', 'pvm', 'tp', 'tps', 'eb', 'ia', 'iap', 'iao', 'sv', 'db', 'fx', 'trn', 'ini', 'tsk', 'upd')
-        G = @('tk', 'du', 'gm', 'ext', 'hid', 'md', 'nb')
+        G = @('tk', 'du', 'gm', 'ext', 'md', 'nb')
     },
     [pscustomobject]@{
         Id = 'nbcomp'; Nombre = 'Competitivo - Notebook'; Color = '#60A5FA'
-        Hace = 'lo de Competitivo que no gasta bateria ni calienta de mas: mouse sin aceleracion, afinidad para tus juegos, menos latencia de red, DNS mas rapido, sin Game Bar, sin notificaciones en partida y sin programas de mas al arrancar. A bateria prioriza la duracion. No incluye lo que puede molestar al stream (prioridad alta, limpieza de RAM, GPU por hardware). Antes de borrar la Game Bar la app te pregunta.'
+        Hace = 'lo de Competitivo que no gasta bateria ni calienta de mas: mouse sin aceleracion, afinidad para tus juegos, menos latencia de red, DNS mas rapido, sin Game Bar, sin notificaciones en partida y sin programas de mas al arrancar. A bateria prioriza la duracion. No incluye lo que puede molestar al stream (prioridad alta, limpieza de RAM, GPU por hardware). Antes de aplicar te pregunta que queres conservar (tu velocidad del mouse, tu DNS, los avisos) y antes de borrar la Game Bar.'
         Ideal = 'jugar competitivo en una notebook: enchufada rinde al maximo y a bateria dura mas.'
         NoToca = 'el antivirus (ni sus analisis), la integridad de memoria ni VBS. Tampoco pone el plan Alto rendimiento, el temporizador al minimo ni apaga el ahorro de energia de USB, PCIe y red, porque gastan bateria todo el tiempo.'
         Adv = 'para jugar, enchufa la notebook: a bateria rinde menos a proposito. El Modo Nitro y el plan Alto rendimiento no estan incluidos: en una notebook suben mucho la temperatura.'
@@ -5808,10 +5812,10 @@ $Perfiles = @(
     },
     [pscustomobject]@{
         Id = 'full'; Nombre = 'Full Optimizado'; Color = '#F28B82'
-        Hace = 'Windows lo mas liviano posible: todo el debloat y la optimizacion del sistema, y ademas apaga BitLocker, Teredo y Windows Search. No toca la integridad de memoria ni VBS.'
+        Hace = 'Windows lo mas liviano posible: todo el debloat y la optimizacion del sistema, y ademas apaga BitLocker (antes te pregunta si lo queres mantener), Teredo y el indice de busqueda (Windows Search), y Windows Update deja de instalar drivers. No toca la integridad de memoria ni VBS.'
         Ideal = 'una PC justa o vieja que necesita todo el rendimiento del sistema, sabiendo lo que haces.'
         NoToca = 'la integridad de memoria ni VBS, los ajustes de juego competitivo (mouse, prioridad, afinidad, plan de energia, temporizador y red), ni Edge ni Chrome. Crea un punto de restauracion antes de empezar.'
-        Adv = 'borra Riot Vanguard y cierra Riot (lo reinstalas abriendo el cliente de Riot), y deja de andar WSL, Docker y las maquinas virtuales. REINICIA LA PC SIN FALTA antes de volver a instalar Vanguard (o abrir VALORANT o LoL): si lo instalas sin reiniciar pueden salir errores y bucles de instalacion.'
+        Adv = 'si apagas BitLocker, se borra Riot Vanguard y se cierra Riot (lo reinstalas abriendo el cliente de Riot): REINICIA LA PC SIN FALTA antes de volver a instalarlo (o abrir VALORANT o LoL), o pueden salir errores y bucles de instalacion. Los drivers los actualizas vos, salvo que en las preguntas elijas que Windows Update los siga instalando.'
         D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvv', 'pvm', 'tp', 'tps', 'eb', 'su', 'ia', 'iap', 'iao', 'hib', 'fx', 'trn', 'sch', 'sns', 'sv', 'wud', 'db', 'bl', 'ter', 'ini', 'tsk', 'cdp', 'clh', 'fsb', 'rap', 'sud', 'upd', 'old')
         G = @('tk', 'du', 'gm', 'ext', 'hid', 'md', 'pj', 'xb', 'gf', 'wgo', 'pca', 'ram', 'sm', 'stg', 'wsr')
     }
@@ -5838,7 +5842,7 @@ foreach ($pf in $Perfiles) {
     # Titulo que baja de renglon con sus iconos al final (en una fila horizontal se cortaba con la ventana achicada)
     $tit = Nuevo-Texto $pf.Nombre 15 '#FFFFFF' $true
     if (($pf.Id -like 'full*' -or $pf.Id -eq 'tiny')) {
-        $porque = 'Tiene la alerta porque apaga BitLocker, la integridad de memoria y VBS, y desinstala Riot Vanguard (lo reinstalas abriendo el cliente de Riot).'
+        $porque = $(if ($pf.Id -eq 'tiny') { 'Tiene la alerta porque apaga la integridad de memoria y VBS, quita la Microsoft Store y desinstala Riot Vanguard (lo reinstalas abriendo el cliente de Riot).' } else { 'Tiene la alerta porque puede apagar BitLocker (antes te pregunta) y, si lo apaga, desinstala Riot Vanguard (lo reinstalas abriendo el cliente de Riot).' })
         Icono-Pegado $tit $Aviso 'Segoe UI Symbol' '#E5B567' ''
         $card.ToolTip = (Con-Enie $porque)
         [Windows.Controls.ToolTipService]::SetShowDuration($card, 30000)
@@ -6019,43 +6023,94 @@ function Marcar-Perfil([string]$id, [bool]$directo = $false) {
     return $n
 }
 
-# Preguntas cortas de "Aplicar perfil": si decis que lo usas, se deja (se desmarca la opcion o se la saca de la lista de apps a borrar).
-# Solo se pregunta lo que ese perfil realmente iba a sacar. Cerrar el cartel con Esc = seguir con el perfil como esta.
+# Preguntas de "Aplicar perfil": una sola lista con lo que el perfil iba a sacar o cambiar. Lo que marques queda como esta
+# (se desmarca la opcion o, en las apps, se la saca de la lista a borrar). Solo aparece lo que ese perfil realmente toca.
 $script:PerfilDejar = @()
 $PreguntasPerfil = @(
-    @{ Req = 'Debloat|db'; Titulo = 'OneDrive'; Q = 'Usas OneDrive para guardar o sincronizar tus archivos?'; Dejar = @('OneDrive') }
-    @{ Req = 'Debloat|db'; Titulo = 'Apps de fabrica'; Q = 'Usas Spotify, Netflix, Teams u Outlook de los que vienen con Windows?'; Dejar = @('Spotify', 'Netflix', 'Teams', 'Outlook') }
-    @{ Req = 'Debloat|ia'; Titulo = 'Copilot y la IA'; Q = 'Queres seguir usando Copilot y las funciones de IA de Windows?'; Dejar = @('Copilot'); Desmarcar = @('Debloat|ia', 'Debloat|iap', 'Debloat|iao') }
-    @{ Req = 'Debloat|bt'; Titulo = 'Bluetooth'; Q = 'Usas auriculares, mouse, teclado o joystick Bluetooth?'; Desmarcar = @('Debloat|bt') }
+    @{ Req = @('Debloat|db'); Titulo = 'OneDrive'; Desc = 'Lo uso para guardar o sincronizar mis archivos. Queda instalado y se sigue abriendo al prender la PC.'; Dejar = @('OneDrive') }
+    @{ Req = @('Debloat|db'); Titulo = 'Spotify, Netflix, Teams u Outlook'; Desc = 'Uso alguna de las que vienen con Windows. No se borran.'; Dejar = @('Spotify', 'Netflix', 'Teams', 'Outlook') }
+    @{ Req = @('Debloat|db', 'Debloat|ia'); Titulo = 'Copilot y la IA de Windows'; Desc = 'Uso Copilot, Click to Do o la IA del Bloc de notas, Paint, Word o Excel. No se borran ni se apagan.'; Dejar = @('Copilot'); Desmarcar = @('Debloat|ia', 'Debloat|iap', 'Debloat|iao') }
+    @{ Req = @('Debloat|pvu'); Titulo = 'Ubicacion'; Desc = 'Uso el clima de mi zona, mapas, Buscar mi dispositivo o la zona horaria automatica. La ubicacion de Windows queda prendida.'; Desmarcar = @('Debloat|pvu') }
+    @{ Req = @('Debloat|bt'); Titulo = 'Bluetooth'; Desc = 'Uso auriculares, mouse, teclado o joystick Bluetooth. Bluetooth queda prendido.'; Desmarcar = @('Debloat|bt') }
+    @{ Req = @('Debloat|clh'); Titulo = 'Historial del portapapeles (Win + V)'; Desc = 'Uso Win + V para pegar algo que copie antes. Queda prendido.'; Desmarcar = @('Debloat|clh') }
+    @{ Req = @('Debloat|ini'); Titulo = 'Programas al prender la PC'; Desc = 'Quiero que Discord, Steam, Spotify y parecidos se sigan abriendo solos al prender la PC.'; Desmarcar = @('Debloat|ini') }
+    @{ Req = @('Debloat|wud'); Titulo = 'Drivers por Windows Update'; Desc = 'No actualizo los drivers yo: Windows Update los sigue instalando (lo mas seguro si no sabes cuales poner).'; Desmarcar = @('Debloat|wud') }
+    @{ Req = @('Debloat|bl'); Titulo = 'Disco cifrado (BitLocker)'; Desc = 'Quiero mantener el disco cifrado: si me roban la PC, no pueden leer mis archivos. Recomendado en notebooks.'; Desmarcar = @('Debloat|bl'); Notebook = $true }
+    @{ Req = @('Gaming|wsr'); Titulo = 'Indice de busqueda'; Desc = 'Busco archivos seguido desde el Inicio o el Explorador, o uso Outlook. Windows Search queda prendido.'; Desmarcar = @('Gaming|wsr') }
+    @{ Req = @('Gaming|ms'); Titulo = 'Mi velocidad del mouse'; Desc = 'Ya elegi la velocidad del puntero de Windows a mi gusto. Brio no toca el mouse.'; Desmarcar = @('Gaming|ms') }
+    @{ Req = @('Gaming|dns'); Titulo = 'Mi DNS'; Desc = 'Uso un DNS propio (Pi-hole, NextDNS, AdGuard, control parental o el del trabajo). Brio no lo cambia.'; Desmarcar = @('Gaming|dns') }
+    @{ Req = @('Gaming|notif'); Titulo = 'Avisos en pantalla'; Desc = 'Quiero seguir viendo los avisos de Discord, el correo y las invitaciones de Xbox.'; Desmarcar = @('Gaming|notif') }
 )
-function Preguntar-Perfil {
+function Casilla-Marcada([string]$k) { $a, $b = $k -split '\|'; return [bool]($Casillas[$a][$b] -and ($Casillas[$a][$b].IsChecked -eq $true)) }
+# Devuelve $false si tocas Cancelar (no se aplica nada)
+function Preguntar-Perfil([string]$nombre) {
     $script:PerfilDejar = @()
-    foreach ($q in $PreguntasPerfil) {
-        $p0, $i0 = $q.Req -split '\|'
-        if (-not ($Casillas[$p0][$i0] -and $Casillas[$p0][$i0].IsChecked)) { continue }
-        if (Confirmar $q.Titulo (Con-Enie ($q.Q + "`n`n" + 'Si lo dejas, el perfil se aplica igual con todo lo demas.')) 'Dejarlo' '#60A5FA' 'Sacarlo') {
-            foreach ($k in $q.Desmarcar) { $a, $b = $k -split '\|'; if ($Casillas[$a][$b]) { $Casillas[$a][$b].IsChecked = $false } }
-            $script:PerfilDejar += $q.Dejar
-        }
+    $items = @($PreguntasPerfil | Where-Object { @($_.Req | Where-Object { Casilla-Marcada $_ }).Count -gt 0 })
+    if ($items.Count -eq 0) { return $true }
+    $w = Nuevo-Dialogo 580
+    $sp = New-Object Windows.Controls.StackPanel
+    $tit = Nuevo-Texto '' 17 '#FFFFFF' $true
+    $tit.Text = (Con-Enie 'Antes de aplicar') + ' "' + (Con-Enie $nombre) + '"'
+    $sp.Children.Add($tit) | Out-Null
+    $intro = Nuevo-Texto 'Marca lo que usas o queres conservar: eso queda como esta. Lo que no marques se aplica como dice el perfil.' 13 '#C3C8D0' $false
+    $intro.Margin = '0,6,0,10'; $intro.LineHeight = 20
+    $sp.Children.Add($intro) | Out-Null
+    $lista = New-Object Windows.Controls.StackPanel
+    $script:PregCb = New-Object System.Collections.Generic.List[object]
+    foreach ($q in $items) {
+        $cb = New-Object Windows.Controls.CheckBox
+        $cb.Margin = '2,5,4,5'; $cb.VerticalContentAlignment = 'Top'
+        $cb.IsChecked = [bool]($q.Notebook -and $script:EsNotebook)
+        $tb = New-Object Windows.Controls.TextBlock
+        $tb.TextWrapping = 'Wrap'
+        $r1 = New-Object Windows.Documents.Run((Con-Enie $q.Titulo)); $r1.Foreground = (Pincel '#FFFFFF'); $r1.FontSize = 13.5; $r1.FontWeight = 'SemiBold'
+        $r2 = New-Object Windows.Documents.Run((Con-Enie $q.Desc)); $r2.Foreground = (Pincel '#9AA0A6'); $r2.FontSize = 12
+        $tb.Inlines.Add($r1); $tb.Inlines.Add((New-Object Windows.Documents.LineBreak)); $tb.Inlines.Add($r2)
+        $cb.Content = $tb
+        $lista.Children.Add($cb) | Out-Null
+        $script:PregCb.Add(@{ Q = $q; Cb = $cb })
+    }
+    $sv = New-Object Windows.Controls.ScrollViewer
+    $sv.VerticalScrollBarVisibility = 'Auto'; $sv.MaxHeight = 430; $sv.Content = $lista
+    Scroll-Suave $sv
+    $sp.Children.Add($sv) | Out-Null
+    $bNo = Nuevo-Boton 'Cancelar'; $bNo.IsCancel = $true
+    $bSi = Nuevo-Boton 'Aplicar el perfil' '#60A5FA'; $bSi.IsDefault = $true
+    $bSi.Add_Click({ [Windows.Window]::GetWindow($this).DialogResult = $true })
+    $sp.Children.Add((Fila-Botones @() @($bNo, $bSi))) | Out-Null
+    $w.Content.Child = $sp
+    $ok = ($w.ShowDialog() -eq $true)
+    $elegidas = $script:PregCb; $script:PregCb = $null
+    if (-not $ok) { return $false }
+    foreach ($x in $elegidas) {
+        if ($x.Cb.IsChecked -ne $true) { continue }
+        foreach ($k in @($x.Q.Desmarcar)) { if (-not $k) { continue }; $a, $b = $k -split '\|'; if ($Casillas[$a][$b]) { $Casillas[$a][$b].IsChecked = $false } }
+        if ($x.Q.Dejar) { $script:PerfilDejar += $x.Q.Dejar }
     }
     Actualizar-Contador
+    return $true
 }
 function Aplicar-Perfil([string]$id) {
     $pf = Perfil-De $id
     if (-not (Perfil-ConDrivers $pf)) { return }
     if (($id -like 'full*' -or $id -eq 'tiny')) {
-        $que = $(if ($id -eq 'tiny') { 'Este perfil es EXTREMO y va a apagar o quitar: BitLocker, la integridad de memoria y VBS, Windows Update, la Microsoft Store, Bluetooth, los componentes viejos de Windows y servicios de usuario y de red local (impresion, compartir y Escritorio remoto). La PC queda sin parches de seguridad, y dejan de andar WSL, Docker y las maquinas virtuales. Casi todo se restablece desde la app; borrar apps (Store y apps basura) no tiene vuelta atras.' } else { 'Este perfil apaga BitLocker: si te roban la PC, pueden leer tus archivos.' })
+        $que = $(if ($id -eq 'tiny') { 'Este perfil es EXTREMO y va a apagar o quitar: la integridad de memoria y VBS (y Riot Vanguard, si lo tenes), la Microsoft Store, los componentes viejos de Windows, la impresion y servicios de usuario y de red local (compartir y Escritorio remoto). Dejan de andar WSL, Docker y las maquinas virtuales. Windows Update y BitLocker no se tocan. Casi todo se restablece desde la app; borrar apps (Store y apps basura) no tiene vuelta atras.' } else { 'Este perfil puede apagar BitLocker: si te roban la PC, podrian leer tus archivos. En el paso siguiente elegis si lo mantenes.' })
         if (-not (Confirmar ($Aviso + ' ' + $pf.Nombre) ($que + "`n`n" + 'Seguir?') 'Si, aplicar' '#B3412F' 'Cancelar')) { return }
     }
     if ((Marcar-Perfil $id $true) -eq 0) { return }
-    Preguntar-Perfil
+    if (-not (Preguntar-Perfil $pf.Nombre)) {
+        foreach ($p in 'Debloat', 'Gaming') { foreach ($cb in $Casillas[$p].Values) { $cb.IsChecked = $false } }
+        Actualizar-Bloqueos; Actualizar-Contador
+        return
+    }
+    if (((Elegidas 'Debloat').Count + (Elegidas 'Gaming').Count) -eq 0) { Avisar $pf.Nombre 'Elegiste conservar todo lo que este perfil iba a cambiar: no queda nada para aplicar.'; return }
     Aplicar-Seleccion $id
 }
 
 $IconosPag = @{ Inicio = 0xE80F; Perfiles = 0xE77B; Debloat = 0xE72E; Gaming = 0xE7FC; Limpieza = 0xE74D; Herr = 0xE90F; Apps = 0xE7B8; Adicional = 0xE713 }
 $Textos = @{
     Inicio    = @('Bienvenido a Brio', 'Que hace la app y como se usa. Cuando quieras, elegi una seccion a la izquierda.')
-    Perfiles  = @('Perfiles', 'Elegi un perfil armado: "Aplicar perfil" lo aplica directo, con 2 o 3 preguntas cortas (OneDrive, Copilot, Bluetooth...) para dejar lo que uses, y sin carteles de choques ni listas para elegir. "Marcar y revisar" te deja ajustar las opciones antes. Si al perfil le faltan drivers, no se aplica hasta que los instales. Lo que no es compatible con tu PC o ya tenes aplicado se saltea solo.')
+    Perfiles  = @('Perfiles', 'Elegi un perfil armado. "Aplicar perfil" te muestra una lista corta para marcar lo que usas (OneDrive, Copilot, tu DNS, Bluetooth...) y eso queda como esta; el resto se aplica directo, sin carteles de choques. "Marcar y revisar" te deja ajustar opcion por opcion antes. Si al perfil le faltan drivers, no se aplica hasta que los instales. Lo que no es compatible con tu PC o ya tenes aplicado se saltea solo.')
     Debloat   = @('Debloat y privacidad', 'Lo que se puede sacar o apagar de Windows. Lo que marques aca y en Gaming se aplica junto con un solo Aplicar.')
     Gaming    = @('Zona gamer', 'Ajustes para mas FPS y menos latencia. Lo que marques aca y en Debloat se aplica junto con un solo Aplicar.')
     Limpieza  = @('Limpiar cache', 'Libera espacio. Lo de arriba se limpia siempre; lo de abajo solo si lo marcas.')

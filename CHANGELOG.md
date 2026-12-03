@@ -5,12 +5,14 @@ Todo lo que cambió en cada versión de **Brío**. La más nueva va arriba.
 ## v1.0.15
 
 ### Nuevo
-- **Zona gamer, DNS: cambio automático.** Al activar **DNS más rápido**, Brío además deja una tarea de Windows (`BrioDNS`) que corre solo cuando cambia la red o Windows avisa un cambio de conexión, y al arrancar; no revisa cada tanto. Si el DNS dejó de responder, pasa al más rápido de los otros; si ninguno responde, vuelve al DNS que tenías para descartar que el problema sea esa lista, y la retoma cuando anda de nuevo. Solo toca las placas de red que cambió Brío. **Restablecer** borra la tarea y devuelve tu DNS. Si lo aplicaste con una versión anterior, sale **Desactualizada** hasta que lo apliques de nuevo.
+- **Zona gamer, DNS: cambio automático.** Al activar **DNS más rápido**, Brío además deja una tarea de Windows (`BrioDNS`) que corre al arrancar y cuando cambia la red. Si el DNS dejó de responder, pasa al más rápido de los otros; si ninguno responde, vuelve al que tenías hasta que la lista ande de nuevo. **Restablecer** borra la tarea y devuelve tu DNS. Si lo aplicaste con una versión anterior, sale **Desactualizada** hasta que lo apliques de nuevo.
 - **Zona gamer, Modo foco: elegís tus juegos.** Con **Editar juegos del Modo foco** armás tu lista y la tecla Windows se bloquea solo mientras estás en uno de ellos, a pantalla completa o en ventana. Sin lista sigue actuando con cualquier juego a pantalla completa. La lista vale apenas la guardás.
 - **Apps recomendadas: Parsec**.
 
 ### Cambios
-- **Barra de búsqueda mejorada.** Los resultados salen ordenados por parecido con lo que escribís (el título pesa más que la categoría o la descripción), así la opción que buscás queda arriba. Tolera errores de tipeo ("optimisacion", "telemtria"), singular y plural, y palabras juntas o con guion ("gamebar", "wifi"). Entiende sinónimos ("ratón" encuentra "mouse", "eliminar" encuentra "borrar"). Si ninguna opción tiene todo lo que escribiste, muestra las más parecidas.
+- **Perfiles más seguros y con preguntas.** Al aplicar uno marcás en una lista qué conservar (OneDrive, ubicación, tu DNS, BitLocker...). **RAM mínima** ya no apaga Windows Update ni BitLocker, y **Optimizado** deja los drivers de Windows Update.
+- **Descripciones más claras**, como **Apagar el índice de búsqueda** y **Apagar la precarga de programas (SysMain)**.
+- **Barra de búsqueda mejorada.** Los resultados salen ordenados por parecido con lo que escribís. Tolera errores de tipeo, singular y plural, y palabras juntas o con guion ("gamebar"). Entiende sinónimos ("ratón" encuentra "mouse", "eliminar" encuentra "borrar").
 - **Desactivar VBS** también apaga el escenario de Windows Hello que podía dejar VBS encendido, y **Restablecer** lo devuelve. Puede que tengas que configurar de nuevo el PIN, la huella o la cara: asegurate de saber tu contraseña.
 - Los enlaces a la web apuntan a **xuca.app**.
 

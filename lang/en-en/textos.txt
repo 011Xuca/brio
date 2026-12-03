@@ -4595,3 +4595,185 @@ en: Windows diagnostics
 
 es: Que es: busca problemas solo y arranca los hosts de diagnostico. Apagarlo: + uno a tres procesos menos / - Windows no detecta problemas solo y el uso de apps y bateria de Configuracion no se actualiza.
 en: What it is: finds problems on its own and starts the diagnostic hosts. Turning it off: + one to three fewer processes / - Windows doesn't detect problems on its own and app and battery usage in Settings stop updating.
+
+# Descripciones mas claras, perfiles revisados y lista de preguntas al aplicar un perfil (v1.0.15)
+
+es: Marcaste:
+en: You checked:
+
+es: No puede ir junto con:
+en: It can't go together with:
+
+es: Que conviene:
+en: What to pick:
+
+es: Si te quedas con la nueva, la otra se desmarca (si ya estaba aplicada, conviene restablecerla). Si te quedas con la que tenias, se desmarca la nueva.
+en: If you keep the new one, the other one gets unchecked (if it was already applied, it's best to restore it). If you keep the one you had, the new one gets unchecked.
+
+es: Opciones que no van juntas
+en: Options that don't go together
+
+es: Quedarme con la nueva
+en: Keep the new one
+
+es: Quedarme con la que tenia
+en: Keep the one I had
+
+es: La compresion de memoria necesita SysMain prendido, y "Apagar la precarga de programas" lo apaga.
+en: Memory compression needs SysMain on, and "Turn off program preloading" turns it off.
+
+es: Con menos de 16 GB de RAM conviene la compresion de memoria. Con 16 GB o mas y un SSD la diferencia es chica: cualquiera de las dos esta bien.
+en: With less than 16 GB of RAM, memory compression is the better pick. With 16 GB or more and an SSD the difference is small: either one is fine.
+
+es: Apagar el indice de busqueda (Windows Search)
+en: Turn off the search index (Windows Search)
+
+es: Apagar la precarga de programas (SysMain)
+en: Turn off program preloading (SysMain)
+
+es: Apagar el Sensor de almacenamiento
+en: Turn off Storage Sense
+
+es: Submenus sin retraso
+en: Submenus without delay
+
+es: Antes de aplicar
+en: Before applying
+
+es: Marca lo que usas o queres conservar: eso queda como esta. Lo que no marques se aplica como dice el perfil.
+en: Check what you use or want to keep: that stays as it is. Whatever you don't check is applied as the profile says.
+
+es: Aplicar el perfil
+en: Apply the profile
+
+es: Elegiste conservar todo lo que este perfil iba a cambiar: no queda nada para aplicar.
+en: You chose to keep everything this profile was going to change: there is nothing left to apply.
+
+es: Spotify, Netflix, Teams u Outlook
+en: Spotify, Netflix, Teams or Outlook
+
+es: Lo uso para guardar o sincronizar mis archivos. Queda instalado y se sigue abriendo al prender la PC.
+en: I use it to save or sync my files. It stays installed and keeps opening when the PC starts.
+
+es: Uso alguna de las que vienen con Windows. No se borran.
+en: I use one of the ones that come with Windows. They aren't deleted.
+
+es: Copilot y la IA de Windows
+en: Copilot and Windows AI
+
+es: Uso Copilot, Click to Do o la IA del Bloc de notas, Paint, Word o Excel. No se borran ni se apagan.
+en: I use Copilot, Click to Do or the AI in Notepad, Paint, Word or Excel. They aren't deleted or turned off.
+
+es: Ubicacion
+en: Location
+
+es: Uso el clima de mi zona, mapas, Buscar mi dispositivo o la zona horaria automatica. La ubicacion de Windows queda prendida.
+en: I use local weather, maps, Find my device or automatic time zone. Windows location stays on.
+
+es: Uso auriculares, mouse, teclado o joystick Bluetooth. Bluetooth queda prendido.
+en: I use Bluetooth headphones, mouse, keyboard or controller. Bluetooth stays on.
+
+es: Historial del portapapeles (Win + V)
+en: Clipboard history (Win + V)
+
+es: Uso Win + V para pegar algo que copie antes. Queda prendido.
+en: I use Win + V to paste something I copied earlier. It stays on.
+
+es: Programas al prender la PC
+en: Programs at startup
+
+es: Quiero que Discord, Steam, Spotify y parecidos se sigan abriendo solos al prender la PC.
+en: I want Discord, Steam, Spotify and similar to keep opening on their own when the PC starts.
+
+es: Drivers por Windows Update
+en: Drivers through Windows Update
+
+es: No actualizo los drivers yo: Windows Update los sigue instalando (lo mas seguro si no sabes cuales poner).
+en: I don't update drivers myself: Windows Update keeps installing them (the safest choice if you don't know which ones to use).
+
+es: Disco cifrado (BitLocker)
+en: Encrypted disk (BitLocker)
+
+es: Quiero mantener el disco cifrado: si me roban la PC, no pueden leer mis archivos. Recomendado en notebooks.
+en: I want to keep the disk encrypted: if my PC is stolen, they can't read my files. Recommended on laptops.
+
+es: Indice de busqueda
+en: Search index
+
+es: Busco archivos seguido desde el Inicio o el Explorador, o uso Outlook. Windows Search queda prendido.
+en: I often search for files from Start or File Explorer, or I use Outlook. Windows Search stays on.
+
+es: Mi velocidad del mouse
+en: My mouse speed
+
+es: Ya elegi la velocidad del puntero de Windows a mi gusto. Brio no toca el mouse.
+en: I already set the Windows pointer speed the way I like it. Brio doesn't touch the mouse.
+
+es: Mi DNS
+en: My DNS
+
+es: Uso un DNS propio (Pi-hole, NextDNS, AdGuard, control parental o el del trabajo). Brio no lo cambia.
+en: I use my own DNS (Pi-hole, NextDNS, AdGuard, parental control or my work's). Brio doesn't change it.
+
+es: Avisos en pantalla
+en: On-screen notifications
+
+es: Quiero seguir viendo los avisos de Discord, el correo y las invitaciones de Xbox.
+en: I want to keep seeing notifications from Discord, email and Xbox invites.
+
+es: saca publicidad, sugerencias, Bing, telemetria, rastreo y Widgets, apaga la IA de Windows, borra las apps basura y apaga servicios que casi nadie usa; suma ajustes comodos sin riesgo (sin carteles de Teclas especiales, sin bajar el volumen en llamadas, Modo Juego, submenus sin retraso y las extensiones de los archivos a la vista).
+en: removes ads, suggestions, Bing, telemetry, tracking and Widgets, turns off Windows AI, deletes bloatware apps and turns off services almost nobody uses; adds risk-free comfort tweaks (no Sticky Keys pop-ups, no volume lowering during calls, Game Mode, submenus without delay and file extensions visible).
+
+es: la seguridad, el procesador, los drivers ni tus programas: solo borra lo que viene de fabrica (WhatsApp, Xbox y la Store quedan).
+en: security, the processor, drivers or your programs: it only deletes what comes preinstalled (WhatsApp, Xbox and the Store stay).
+
+es: borrar las apps basura no tiene restablecimiento: si queres alguna, la reinstalas desde la Store. Antes de aplicar te pregunta que usas (OneDrive, apps, Copilot, ubicacion) y eso lo deja como esta.
+en: deleting bloatware apps can't be reset: if you want one back, reinstall it from the Store. Before applying it asks what you use (OneDrive, apps, Copilot, location) and leaves that as it is.
+
+es: todo lo de Seguro, y ademas deja Windows mas liviano: apaga la hibernacion (solo en PCs de escritorio con SSD), los efectos visuales y las transparencias, los sonidos, las apps basura de inicio, las tareas de diagnostico, el Asistente de compatibilidad y el Sensor de almacenamiento.
+en: everything in Safe, and it also makes Windows lighter: turns off hibernation (only on desktop PCs with an SSD), visual effects and transparency, sounds, bloatware startup apps, diagnostic tasks, the Compatibility Assistant and Storage Sense.
+
+es: el antivirus, BitLocker, la integridad de memoria ni VBS, los drivers de Windows Update, ni los ajustes de juego competitivo (mouse, procesador, plan de energia, temporizador y red).
+en: the antivirus, BitLocker, memory integrity or VBS, Windows Update drivers, or the competitive gaming tweaks (mouse, processor, power plan, timer and network).
+
+es: borrar las apps basura no tiene restablecimiento: si queres alguna, la reinstalas desde la Store. Antes de aplicar te pregunta que usas (OneDrive, apps, Copilot, ubicacion, programas al prender la PC) y eso lo deja como esta.
+en: deleting bloatware apps can't be reset: if you want one back, reinstall it from the Store. Before applying it asks what you use (OneDrive, apps, Copilot, location, startup programs) and leaves that as it is.
+
+es: lo que mas FPS da por cada grado de mas, sin tocar la seguridad: mouse sin aceleracion, afinidad para tus juegos, temporizador al minimo, efectos visuales en rendimiento, sin grabacion de juegos ni Game Bar, DNS mas rapido, sin precarga de programas (con 16 GB y SSD), sin notificaciones en partida y sin programas de mas al arrancar (el icono de Defender incluido). No incluye lo que puede molestar al stream (prioridad alta, limpieza de RAM, GPU por hardware); si haces stream con OBS o TikTok LIVE Studio, usa NVENC o AMF. Antes de aplicar te pregunta que queres conservar (tu velocidad del mouse, tu DNS, los avisos, los programas al prender la PC) y antes de borrar la Game Bar.
+en: the most FPS for each extra degree, without touching security: mouse without acceleration, affinity for your games, timer at minimum, visual effects set for performance, no game recording or Game Bar, faster DNS, no program preloading (with 16 GB and SSD), no notifications mid-match and no extra programs at startup (the Defender icon included). It leaves out what can bother streaming (high priority, RAM cleaning, hardware GPU); if you stream with OBS or TikTok LIVE Studio, use NVENC or AMF. Before applying it asks what you want to keep (your mouse speed, your DNS, notifications, startup programs) and before deleting the Game Bar.
+
+es: baja el uso de RAM de Windows sin tocar la seguridad: saca publicidad, telemetria, rastreo, Widgets y la IA de Windows, borra las apps basura, apaga las apps basura de inicio, las apps en segundo plano, los efectos visuales, el inicio rapido de Office y servicios que casi nadie usa (Billetera, NFC, zona wifi movil, control parental, diagnostico y mas), deja prendida la compresion de memoria y junta los servicios de Windows en menos procesos.
+en: lowers Windows RAM use without touching security: removes ads, telemetry, tracking, Widgets and Windows AI, deletes bloatware apps, turns off bloatware startup apps, background apps, visual effects, Office fast startup and services almost nobody uses (Wallet, NFC, mobile hotspot, parental controls, diagnostics and more), keeps memory compression on and groups Windows services into fewer processes.
+
+es: lo mas cerca de un Windows recortado sin reinstalar: todo lo de RAM liviana y ademas apaga la hibernacion, Bluetooth, la impresion y el indice de busqueda, quita la Microsoft Store y los componentes viejos (Internet Explorer, WordPad, SMBv1, PowerShell 2), baja los servicios de usuario y de red local, la grabacion de juegos y el NVIDIA extra, y desactiva la integridad de memoria y VBS. Windows Update y BitLocker no se tocan: no liberan RAM y la PC sigue recibiendo parches de seguridad.
+en: as close as it gets to a stripped-down Windows without reinstalling: everything in Light RAM and it also turns off hibernation, Bluetooth, printing and the search index, removes the Microsoft Store and old components (Internet Explorer, WordPad, SMBv1, PowerShell 2), lowers user and local network services, game recording and NVIDIA extras, and disables memory integrity and VBS. Windows Update and BitLocker aren't touched: they don't free RAM and the PC keeps getting security patches.
+
+es: Windows Update, BitLocker, el antivirus, los ajustes de juego competitivo, ni Edge ni Chrome. Crea un punto de restauracion antes de empezar.
+en: Windows Update, BitLocker, the antivirus, the competitive gaming tweaks, or Edge or Chrome. It creates a restore point before starting.
+
+es: quedas sin Store, sin impresion y, si no lo usas, sin Bluetooth, y dejan de andar WSL, Docker y las maquinas virtuales. Si tenes Riot Vanguard, se borra: reinicia la PC antes de volver a instalarlo. Para pasar de ahi hace falta una ISO recortada (tiny11 o NTLite): desde una Windows instalada no se llega a 0,5 GB.
+en: you're left without the Store, without printing and, if you don't use it, without Bluetooth, and WSL, Docker and virtual machines stop working. If you have Riot Vanguard, it gets removed: restart the PC before reinstalling it. Going further needs a stripped-down ISO (tiny11 or NTLite): from an installed Windows you can't get to 0.5 GB.
+
+es: lo de Competitivo que no gasta bateria ni calienta de mas: mouse sin aceleracion, afinidad para tus juegos, menos latencia de red, DNS mas rapido, sin Game Bar, sin notificaciones en partida y sin programas de mas al arrancar. A bateria prioriza la duracion. No incluye lo que puede molestar al stream (prioridad alta, limpieza de RAM, GPU por hardware). Antes de aplicar te pregunta que queres conservar (tu velocidad del mouse, tu DNS, los avisos) y antes de borrar la Game Bar.
+en: what in Competitive doesn't drain battery or overheat: mouse without acceleration, affinity for your games, lower network latency, faster DNS, no Game Bar, no notifications mid-match and no extra programs at startup. On battery it prioritizes battery life. It leaves out what can bother streaming (high priority, RAM cleaning, hardware GPU). Before applying it asks what you want to keep (your mouse speed, your DNS, notifications) and before deleting the Game Bar.
+
+es: Windows lo mas liviano posible: todo el debloat y la optimizacion del sistema, y ademas apaga BitLocker (antes te pregunta si lo queres mantener), Teredo y el indice de busqueda (Windows Search), y Windows Update deja de instalar drivers. No toca la integridad de memoria ni VBS.
+en: Windows as light as possible: all the debloat and system optimization, and it also turns off BitLocker (it first asks if you want to keep it), Teredo and the search index (Windows Search), and Windows Update stops installing drivers. It doesn't touch memory integrity or VBS.
+
+es: si apagas BitLocker, se borra Riot Vanguard y se cierra Riot (lo reinstalas abriendo el cliente de Riot): REINICIA LA PC SIN FALTA antes de volver a instalarlo (o abrir VALORANT o LoL), o pueden salir errores y bucles de instalacion. Los drivers los actualizas vos, salvo que en las preguntas elijas que Windows Update los siga instalando.
+en: if you turn off BitLocker, Riot Vanguard gets deleted and Riot closes (you reinstall it by opening the Riot client): RESTART THE PC WITHOUT FAIL before reinstalling it (or opening VALORANT or LoL), or errors and install loops can happen. You update drivers yourself, unless in the questions you choose to keep Windows Update installing them.
+
+es: Tiene la alerta porque apaga la integridad de memoria y VBS, quita la Microsoft Store y desinstala Riot Vanguard (lo reinstalas abriendo el cliente de Riot).
+en: It has the warning because it turns off memory integrity and VBS, removes the Microsoft Store and uninstalls Riot Vanguard (you reinstall it by opening the Riot client).
+
+es: Tiene la alerta porque puede apagar BitLocker (antes te pregunta) y, si lo apaga, desinstala Riot Vanguard (lo reinstalas abriendo el cliente de Riot).
+en: It has the warning because it can turn off BitLocker (it asks first) and, if it does, it uninstalls Riot Vanguard (you reinstall it by opening the Riot client).
+
+es: Este perfil es EXTREMO y va a apagar o quitar: la integridad de memoria y VBS (y Riot Vanguard, si lo tenes), la Microsoft Store, los componentes viejos de Windows, la impresion y servicios de usuario y de red local (compartir y Escritorio remoto). Dejan de andar WSL, Docker y las maquinas virtuales. Windows Update y BitLocker no se tocan. Casi todo se restablece desde la app; borrar apps (Store y apps basura) no tiene vuelta atras.
+en: This profile is EXTREME and will turn off or remove: memory integrity and VBS (and Riot Vanguard, if you have it), the Microsoft Store, old Windows components, printing and user and local network services (sharing and Remote Desktop). WSL, Docker and virtual machines stop working. Windows Update and BitLocker aren't touched. Almost everything can be restored from the app; deleting apps (Store and bloatware) can't be undone.
+
+es: Este perfil puede apagar BitLocker: si te roban la PC, podrian leer tus archivos. En el paso siguiente elegis si lo mantenes.
+en: This profile can turn off BitLocker: if your PC is stolen, they could read your files. In the next step you choose whether to keep it.
+
+es: Elegi un perfil armado. "Aplicar perfil" te muestra una lista corta para marcar lo que usas (OneDrive, Copilot, tu DNS, Bluetooth...) y eso queda como esta; el resto se aplica directo, sin carteles de choques. "Marcar y revisar" te deja ajustar opcion por opcion antes. Si al perfil le faltan drivers, no se aplica hasta que los instales. Lo que no es compatible con tu PC o ya tenes aplicado se saltea solo.
+en: Pick a ready-made profile. "Apply profile" shows you a short list to check what you use (OneDrive, Copilot, your DNS, Bluetooth...) and that stays as it is; the rest is applied directly, with no conflict pop-ups. "Check and review" lets you adjust option by option first. If the profile is missing drivers, it won't apply until you install them. Whatever isn't compatible with your PC or is already applied is skipped automatically.
