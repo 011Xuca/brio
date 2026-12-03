@@ -959,11 +959,14 @@ $Chequeos = @{
         if ($vals.Count -eq 0) { return $null }
         @($vals | Where-Object { -not $_ }).Count -eq 0
     }
-    # 'vieja' = lo aplico una version anterior de Brio, que todavia no dejaba la tarea del cambio automatico
+    # 'vieja' = lo aplico una version anterior de Brio: sin la tarea del cambio automatico, o con un script anterior
     'Gaming|dns'    = {
-        if (@(Get-ChildItem -LiteralPath (Join-Path $env:ProgramData 'Brio') -Filter 'dns_*.txt' -ErrorAction SilentlyContinue).Count -eq 0) { return $false }
-        if (Get-ScheduledTask -TaskName 'BrioDNS' -ErrorAction SilentlyContinue) { return $true }
-        return 'vieja'
+        $d = Join-Path $env:ProgramData 'Brio'
+        if (@(Get-ChildItem -LiteralPath $d -Filter 'dns_*.txt' -ErrorAction SilentlyContinue).Count -eq 0) { return $false }
+        if (-not (Get-ScheduledTask -TaskName 'BrioDNS' -ErrorAction SilentlyContinue)) { return 'vieja' }
+        $l = [string](Get-Content -LiteralPath (Join-Path $d 'autodns.ps1') -TotalCount 1 -ErrorAction SilentlyContinue)
+        if ($l -notlike '# BrioDNS v3*') { return 'vieja' }
+        return $true
     }
     # Ademas del registro se mira lo que Windows tiene corriendo: si ya se reinicio y sigue activo, no esta aplicado
     'Gaming|mi'     = { ((Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity' 'Enabled') -eq 0) -and (-not (Dg-Reencendido $false)) }

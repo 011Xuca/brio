@@ -35,6 +35,7 @@ $dnsCand = [ordered]@{
 #  - Si ninguno de la lista responde: vuelve al DNS original (el de la copia dns_*.txt) para descartar que el problema sea la lista,
 #    y deja una marca dns_*.flag para seguir cuidando esa placa: cuando la lista vuelve a responder, pasa de nuevo al mas rapido.
 $DnsAutoScript = @'
+# BrioDNS v3 (la app mira esta linea: si cambia como funciona el script, subir el numero aca y en el chequeo de Brio.ps1)
 $ErrorActionPreference = 'SilentlyContinue'
 # Windows tarda unos segundos en terminar de acomodar la red despues del aviso
 Start-Sleep -Seconds 20
