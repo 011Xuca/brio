@@ -17,6 +17,7 @@ English changelog of **Brío** (the app shows the section of your version when t
 ### Fixed
 - **Disable VBS** and **memory integrity** no longer show as already applied if Windows still has them running after a restart.
 - **Microphone audio enhancements** no longer fails.
+- **Loading no longer gets stuck at 93 %.**
 
 ## v1.0.14
 

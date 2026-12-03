@@ -17,6 +17,7 @@ Todo lo que cambió en cada versión de **Brío**. La más nueva va arriba.
 ### Arreglado
 - **Desactivar VBS** e **integridad de memoria** ya no figuran como "Ya aplicada" si después de reiniciar Windows los sigue teniendo activos.
 - **Mejoras de audio del micrófono** ya no da error.
+- **La carga ya no se clava en 93 %.**
 
 ## v1.0.14
 

@@ -1194,11 +1194,15 @@ $Chequear = {
     $out = @{}
     foreach ($e in $Items) {
         $Sync.Paso = $e.Titulo
+        $Sync.EnCurso[$e.Clave] = $true
         $est = $null
         $swC = [Diagnostics.Stopwatch]::StartNew()
         # Un contador (@{ Hechas; Total }) pasa tal cual; 'vieja' = la puso una version anterior del script; lo demas es si o no
         try { $r = & ([scriptblock]::Create($e.Codigo)); if ($null -ne $r) { $u = @($r)[-1]; if ($u -is [hashtable]) { $est = $u } elseif (($u -is [string]) -and ($u -eq 'vieja')) { $est = 'vieja' } else { $est = [bool]$u } } } catch { $est = $null }
         $out[$e.Clave] = $est
+        # Se anota apenas termina: si otro chequeo del mismo hilo no vuelve nunca, este no se pierde
+        $Sync.Parcial[$e.Clave] = $est
+        $Sync.EnCurso.Remove($e.Clave)
         $Sync.Tiempos[$e.Clave] = $swC.ElapsedMilliseconds
         Sumar
     }
@@ -1386,6 +1390,18 @@ $Procesador = {
     $clase
 }
 $pool = $null; $hilos = @()
+# Espera lo que corre en otro hilo, pero no para siempre: en algunas PCs una consulta a Windows no vuelve nunca
+# (la de Recall pasa por DISM y se traba si el mantenimiento de Windows esta trabado) y la carga quedaba clavada en 93 %.
+# El tiempo de espera es uno solo para todos los hilos. Al que no llega se lo deja de lado y se sigue con lo demas.
+$espera = @{ Resta = [int]$Sync.EsperaMs }
+function Esperar($h, [string]$nombre) {
+    if (-not $h) { return $null }
+    $sw = [Diagnostics.Stopwatch]::StartNew()
+    $llego = $h.H.AsyncWaitHandle.WaitOne([math]::Max($espera.Resta, 0))
+    $espera.Resta -= [int]$sw.ElapsedMilliseconds
+    if (-not $llego) { $h.Colgado = $true; [void]$Sync.SinRespuesta.Add($nombre); return $null }
+    try { return @($h.PS.EndInvoke($h.H))[-1] } catch { return $null }
+}
 $Sync.Tiempos = [hashtable]::Synchronized(@{})
 $swTotal = [Diagnostics.Stopwatch]::StartNew()
 $swM = [Diagnostics.Stopwatch]::StartNew()
@@ -1413,8 +1429,10 @@ try {
     # El scriptblock de cada hilo recibe sus cosas despues de $Funcs, $Sync y $Plan
     $cuerpoChk = [scriptblock]::Create("param(`$Funcs, `$Sync, `$Plan, `$Items)`n" + ($Previo.ToString() -replace '(?s)^\s*param\([^)]*\)', '') + "`n" + ($Chequear.ToString() -replace '(?s)^\s*param\([^)]*\)', ''))
     $hCompat = & $lanzar $Compat $null
-    $hDisco = & $lanzar $Disco $null
-    $hRecall = & $lanzar $Recall $null
+    # Lo que ya no respondio en una lectura anterior no se vuelve a pedir (cada vez habria que esperarlo de nuevo)
+    $hDisco = $null; $hRecall = $null
+    if ($Sync.Saltar -contains 'Disco') { [void]$Sync.SinRespuesta.Add('Disco') } else { $hDisco = & $lanzar $Disco $null }
+    if ($Sync.Saltar -contains 'Recall') { [void]$Sync.SinRespuesta.Add('Recall') } else { $hRecall = & $lanzar $Recall $null }
     $hJuegos = & $lanzar $Juegos $null
     $hCpu = & $lanzar $Procesador $null
     $hChk = @()
@@ -1440,41 +1458,53 @@ try {
     $Sync.Tiempos['Principal: apps instaladas (Get-AppxPackage)'] = $swM.ElapsedMilliseconds; $swM.Restart()
     [Threading.Monitor]::Enter($Sync.Lock); try { $Sync.Hecho = $Sync.Hecho + 1 } finally { [Threading.Monitor]::Exit($Sync.Lock) }
     $global:XCpuClase = ''
-    try { $global:XCpuClase = [string](@($hCpu.PS.EndInvoke($hCpu.H))[-1]) } catch { }
+    $global:XCpuClase = [string](Esperar $hCpu 'Procesador')
     $Sync.Tiempos['Principal: esperar al procesador'] = $swM.ElapsedMilliseconds; $swM.Restart()
     function Sumar { [Threading.Monitor]::Enter($Sync.Lock); try { $Sync.Hecho = $Sync.Hecho + 1 } finally { [Threading.Monitor]::Exit($Sync.Lock) } }
     $r1 = & $Chequear $tarde
     foreach ($c in $r1.Keys) { $res[$c] = $r1[$c] }
     $Sync.Tiempos['Principal: chequeos que usan las apps'] = $swM.ElapsedMilliseconds; $swM.Restart()
     foreach ($h in $hChk) {
-        try { $r2 = @($h.PS.EndInvoke($h.H))[-1]; if ($r2 -is [hashtable]) { foreach ($c in $r2.Keys) { $res[$c] = $r2[$c] } } } catch { }
+        $r2 = Esperar $h 'Chequeos'
+        if ($r2 -is [hashtable]) { foreach ($c in $r2.Keys) { $res[$c] = $r2[$c] } }
     }
     $Sync.Tiempos['Principal: esperar los otros chequeos'] = $swM.ElapsedMilliseconds; $swM.Restart()
-    try { $null = $hJuegos.PS.EndInvoke($hJuegos.H) } catch { }
+    $null = Esperar $hJuegos 'Juegos instalados'
     $Sync.Tiempos['Principal: esperar los juegos'] = $swM.ElapsedMilliseconds; $swM.Restart()
     $Sync.Paso = 'Si tu Windows es original'
-    $i = $null
-    try { $i = @($hCompat.PS.EndInvoke($hCompat.H))[-1] } catch { }
-    foreach ($h in $hDisco, $hRecall) {
-        try { $x = @($h.PS.EndInvoke($h.H))[-1]; if (($i -is [hashtable]) -and ($x -is [hashtable])) { foreach ($c in $x.Keys) { $i[$c] = $x[$c] } } } catch { }
+    $i = Esperar $hCompat 'Datos de la PC'
+    $xd = Esperar $hDisco 'Disco'
+    $xr = Esperar $hRecall 'Recall'
+    if ($i -is [hashtable]) {
+        foreach ($x in $xd, $xr) { if ($x -is [hashtable]) { foreach ($c in $x.Keys) { $i[$c] = $x[$c] } } }
+        # Sin respuesta no es lo mismo que "no tiene Recall"
+        $i.RecallSinDato = (-not ($xr -is [hashtable]))
+        $Sync.Info = $i
     }
     $Sync.Tiempos['Principal: esperar datos de la PC'] = $swM.ElapsedMilliseconds; $swM.Restart()
-    if ($red.Count -gt 0) {
+    # Si los datos de la PC no llegaron, lo de la placa de red tambien se colgaria: queda sin leer
+    if (($red.Count -gt 0) -and (-not $hCompat.Colgado)) {
         if (($i -is [hashtable]) -and $i.ContainsKey('NicRaw')) { $global:XNic = $i.NicRaw; $global:XNicLeido = $true }
         if (($i -is [hashtable]) -and $i.ContainsKey('DupRaw')) { $global:XDup = @($i.DupRaw); $global:XDupLeido = $true }
         $r3 = & $Chequear $red
         foreach ($c in $r3.Keys) { $res[$c] = $r3[$c] }
         $Sync.Tiempos['Principal: chequeos de la placa de red'] = $swM.ElapsedMilliseconds; $swM.Restart()
     }
-    if ($i -is [hashtable]) {
-        $Sync.Info = $i
-    }
     $Sync.Paso = 'Ultimos detalles'
 } finally {
-    foreach ($h in $hilos) { try { $h.PS.Dispose() } catch { } }
-    if ($pool) { try { $pool.Close(); $pool.Dispose() } catch { } }
+    # Lo que ya se habia chequeado en un hilo que no termino
+    try { foreach ($c in @($Sync.Parcial.Keys)) { if (-not $res.ContainsKey($c)) { $res[$c] = $Sync.Parcial[$c] } } } catch { }
+    try { foreach ($c in @($Sync.EnCurso.Keys)) { [void]$Sync.SinRespuesta.Add($c) } } catch { }
+    # Dispose y Close esperan a que el hilo termine: a uno colgado solo se le pide que corte, sin esperarlo
+    $colgado = $false
+    foreach ($h in $hilos) {
+        if (-not $h) { continue }
+        try { if ($h.H.IsCompleted) { $h.PS.Dispose() } else { $colgado = $true; [void]$h.PS.BeginStop($null, $null) } } catch { }
+    }
+    if ($pool) { try { if ($colgado) { [void]$pool.BeginClose($null, $null) } else { $pool.Close(); $pool.Dispose() } } catch { } }
     try {
         $lin = @('Lectura de Windows: ' + $swTotal.ElapsedMilliseconds + ' ms en total (' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + ')', '')
+        if ($Sync.SinRespuesta.Count -gt 0) { $lin += @(('Sin respuesta: ' + (@($Sync.SinRespuesta) -join ', ')), '') }
         $lin += @($Sync.Tiempos.GetEnumerator() | Sort-Object Value -Descending | ForEach-Object { ('{0,7} ms  {1}' -f $_.Value, $_.Key) })
         [IO.File]::WriteAllLines((Join-Path $env:ProgramData 'Brio\tiempos_lectura.txt'), [string[]]$lin)
     } catch { }
@@ -3502,7 +3532,7 @@ function Calcular-NoDisp($i, $cpu) {
     $tuyo += (' (build ' + $b + ')')
     $nv = 'Tu Windows no lo soporta: necesita '
     if ($b -lt 26100) { $r['Debloat|rc'] = ($nv + 'Windows 11 24H2 o mas nuevo en una PC Copilot+. Tenes ' + $tuyo + '.') }
-    elseif (-not $i.Recall) { $r['Debloat|rc'] = 'Tu PC no tiene Recall: solo viene en las PCs Copilot+ (con NPU).' }
+    elseif ((-not $i.RecallSinDato) -and (-not $i.Recall)) { $r['Debloat|rc'] = 'Tu PC no tiene Recall: solo viene en las PCs Copilot+ (con NPU).' }
     if ($b -lt 22621) { $r['Debloat|et'] = ($nv + 'Windows 11 22H2 o mas nuevo. Tenes ' + $tuyo + '.') }
     # iap e iao salieron de ia (v1.0.13): mismo requisito, asi los perfiles hacen lo mismo que antes
     if ($b -lt 26100) { foreach ($x in 'ia', 'iap', 'iao') { $r['Debloat|' + $x] = ($nv + 'Windows 11 24H2 o mas nuevo. Tenes ' + $tuyo + '.') } }
@@ -6052,7 +6082,7 @@ function Texto-Leido([string]$p) {
     $c = $null
     if ($script:LeidoPag) { $c = $script:LeidoPag[$p] }
     if (-not $c) { return (Con-Enie $script:EstadoLeido) }
-    $t = 'Windows leido: ' + $c.A + ' ' + (Con-Enie 'de') + ' ' + $c.T + ' opciones de esta pagina ya estan aplicadas.' + (No-Compatibles $c.N)
+    $t = 'Windows leido: ' + $c.A + ' ' + (Con-Enie 'de') + ' ' + $c.T + ' opciones de esta pagina ya estan aplicadas.' + (No-Compatibles $c.N) + $script:LecturaAviso
     return (Con-Enie $t)
 }
 
@@ -6604,6 +6634,12 @@ $script:DespuesLectura = $null
 $script:EstadoLeido = ''
 $lecturaTimer = New-Object Windows.Threading.DispatcherTimer
 $lecturaTimer.Interval = [TimeSpan]::FromMilliseconds(40)
+# Cuanto se espera, en total, a los hilos que se quedan atras; y cuanto puede estar la barra sin avanzar antes de cortar
+$LecturaEsperaMs = 25000
+$LecturaTopeMs = 90000
+$script:LecturaSaltar = @()
+$script:LecturaAviso = ''
+$script:LecturaTrabada = $false
 
 # $fondo: se lee sin mostrar nada (al abrir la app, mientras estas en Inicio), asi Debloat y Gaming abren al toque
 function Refrescar-Estado([scriptblock]$despues, [bool]$fondo = $false) {
@@ -6623,10 +6659,12 @@ function Refrescar-Estado([scriptblock]$despues, [bool]$fondo = $false) {
         if (-not $Chequeos.ContainsKey($k)) { continue }
         $lista += @{ Clave = $k; Titulo = [string]$TitulosChequeo[$k]; Codigo = $Chequeos[$k].ToString() }
     }
-    $sync = [hashtable]::Synchronized(@{ Info = $null; Hecho = 0; Total = ($lista.Count + 5); Paso = ''; Listo = $false; Resultados = $null; Prio = @(); TareaAfi = $false; FuncCpu = $FuncCpu; Cpu = $null; FuncJuegos = $FuncJuegos; Juegos = $null })
+    $sync = [hashtable]::Synchronized(@{ Info = $null; Hecho = 0; Total = ($lista.Count + 5); Paso = ''; Listo = $false; Resultados = $null; Prio = @(); TareaAfi = $false; FuncCpu = $FuncCpu; Cpu = $null; FuncJuegos = $FuncJuegos; Juegos = $null; EsperaMs = $LecturaEsperaMs; Saltar = @($script:LecturaSaltar) })
+    $sync.Parcial = [hashtable]::Synchronized(@{}); $sync.EnCurso = [hashtable]::Synchronized(@{})
+    $sync.SinRespuesta = [Collections.ArrayList]::Synchronized((New-Object Collections.ArrayList))
     $ps = [powershell]::Create()
     [void]$ps.AddScript($CodigoLectura).AddArgument($FuncLectura).AddArgument($lista).AddArgument($sync)
-    $script:Lectura = @{ PS = $ps; Handle = $ps.BeginInvoke(); Sync = $sync }
+    $script:Lectura = @{ PS = $ps; Handle = $ps.BeginInvoke(); Sync = $sync; Hecho = -1; Quieta = [Diagnostics.Stopwatch]::StartNew() }
     $lecturaTimer.Start()
 }
 
@@ -6648,10 +6686,19 @@ $lecturaTimer.Add_Tick({
         $paso = $(if ($s.Paso) { (Traducir 'Revisando: ') + (Traducir ([string]$s.Paso)) } else { '' })
         Poner-Progreso (0.95 * $s.Hecho / [math]::Max($s.Total, 1)) $paso
     }
-    if (-not $l.Handle.IsCompleted) { return }
-    $lecturaTimer.Stop()
-    try { $l.PS.EndInvoke($l.Handle) | Out-Null } catch { }
-    try { $l.PS.Dispose() } catch { }
+    if (-not $l.Handle.IsCompleted) {
+        if ($s.Hecho -ne $l.Hecho) { $l.Hecho = $s.Hecho; $l.Quieta.Restart() }
+        if ($l.Quieta.ElapsedMilliseconds -lt $LecturaTopeMs) { return }
+        # Ultimo recurso: se trabo el hilo principal de la lectura. Se sigue con lo que haya llegado
+        $lecturaTimer.Stop()
+        try { [void]$l.PS.BeginStop($null, $null) } catch { }
+        $script:LecturaTrabada = $true
+        $s = Cortar-Lectura $s
+    } else {
+        $lecturaTimer.Stop()
+        try { $l.PS.EndInvoke($l.Handle) | Out-Null } catch { }
+        try { $l.PS.Dispose() } catch { }
+    }
     $script:Lectura = $null
     # Mientras se leia de fondo aplicaste algo: lo leido puede estar viejo, se lee otra vez
     if ($script:LecturaOtraVez) { $script:LecturaOtraVez = $false; Refrescar-Estado $script:DespuesLectura; return }
@@ -6678,6 +6725,17 @@ $lecturaTimer.Add_Tick({
         }
     }
 })
+
+# Arma con lo que llego una lectura que no termino, y anota donde se quedo
+function Cortar-Lectura($s) {
+    $res = @{}
+    try { foreach ($c in @($s.Parcial.Keys)) { $res[$c] = $s.Parcial[$c] } } catch { }
+    $sin = @()
+    try { $sin = @($s.SinRespuesta) + @($s.EnCurso.Keys) } catch { }
+    if ($sin.Count -eq 0) { $sin = @('lectura principal') }
+    try { [IO.File]::WriteAllLines((Join-Path $env:ProgramData 'Brio\tiempos_lectura.txt'), [string[]]@(('Lectura de Windows cortada (' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + ')'), ('Sin respuesta: ' + ($sin -join ', ')))) } catch { }
+    return @{ Resultados = $res; Info = $s.Info; Juegos = $s.Juegos; Cpu = $s.Cpu; Prio = @($s.Prio); TareaAfi = $s.TareaAfi; SinRespuesta = $sin }
+}
 
 # Lo que cambia la afinidad y la Game Bar con TU procesador (lo calcula el .bat de gaming)
 function Actualizar-Cpu($cpu) {
@@ -6706,6 +6764,9 @@ function Actualizar-Cpu($cpu) {
 
 function Aplicar-Lectura($s) {
     $res = $s.Resultados
+    $sin = @($s.SinRespuesta)
+    $script:LecturaSaltar = @(@($script:LecturaSaltar) + @($sin | Where-Object { $_ -in 'Disco', 'Recall' }) | Select-Object -Unique)
+    $script:LecturaAviso = $(if ($sin.Count -gt 0) { ' Windows no respondio una parte de la lectura; el resto se leyo igual.' } else { '' })
     if ($null -ne $s.Juegos) { $script:JuegosDet = @($s.Juegos) }
     $script:NoDisp = Calcular-NoDisp $s.Info $s.Cpu
     try { Actualizar-Insignias } catch { }
@@ -6760,7 +6821,7 @@ function Aplicar-Lectura($s) {
     Actualizar-Perfiles
     if ($res) {
         $script:EstadoLeido = ('Windows leido: ' + $apl + ' ' + (Con-Enie 'de') + ' ' + $tot + ' opciones ya estan aplicadas.')
-        $script:EstadoLeido += (No-Compatibles $script:NoDisp.Count)
+        $script:EstadoLeido += (No-Compatibles $script:NoDisp.Count) + $script:LecturaAviso
         $script:LeidoPag = $porPag
     }
     else { $script:EstadoLeido = 'No se pudo leer el estado de Windows. Proba con "Volver a leer los ajustes".'; $script:LeidoPag = $null }
@@ -8506,6 +8567,8 @@ Marca-Inicio 'app armada (antes de mostrar la ventana)'
  $win.ShowDialog() | Out-Null
 # Si se estaba leyendo Windows de fondo, se corta (que no quede andando con la app cerrada)
 if ($script:Lectura) { try { [void]$script:Lectura.PS.BeginStop($null, $null) } catch { } }
+# Un hilo de lectura trabado en una consulta a Windows no deja terminar al proceso: quedaria un PowerShell oculto
+if ($script:Lectura -or $script:LecturaTrabada) { [Environment]::Exit(0) }
 
 } catch {
     Mostrar-Error ('La app tuvo un error y se cerro:' + "`n`n" + $_.Exception.Message + "`n`n" + 'Linea: ' + $_.InvocationInfo.ScriptLineNumber)
