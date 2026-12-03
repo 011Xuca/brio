@@ -3584,8 +3584,6 @@ en: Brio programs updated
 es: " a la version nueva (la vieja se cierra sola)..."
 en: " to the new version (the old one closes by itself)..."
 
-es: Algunos antitrampas (Valorant/Vanguard, Fortnite, FACEIT) desconfian de los programas que miran el teclado: si un juego te da problemas, restablecelo y usa el Modo foco sin programa.
-en: Some anti-cheats (Valorant/Vanguard, Fortnite, FACEIT) distrust programs that watch the keyboard: if a game gives you trouble, reset it and use Focus mode without a program.
 es: Las teclas Windows quedan apagadas siempre y para todos los usuarios, no solo en los juegos. Para que vuelvan, restablecela y reinicia.
 en: The Windows keys stay off always and for every user, not only in games. To get them back, reset it and restart.
 

@@ -1925,8 +1925,6 @@ function Gaming-Act([string]$XAct, [string]$XDato) {
 
     'KBD_OFF' { $code = Prog-Usuario-Off 'BrioTeclado' 'destrabador de teclado' }
 
-    'FOCO_ON' { $code = Prog-Usuario-On 'BrioFoco' $CodBrioFoco 'modo foco' }
-
     'FOCO_OFF' { $code = Prog-Usuario-Off 'BrioFoco' 'modo foco' }
     'FSM_ON' { $code = Scm-On }
     'FSM_OFF' { $code = Scm-Off }
@@ -2363,8 +2361,20 @@ public static class SpiNative {
         }
     }
 
+    # Anota cuando se apago VBS. Asi la tarjeta distingue "falta reiniciar" (aplicado hace poco) de "ya reinicie y Windows lo volvio a encender".
+    'VBS_MARCA' {
+        $dir = Join-Path $env:ProgramData 'Brio'
+        try {
+            if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+            Set-Content -LiteralPath (Join-Path $dir 'vbs_apagado.txt') -Value ((Get-Date).ToString('o')) -ErrorAction Stop
+        } catch { Log 'OMITIDO' ('no se pudo anotar cuando se apago VBS: ' + $_.Exception.Message) }
+    }
+    'VBS_MARCA_OFF' {
+        Remove-Item -LiteralPath (Join-Path (Join-Path $env:ProgramData 'Brio') 'vbs_apagado.txt') -Force -ErrorAction SilentlyContinue
+    }
+
     'PRIO_ON' {
-        $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\'
+        $ifeo ='HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\'
         # Procesos de Windows: cambiarles la prioridad puede trabar o colgar la PC.
         $prioNo = @('system', 'idle', 'registry', 'smss', 'csrss', 'wininit', 'winlogon', 'services', 'lsass', 'lsaiso', 'svchost', 'dwm', 'explorer', 'audiodg', 'fontdrvhost', 'sihost', 'ctfmon', 'conhost', 'taskmgr', 'spoolsv', 'searchindexer', 'msmpeng', 'runtimebroker', 'dllhost', 'rundll32', 'cmd', 'powershell', 'pwsh')
         # Cada nombre es el proceso del juego tal como aparece en el Administrador de tareas, sin el .exe.
@@ -3417,6 +3427,7 @@ $ListaOpciones = @(
         S = {
             Opt-Ini 'Integridad de memoria'
             Reg-Set 'HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity' 'Enabled' 'REG_DWORD' '0'
+            [void](Act 'VBS_MARCA')
             Opt-Fin 'Integridad de memoria desactivada (se aplica al reiniciar)'
             Vanguard-Check
         }
@@ -3462,6 +3473,7 @@ $ListaOpciones = @(
             Reg-Set 'HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard' 'EnableVirtualizationBasedSecurity' 'REG_DWORD' '0'
             Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard' 'EnableVirtualizationBasedSecurity' 'REG_DWORD' '0'
             Reg-Set 'HKLM\SYSTEM\CurrentControlSet\Control\Lsa' 'LsaCfgFlags' 'REG_DWORD' '0'
+            [void](Act 'VBS_MARCA')
             Opt-Fin 'VBS desactivado (se aplica al reiniciar)'
             Vanguard-Check
         }
@@ -3472,6 +3484,7 @@ $ListaOpciones = @(
             Reg-Del 'HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard' 'EnableVirtualizationBasedSecurity'
             Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard' 'EnableVirtualizationBasedSecurity'
             Reg-Del 'HKLM\SYSTEM\CurrentControlSet\Control\Lsa' 'LsaCfgFlags'
+            [void](Act 'VBS_MARCA_OFF')
             Opt-Fin 'VBS restaurado. Hyper-V y WSL, si los usabas, hay que volver a activarlos a mano'
         }
     },
@@ -3654,35 +3667,30 @@ $ListaOpciones = @(
         }
     },
     @{
+        # Version vieja de Brio: usaba un programa en segundo plano. Sin tarjeta; solo limpia si quedo aplicado.
         Id = 'foc'; Seccion = 'TECLADO'
-        Q = '- Desea activar el Modo foco? (Con un juego en pantalla completa se bloquea la tecla Windows y todos sus atajos, menos Win + Tab, Win + D y Win + Shift + Izquierda/Derecha; Ctrl + Alt + F lo bloquea siempre)'
-        Hace = 'un programa chico en segundo plano ignora la tecla Windows sola y TODOS sus atajos mientras hay un juego en pantalla completa. Solo siguen andando 3: Win + Tab (vista de tareas), Win + D (muestra el escritorio, minimiza todo) y Win + Shift + Izquierda o Derecha (pasa la ventana al otro monitor). Con Ctrl + Alt + F lo hace siempre, hasta que repitas el atajo (suena un pitido).'
-        Favor = 'un toque sin querer a la tecla Windows ya no te saca de la partida ni abre el menu Inicio.'
-        Contra = 'con el juego en pantalla completa no andan los otros atajos con Windows (Win + E, Win + Shift + S, Win + G...). Algunos antitrampas (Valorant/Vanguard, FACEIT) pueden no llevarse bien con un programa que mira el teclado: para esos juegos esta el Modo foco sin programa.'
-        S = {
-            Opt-Ini 'Modo foco'
-            Resps (Act 'FOCO_ON')
-            Opt-Fin 'Modo foco activo (arranca al iniciar sesion)'
-        }
+        Q = '- Modo foco: version vieja'
+        Hace = 'cierra el programa en segundo plano del Modo foco viejo y lo saca del inicio de sesion.'
+        Saltar = { (Respuesta 'foc') -ne 'R' }
         R = {
-            Opt-Ini 'Modo foco (restaurar)'
+            Opt-Ini 'Modo foco antiguo (limpieza)'
             Resps (Act 'FOCO_OFF')
-            Opt-Fin 'Modo foco desactivado: la tecla Windows vuelve a andar siempre'
+            Opt-Fin 'Programa viejo del Modo foco cerrado: la tecla Windows vuelve a andar siempre'
         }
     },
     @{
         Id = 'fsm'; Seccion = 'TECLADO'
-        Q = '- Desea apagar las teclas Windows sin ningun programa? (Compatible con antitrampas: se apagan desde el registro, siempre y para todos; pide reiniciar)'
-        Hace = 'apaga las dos teclas Windows desde el registro (Scancode Map), sin ningun programa ni gancho de teclado. Si ya tenias otras teclas cambiadas, se respetan.'
-        Favor = 'no queda ningun programa corriendo ni mirando el teclado: el antitrampas no ve nada.'
+        Q = '- Desea activar el Modo foco? (Apaga las dos teclas Windows desde el registro, siempre y para todos; pide reiniciar)'
+        Hace = 'apaga las dos teclas Windows desde el registro (Scancode Map). Si ya tenias otras teclas cambiadas, se respetan.'
+        Favor = 'un toque sin querer a la tecla Windows ya no te saca de la partida ni abre el menu Inicio, sin que quede ningun programa corriendo en segundo plano.'
         Contra = 'las teclas Windows quedan apagadas SIEMPRE, tambien fuera de los juegos y para todos los usuarios de la PC (sin Inicio por teclado ni atajos como Win + D). Hay que reiniciar para que se aplique y para que vuelvan.'
         S = {
-            Opt-Ini 'Modo foco sin programa'
+            Opt-Ini 'Modo foco'
             Resps (Act 'FSM_ON')
             Opt-Fin 'Teclas Windows apagadas (se aplica al reiniciar)'
         }
         R = {
-            Opt-Ini 'Modo foco sin programa (restaurar)'
+            Opt-Ini 'Modo foco (restaurar)'
             Resps (Act 'FSM_OFF')
             Opt-Fin 'Teclas Windows devueltas (se aplica al reiniciar)'
         }
