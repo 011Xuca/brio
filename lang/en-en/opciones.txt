@@ -534,9 +534,9 @@ Contra: less protection against malicious drivers. If you have Riot Vanguard, it
 
 [Gaming vbs]
 Titulo: Disable VBS
-Hace: turns off virtualization-based security (aka Virtualization-Based Security).
+Hace: turns off virtualization-based security (aka Virtualization-Based Security), including the one required by Windows Hello enhanced sign-in.
 Favor: in some games, mostly with older processors, up to 5 to 10 percent more FPS; in others almost nothing changes.
-Contra: WSL, Docker, Hyper-V and virtual machines stop working. If you have Riot Vanguard, it gets removed: RESTART THE PC WITHOUT FAIL before reinstalling it (or opening VALORANT or LoL), or errors and install loops can happen.
+Contra: WSL, Docker, Hyper-V and virtual machines stop working. If you use a PIN, fingerprint or face (Windows Hello), you may have to set them up again: make sure you know your password. If you have Riot Vanguard, it gets removed: RESTART THE PC WITHOUT FAIL before reinstalling it (or opening VALORANT or LoL), or errors and install loops can happen.
 
 [Gaming spc]
 Titulo: Disable Spectre and Meltdown

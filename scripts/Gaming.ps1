@@ -3663,9 +3663,9 @@ $ListaOpciones = @(
     @{
         Id = 'vbs'; Seccion = 'SEGURIDAD (MAS RENDIMIENTO)'
         Q = '- Desea desactivar VBS? (Hasta 5 a 10 por ciento mas en algunos juegos; rompe Docker, WSL y Hyper-V)'
-        Hace = 'apaga la seguridad basada en virtualizacion.'
+        Hace = 'apaga la seguridad basada en virtualizacion, incluida la que pide el inicio de sesion mejorado de Windows Hello.'
         Favor = 'en algunos juegos, sobre todo con procesadores viejos, hasta 5 a 10 por ciento mas de FPS; en otros casi no cambia.'
-        Contra = 'deja de andar WSL, Docker, Hyper-V y las maquinas virtuales. Si tenes Riot Vanguard, se borra: REINICIA LA PC SIN FALTA antes de volver a instalarlo (o abrir VALORANT o LoL), o pueden salir errores y bucles de instalacion.'
+        Contra = 'deja de andar WSL, Docker, Hyper-V y las maquinas virtuales. Si usas PIN, huella o cara (Windows Hello), puede que tengas que configurarlos de nuevo: asegurate de saber tu contrasena. Si tenes Riot Vanguard, se borra: REINICIA LA PC SIN FALTA antes de volver a instalarlo (o abrir VALORANT o LoL), o pueden salir errores y bucles de instalacion.'
         S = {
             Opt-Ini 'VBS'
             Say '  Revisando el estado de la virtualizacion, un momento...'
@@ -3675,6 +3675,12 @@ $ListaOpciones = @(
             Reg-Set 'HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard' 'EnableVirtualizationBasedSecurity' 'REG_DWORD' '0'
             Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard' 'EnableVirtualizationBasedSecurity' 'REG_DWORD' '0'
             Reg-Set 'HKLM\SYSTEM\CurrentControlSet\Control\Lsa' 'LsaCfgFlags' 'REG_DWORD' '0'
+            # El inicio de sesion mejorado de Windows Hello deja VBS encendido aunque todo lo de arriba diga apagado.
+            # Se anota que estaba activo para que Restaurar lo devuelva.
+            if ((Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\WindowsHello' -ErrorAction SilentlyContinue).Enabled -eq 1) {
+                Reg-Set 'HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\WindowsHello' 'BrioEnabledAntes' 'REG_DWORD' '1'
+                Reg-Set 'HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\WindowsHello' 'Enabled' 'REG_DWORD' '0'
+            }
             [void](Act 'VBS_MARCA')
             Opt-Fin 'VBS desactivado (se aplica al reiniciar)'
             Vanguard-Check
@@ -3686,6 +3692,10 @@ $ListaOpciones = @(
             Reg-Del 'HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard' 'EnableVirtualizationBasedSecurity'
             Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard' 'EnableVirtualizationBasedSecurity'
             Reg-Del 'HKLM\SYSTEM\CurrentControlSet\Control\Lsa' 'LsaCfgFlags'
+            if ((Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\WindowsHello' -ErrorAction SilentlyContinue).BrioEnabledAntes -eq 1) {
+                Reg-Set 'HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\WindowsHello' 'Enabled' 'REG_DWORD' '1'
+                Reg-Del 'HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\WindowsHello' 'BrioEnabledAntes'
+            }
             [void](Act 'VBS_MARCA_OFF')
             Opt-Fin 'VBS restaurado. Hyper-V y WSL, si los usabas, hay que volver a activarlos a mano'
         }

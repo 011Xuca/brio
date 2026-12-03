@@ -438,8 +438,8 @@ en: On low-quality motherboards it can cut the internet.
 es: Si cambia algo, borra Riot Vanguard y cierra Riot (lo reinstalas abriendo el cliente de Riot). REINICIA LA PC SIN FALTA antes de volver a instalar Vanguard (o abrir VALORANT o LoL): si lo instalas sin reiniciar pueden salir errores y bucles de instalacion.
 en: If it changes anything, it deletes Riot Vanguard and closes Riot (you reinstall it by opening the Riot client). RESTART THE PC WITHOUT FAIL before reinstalling Vanguard (or opening VALORANT or LoL): if you install it without restarting, errors and install loops can happen.
 
-es: Deja de andar WSL, Docker, Hyper-V y las maquinas virtuales. Si cambia algo, borra Riot Vanguard. REINICIA LA PC SIN FALTA antes de volver a instalar Vanguard (o abrir VALORANT o LoL): si lo instalas sin reiniciar pueden salir errores y bucles de instalacion.
-en: WSL, Docker, Hyper-V and virtual machines stop working. If it changes anything, it deletes Riot Vanguard. RESTART THE PC WITHOUT FAIL before reinstalling Vanguard (or opening VALORANT or LoL): if you install it without restarting, errors and install loops can happen.
+es: Deja de andar WSL, Docker, Hyper-V y las maquinas virtuales. Puede que tengas que configurar de nuevo el PIN, la huella o la cara: asegurate de saber tu contrasena. Si cambia algo, borra Riot Vanguard. REINICIA LA PC SIN FALTA antes de volver a instalar Vanguard (o abrir VALORANT o LoL): si lo instalas sin reiniciar pueden salir errores y bucles de instalacion.
+en: WSL, Docker, Hyper-V and virtual machines stop working. You may have to set up your PIN, fingerprint or face again: make sure you know your password. If it changes anything, it deletes Riot Vanguard. RESTART THE PC WITHOUT FAIL before reinstalling Vanguard (or opening VALORANT or LoL): if you install it without restarting, errors and install loops can happen.
 
 es: "Tu Windows no lo soporta: necesita "
 en: "Your Windows doesn't support it: it needs "
