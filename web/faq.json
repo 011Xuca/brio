@@ -47,8 +47,8 @@
         "en": "Does it turn off the antivirus?"
       },
       "a": {
-        "es": "No. Brío no apaga el antivirus ni SmartScreen. Y si lo tenés apagado o roto, podés restaurarlo con Brío.",
-        "en": "No. Brío does not turn off the antivirus or SmartScreen. And if yours is off or broken, you can restore it with Brío."
+        "es": "No. Brío no apaga el antivirus ni SmartScreen. Lo único que tiene es <b>Antivirus con menos CPU</b>, en Zona gamer, que hace que los análisis usen menos procesador mientras jugás; el antivirus sigue encendido igual. Si una versión vieja de Brío lo apagó, Herramientas te lo muestra arriba de todo para encenderlo de nuevo.",
+        "en": "No. Brío does not turn off the antivirus or SmartScreen. The only related option is <b>Antivirus with less CPU</b>, in Gamer zone, which makes scans use less processor while you play; the antivirus stays on all the same. If an old version of Brío turned it off, Tools shows it at the very top so you can turn it back on."
       }
     },
     {
