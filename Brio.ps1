@@ -514,7 +514,7 @@ foreach ($r in $Rutas.Values) {
 # 'av' y 'avl' solo restauran el antivirus y el limite de CPU de sus analisis que cambiaban las versiones viejas (boton en Herramientas).
 # 'hst' solo quita del archivo hosts las lineas que agregaban las versiones viejas (boton en Herramientas y Actualizar Windows).
 # 'fsm' solo devuelve las teclas Windows que una version anterior apagaba desde el registro (sin tarjeta; lo hace tambien Modo foco).
-$SoloScript = @('ver', 'rep', 'ms_acc', 'al', 'cta', 'drv', 'rp', 'av', 'avl', 'hst', 'esc', 'fsm')
+$SoloScript = @('ver', 'rep', 'ms_acc', 'al', 'cta', 'drv', 'rp', 'av', 'hst', 'esc', 'fsm')
 
 # "- Desea mouse competitivo? (Sin aceleracion...)" -> "Mouse competitivo"
 function Titulo-Corto([string]$q) {
@@ -540,7 +540,7 @@ $TitulosCortos = @{
     'Debloat|acc' = 'Borrar accesibilidad y voz'; 'Debloat|svh' = 'Juntar procesos de servicios'
     'Debloat|su' = 'Frenar actualizaciones de la Store'; 'Debloat|cam' = 'Camara compartida'
     'Debloat|edge' = 'Quitar Edge y Bing'; 'Debloat|et' = 'Finalizar tarea en la barra'; 'Debloat|cmc' = 'Clic derecho clasico'
-    'Gaming|pe' = 'Sin ahorro de energia en USB, PCI Express y discos'; 'Gaming|cpu' = 'Modo Nitro'; 'Gaming|tr' = 'Temporizador del sistema'; 'Gaming|mi' = 'Desactivar integridad de memoria'
+    'Gaming|pe' = 'Sin ahorro de energia en USB, PCI Express y discos'; 'Gaming|avl' = 'Antivirus con menos CPU'; 'Gaming|cpu' = 'Modo Nitro'; 'Gaming|tr' = 'Temporizador del sistema'; 'Gaming|mi' = 'Desactivar integridad de memoria'
     'Gaming|pj' = 'Prioridad para juegos (efecto chico)'; 'Gaming|afi' = 'Afinidad de CPU'
     'Gaming|idle' = 'Nucleos siempre despiertos'; 'Gaming|fso' = 'Juegos en pantalla completa y en ventana'; 'Gaming|msi' = 'Modo MSI'
     'Gaming|pca' = 'Apagar el Asistente de compatibilidad'; 'Gaming|ram' = 'Limpieza automatica de RAM'; 'Gaming|dsk' = 'Discos siempre encendidos'
@@ -1183,6 +1183,8 @@ $Chequeos = @{
         if ($u) { return 'vieja' }
         $false
     }
+    # Tope de CPU de los analisis de Defender (Set-MpPreference lo guarda aca; se lee sin cargar el modulo de Defender)
+    'Gaming|avl'    = { (Leer-Reg 'HKLM:\SOFTWARE\Microsoft\Windows Defender\Scan' 'AvgCPULoadFactor') -eq 5 }
     'Gaming|nic'    = {
         $n = Leer-Nic
         if (@($n.Vals).Count -eq 0) { return $null }
@@ -3500,7 +3502,7 @@ $OrdenOpc = @{
         # RAM
         'ram', 'sm',
         # Seguridad: VBS e integridad de memoria son las que mas FPS dan; Spectre solo en procesadores viejos y es la mas peligrosa
-        'vbs', 'mi', 'spc',
+        'vbs', 'mi', 'spc', 'avl',
         # Latencia, red, mouse y DNS
         'tr', 'pe', 'nic', 'dup', 'wf', 'nag', 'ms', 'vpf', 'dns',
         # Comodidad
@@ -3652,6 +3654,7 @@ function Calcular-NoDisp($i, $cpu) {
     if (($b -lt 26100) -or (($b -in 26100, 26200) -and ([int]$i.Ubr -lt 8328)) -or (($b -eq 28000) -and ([int]$i.Ubr -lt 2179))) { $r['Gaming|xm'] = ('Tu Windows todavia no trae el Modo Xbox: llega con Windows 11 24H2 o 25H2 actualizado (build .8328 o mas nueva). Tenes la build ' + $b + '.' + $i.Ubr + '.') }
     if (([int]$i.Wifi -eq 0) -or ([int]$i.Lan -eq 0)) { $r['Gaming|wf'] = 'No hace falta: es para PCs que tienen placa WiFi y de cable a la vez (las placas apagadas no cuentan).' }
     elseif ($i.WifiSinRed) { $r['Gaming|wf'] = 'Tu placa WiFi no ve ninguna red: puede que no tenga la antena puesta. Ponela y toca "Volver a leer los ajustes".' }
+    if ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender' 'DisableAntiSpyware') -eq 1) { $r['Gaming|avl'] = 'No hace falta: tu antivirus ya esta apagado.' }
     if ($b -lt 19041) { $r['Gaming|gf'] = ($nv + 'Windows 10 2004 o mas nuevo. Tenes ' + $tuyo + '.') }
     if (([int]$i.RamGB -lt 16) -or $i.Hdd) {
         $q = @()
@@ -5133,8 +5136,6 @@ function Av-Viejo {
     if ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' 'EnableSmartScreen') -eq 0) { return $true }
     if ([string](Leer-Reg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer' 'SmartScreenEnabled') -eq 'Off') { return $true }
     if ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'SmartScreenEnabled') -eq 0) { return $true }
-    # La opcion vieja "Antivirus liviano" dejaba los analisis con 5 % de CPU
-    if ((Leer-Reg 'HKLM:\SOFTWARE\Microsoft\Windows Defender\Scan' 'AvgCPULoadFactor') -eq 5) { return $true }
     return $false
 }
 # "Escala segun la resolucion" (v1.0.13 y v1.0.14): su tarea, su programa o la copia de la escala que tenias
@@ -5145,13 +5146,10 @@ function Escala-Vieja {
 
 $bAv = Nuevo-Boton 'Restaurar el antivirus' $ColorViejo
 $bAv.Add_Click({
-    if (-not (Confirmar 'Restaurar el antivirus' ('Vuelve a encender Defender y SmartScreen como vienen en Windows y quita las politicas que los apagaban.' + ' ' + 'Tambien devuelve el limite de CPU de los analisis a como viene en Windows.' + "`n`n" + 'La Proteccion contra alteraciones la encendes vos en Seguridad de Windows. Seguir?') 'Restaurar el antivirus' '#60A5FA' 'Cancelar')) { return }
+    if (-not (Confirmar 'Restaurar el antivirus' ('Vuelve a encender Defender y SmartScreen como vienen en Windows y quita las politicas que los apagaban.' + "`n`n" + 'La Proteccion contra alteraciones la encendes vos en Seguridad de Windows. Seguir?') 'Restaurar el antivirus' '#60A5FA' 'Cancelar')) { return }
     $script:HerrTitulo = 'Restaurar el antivirus'
-    # Primero se enciende Defender (Debloat) y despues se le devuelve el limite de CPU que bajaba la opcion vieja "avl" (Gaming)
-    Correr @(
-        [pscustomobject]@{ Nombre = 'Restaurar el antivirus'; Ruta = $Rutas.Debloat; Vars = @{ XR_av = 'R' }; Cambios = 1; Visible = $false; Tipo = 'herroculta' },
-        [pscustomobject]@{ Nombre = 'Restaurar el antivirus'; Ruta = $Rutas.Gaming; Vars = @{ XR_avl = 'R' }; Cambios = 1; Visible = $false; Tipo = 'herroculta' }
-    ) $false 'Restaurando el antivirus'
+    # El tope de CPU de los analisis no se toca: es la opcion "Antivirus con menos CPU" de Zona gamer
+    Correr @([pscustomobject]@{ Nombre = 'Restaurar el antivirus'; Ruta = $Rutas.Debloat; Vars = @{ XR_av = 'R' }; Cambios = 1; Visible = $false; Tipo = 'herroculta' }) $false 'Restaurando el antivirus'
 })
 $bHst = Nuevo-Boton 'Quitar el bloqueo viejo' $ColorViejo
 $bHst.Add_Click({
@@ -5182,7 +5180,7 @@ $spV.Children.Add($cabV) | Out-Null
 $txV = Nuevo-Texto 'Brio ya no hace estos cambios, pero en tu PC siguen puestos. Quitalos con un toque: cuando no quede nada, este recuadro desaparece.' 12.5 '#C3C8D0' $false
 $txV.Margin = '2,0,0,12'
 $spV.Children.Add($txV) | Out-Null
-$script:CardAv = Nueva-Herramienta 'Restaurar el antivirus de Windows' 'vuelve a encender Defender y SmartScreen, que apago una version vieja de Brio, y devuelve el limite de CPU de los analisis.' 'la PC vuelve a estar protegida contra virus.' 'Smart App Control no vuelve sin reinstalar Windows.' @($bAv)
+$script:CardAv = Nueva-Herramienta 'Restaurar el antivirus de Windows' 'vuelve a encender Defender y SmartScreen, que apago una version vieja de Brio.' 'la PC vuelve a estar protegida contra virus.' 'Smart App Control no vuelve sin reinstalar Windows.' @($bAv)
 $script:CardHst = Nueva-Herramienta 'Quitar el bloqueo de telemetria de una version vieja' 'saca las lineas que una version vieja de Brio agrego al archivo hosts para bloquear servidores de telemetria. El resto del archivo queda como estaba.' 'Windows Update vuelve a llegar al servidor de compatibilidad (sin eso puede no ofrecerte la version nueva) y Defender deja de avisar por esas lineas.' 'ninguna: la version actual de Brio ya no hace ese bloqueo.' @($bHst)
 $script:CardEsc = Nueva-Herramienta 'Quitar Escala segun la resolucion' 'quita el programa BrioEscala, que instalo una version vieja de Brio para cambiar la escala segun la resolucion, y te devuelve la escala y el cursor que tenias.' 'deja de correr un programa de fondo que ya no se usa.' 'ninguna: la opcion ya no existe en Brio.' @($bEsc)
 foreach ($cV in @($script:CardAv, $script:CardHst, $script:CardEsc)) {

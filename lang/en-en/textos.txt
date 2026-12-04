@@ -4551,8 +4551,8 @@ en: Turns Defender and SmartScreen back on the way Windows ships them and remove
 es: La Proteccion contra alteraciones la encendes vos en Seguridad de Windows. Seguir?
 en: You turn Tamper Protection back on yourself in Windows Security. Continue?
 
-es: vuelve a encender Defender y SmartScreen, que apago una version vieja de Brio, y devuelve el limite de CPU de los analisis.
-en: turns Defender and SmartScreen back on after an old version of Brio turned them off, and restores the CPU limit for scans.
+es: vuelve a encender Defender y SmartScreen, que apago una version vieja de Brio.
+en: turns Defender and SmartScreen back on after an old version of Brio turned them off.
 
 es: la PC vuelve a estar protegida contra virus.
 en: the PC is protected against viruses again.

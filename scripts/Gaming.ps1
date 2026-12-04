@@ -2580,7 +2580,21 @@ public static class SpiNative {
         if (Test-AvOff) { $code = 10 } else { $code = 0 }
     }
 
-    # Solo restaura: Brio ya no limita los analisis (lo hacia "avl" en versiones viejas)
+    # Antivirus con menos CPU: analisis con tope de 5 % de CPU y prioridad baja (Defender sigue encendido)
+    'AV_LIGHT' {
+        $m = Get-MpPreference
+        if ($m.ScanAvgCPULoadFactor -eq 5 -and $m.EnableLowCpuPriority -eq $true) {
+            Log 'OK' 'ya estaba: analisis con tope de CPU de 5 por ciento y prioridad baja'
+            $code = 5
+        } else {
+            try { Set-MpPreference -ScanAvgCPULoadFactor 5 -EnableLowCpuPriority $true -ErrorAction Stop }
+            catch { Log 'FALLO' ('Set-MpPreference: ' + $_.Exception.Message); $code = 1 }
+            $m = Get-MpPreference
+            if ($m.ScanAvgCPULoadFactor -eq 5 -and $m.EnableLowCpuPriority -eq $true) { Log 'OK' 'verificado: analisis con tope de CPU de 5 por ciento y prioridad baja' }
+            else { Log 'FALLO' 'no se pudo verificar el limite de CPU del antivirus'; $code = 1 }
+        }
+    }
+
     'AV_LIGHT_R' {
         $m = Get-MpPreference
         if ($m.ScanAvgCPULoadFactor -eq 50 -and $m.EnableLowCpuPriority -eq $false) {
@@ -3659,19 +3673,25 @@ $ListaOpciones = @(
         }
     },
     @{
-        # Solo restaurar: Brio ya no limita los analisis del antivirus. Queda para quien lo aplico con una version vieja
-        # (Herramientas > Restaurar el antivirus de Windows lo corre despues de encender Defender).
+        # v1.0.15: vuelve como opcion (en v1.0.13 y v1.0.14 solo se podia restaurar)
         Id = 'avl'; Seccion = 'SEGURIDAD (MAS RENDIMIENTO)'
-        Q = '- Desea devolver el limite de CPU de los analisis del antivirus? (Si lo bajo una version vieja de Brio)'
-        Hace = 'devuelve los analisis de Defender al limite de CPU y la prioridad que trae Windows.'
+        Q = '- Desea que el antivirus use menos CPU? (Limita los analisis y sigue encendido)'
+        Hace = 'limita los analisis de Defender al 5 por ciento de CPU, con prioridad baja. El antivirus sigue encendido y protegiendo igual.'
+        Favor = 'si un analisis arranca mientras jugas, usa menos procesador y no te baja los FPS.'
+        Contra = 'los analisis tardan mas en terminar.'
         Saltar = {
-            if ((Respuesta 'avl') -ne 'R') { return $true }
+            if ((Respuesta 'avl') -eq 'N') { return $true }
             if ((Act 'AV_STATUS') -ge 10) {
-                Log 'OMITIDO' 'Limite de CPU del antivirus: el antivirus esta desactivado'
-                Say '  Limite de CPU del antivirus se omite: el antivirus esta apagado.'
+                Log 'OMITIDO' 'Antivirus con menos CPU: el antivirus esta desactivado'
+                Say '  Antivirus con menos CPU se omite: el antivirus esta apagado.'
                 return $true
             }
             return $false
+        }
+        S = {
+            Opt-Ini 'Antivirus con menos CPU'
+            Resps (Act 'AV_LIGHT')
+            Opt-Fin 'Antivirus con menor impacto en la CPU'
         }
         R = {
             Opt-Ini 'Antivirus liviano (restaurar)'
