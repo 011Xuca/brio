@@ -11,7 +11,7 @@
 
 # Opciones que necesitan reiniciar para aplicarse. Solo se pide reiniciar si alguna de estas cambio algo de verdad.
 # Las opciones que salieron de dividir una que pedia reiniciar (ad -> bng, pv -> pvu...pvm) lo siguen pidiendo igual.
-$ReinDebloat = @('av', 'rc', 'ad', 'bng', 'sv', 'pv', 'pvu', 'pvs', 'pve', 'pvv', 'pvm', 'ms_acc', 'al', 'cta')
+$ReinDebloat = @('av', 'rc', 'ad', 'bng', 'sv', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'ms_acc', 'al', 'cta')
 
 # Tareas de telemetria (opcion "Reducir la telemetria")
 $TareasTelemetria = @(
@@ -65,8 +65,10 @@ $ClavesAnuncios = @(
     'SubscribedContent-353696Enabled', 'SubscribedContent-353698Enabled'
 )
 
-# Menu del clic derecho de Windows 11 (opcion "cmc"): si esta clase esta en HKCU con InprocServer32 vacio, el Explorador usa el menu clasico
-$ClsidMenuNuevo = '{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}'
+# Menu del clic derecho de Windows 11 (opcion "cmc"): si estas clases estan en HKCU con InprocServer32 vacio, el Explorador usa el menu clasico.
+# La primera es la de siempre; la segunda es la del menu nuevo que llego con la actualizacion de noviembre de 2026 (24H2, 25H2 y 26H2):
+# con la primera sola, en esas versiones el menu nuevo sigue apareciendo.
+$ClsidMenuNuevo = @('{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}', '{51668040-5e31-4023-bbe3-149163bd80f1}')
 
 # Apps de Xbox que siguen pudiendo correr en segundo plano aunque se bloqueen las demas (opcion "apps"):
 # app de Xbox, Game Bar, inicio de sesion de Xbox, Accesorios de Xbox, transcripcion del chat, Gaming Services,
@@ -2621,40 +2623,25 @@ $ListaOpciones = @(
         }
     },
     @{
-        # v1.0.13: el sonido de inicio paso a su propia opcion (sns)
+        # v1.0.15: vuelve a incluir el sonido de inicio (en v1.0.13 se habia separado en sns). Con una sola parte aplicada sale "Desactualizada".
         Id = 'sch'; Seccion = 'INTERFAZ Y COMODIDAD'
-        Q = '- Desea silenciar los sonidos de Windows? (Deja solo conectar y desconectar dispositivos, como un USB)'
-        Hace = 'silencia los sonidos de aviso de Windows; quedan solo los de conectar y desconectar dispositivos.'
-        Favor = 'no te suenan avisos en medio de una partida o un stream.'
+        Q = '- Desea silenciar los sonidos de Windows? (Tambien el de inicio; deja solo conectar y desconectar dispositivos, como un USB)'
+        Hace = 'silencia los sonidos de aviso de Windows y el que hace al prender la PC; quedan solo los de conectar y desconectar dispositivos.'
+        Favor = 'no te suenan avisos en medio de una partida o un stream, y la PC prende en silencio.'
         Contra = 'no escuchas las alertas del sistema.'
         S = {
             Opt-Ini 'Sonidos de Windows'
             Resps (Act 'SND_OFF')
-            Opt-Fin 'Sonidos de Windows silenciados (solo quedan conectar y desconectar dispositivos)'
+            Reg-Set 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\LogonUI\BootAnimation' 'DisableStartupSound' 'REG_DWORD' '1'
+            Opt-Fin 'Sonidos de Windows y de inicio silenciados (solo quedan conectar y desconectar dispositivos)'
         }
         R = {
             Opt-Ini 'Sonidos de Windows (restaurar)'
             Resps (Act 'SND_ON')
-            Opt-Fin 'Sonidos de Windows restaurados (Predeterminado de Windows)'
-        }
-    },
-    @{
-        Id = 'sns'; Seccion = 'INTERFAZ Y COMODIDAD'
-        Q = '- Desea quitar el sonido de inicio de Windows? (El que suena al prender la PC)'
-        Hace = 'apaga el sonido que hace Windows al prender la PC.'
-        Favor = 'la PC prende en silencio.'
-        Contra = 'ninguno.'
-        S = {
-            Opt-Ini 'Sonido de inicio'
-            Reg-Set 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\LogonUI\BootAnimation' 'DisableStartupSound' 'REG_DWORD' '1'
-            Opt-Fin 'Sonido de inicio apagado'
-        }
-        R = {
-            Opt-Ini 'Sonido de inicio (restaurar)'
             # Windows 10 viene sin sonido de inicio (1) y Windows 11 con sonido (0): se deja como viene en cada uno
             $ini = $(if (($script:Build -gt 0) -and ($script:Build -lt 22000)) { '1' } else { '0' })
             Reg-Set 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\LogonUI\BootAnimation' 'DisableStartupSound' 'REG_DWORD' $ini
-            Opt-Fin 'Sonido de inicio restaurado'
+            Opt-Fin 'Sonidos de Windows y de inicio restaurados (Predeterminado de Windows)'
         }
     },
     @{
@@ -2730,30 +2717,34 @@ $ListaOpciones = @(
         }
     },
     @{
-        # Menu clasico: una clave vacia en HKCU tapa el menu nuevo de Windows 11 (solo para tu usuario). R borra esa clave.
+        # Menu clasico: claves vacias en HKCU tapan el menu nuevo de Windows 11 (solo para tu usuario). R borra esas claves.
+        # Desde la actualizacion de noviembre de 2026 (24H2, 25H2 y 26H2) el menu nuevo usa otra clase: hacen falta las dos.
         Id = 'cmc'; Seccion = 'INTERFAZ Y COMODIDAD'
         Q = '- Desea volver al menu del clic derecho clasico? (Windows 11: todas las opciones de una, sin "Mostrar mas opciones")'
-        Hace = 'en Windows 11, el clic derecho en el Explorador y el escritorio vuelve a mostrar el menu completo de siempre, sin tener que tocar "Mostrar mas opciones". Solo cambia tu usuario y reinicia el Explorador.'
+        Hace = 'en Windows 11, el clic derecho en el Explorador y el escritorio vuelve a mostrar el menu completo de siempre, sin tener que tocar "Mostrar mas opciones". Tapa las dos versiones del menu nuevo (tambien la que llego con la actualizacion de noviembre de 2026). Solo cambia tu usuario y reinicia el Explorador.'
         Favor = 'llegas de una a las opciones de tus programas (7-Zip, WinRAR, editores) sin un clic de mas.'
-        Contra = 'se pierde el menu nuevo con los iconos de copiar, pegar y renombrar arriba. La barra de tareas parpadea un momento al aplicarlo.'
+        Contra = 'se pierde el menu nuevo con los iconos de copiar, pegar y renombrar arriba. La barra de tareas parpadea un momento al aplicarlo. Si una actualizacion de Windows lo vuelve a cambiar, Shift + clic derecho sigue abriendo el menu clasico.'
         Saltar = {
             if (($script:Build -gt 0) -and ($script:Build -lt 22000)) { Log 'SALTADO' ('Menu del clic derecho clasico: necesita Windows 11 - build ' + $script:Build); return $true }
             return $false
         }
         S = {
             Opt-Ini 'Menu del clic derecho clasico'
-            Reg-Set ('HKCU\Software\Classes\CLSID\' + $ClsidMenuNuevo + '\InprocServer32') '' 'REG_SZ' ''
+            foreach ($cl in $ClsidMenuNuevo) { Reg-Set ('HKCU\Software\Classes\CLSID\' + $cl + '\InprocServer32') '' 'REG_SZ' '' }
             if ($script:OptT -gt 0) { Act 'EXPLORER_RESTART' | Out-Null }
             Opt-Fin 'Menu del clic derecho clasico activo'
         }
         R = {
             Opt-Ini 'Menu del clic derecho clasico (restaurar)'
             $base = 'HKCU\Software\Classes\CLSID'
-            if (-not (Reg-Existe ($base + '\' + $ClsidMenuNuevo))) { Ya-Estaba; Log 'OK' 'ya no existia la clave del menu clasico' }
+            $habia = @($ClsidMenuNuevo | Where-Object { Reg-Existe ($base + '\' + $_) })
+            if ($habia.Count -eq 0) { Ya-Estaba; Log 'OK' 'ya no existian las claves del menu clasico' }
             else {
-                $k = $null
-                try { $k = Reg-Abrir $base 'borrar'; $k.DeleteSubKeyTree($ClsidMenuNuevo, $false) } catch { Log 'INFO' ('no se pudo borrar la clave del menu clasico: ' + $_.Exception.Message) } finally { if ($k) { $k.Dispose() } }
-                Res (-not (Reg-Existe ($base + '\' + $ClsidMenuNuevo))) 'clave del menu clasico borrada'
+                foreach ($cl in $habia) {
+                    $k = $null
+                    try { $k = Reg-Abrir $base 'borrar'; $k.DeleteSubKeyTree($cl, $false) } catch { Log 'INFO' ('no se pudo borrar la clave del menu clasico ' + $cl + ': ' + $_.Exception.Message) } finally { if ($k) { $k.Dispose() } }
+                    Res (-not (Reg-Existe ($base + '\' + $cl))) ('clave del menu clasico borrada (' + $cl + ')')
+                }
                 Act 'EXPLORER_RESTART' | Out-Null
             }
             Opt-Fin 'Menu del clic derecho de Windows 11 restaurado'
@@ -3478,10 +3469,11 @@ $ListaOpciones = @(
             foreach ($f in $feats) {
                 $x = Get-WindowsOptionalFeature -Online -FeatureName $f -ErrorAction SilentlyContinue
                 if (-not $x) { Log 'OMITIDO' ($f + ' no existe en esta version de Windows'); continue }
-                if ([string]$x.State -eq 'Disabled') { Ya-Estaba; Log 'OK' ('ya estaba desactivada ' + $f); continue }
+                # DisabledWithPayloadRemoved = desactivada y sin sus archivos (asi viene WorkFolders-Client en Windows 11 26H2): tambien cuenta
+                if ([string]$x.State -like 'Disabled*') { Ya-Estaba; Log 'OK' ('ya estaba desactivada ' + $f); continue }
                 Disable-WindowsOptionalFeature -Online -FeatureName $f -NoRestart -ErrorAction SilentlyContinue | Out-Null
                 $est = [string](Get-WindowsOptionalFeature -Online -FeatureName $f -ErrorAction SilentlyContinue).State
-                Res (($est -eq 'Disabled') -or ($est -eq 'DisablePending')) ('funcion ' + $f + ' desactivada (' + $est + ')')
+                Res (($est -like 'Disabled*') -or ($est -eq 'DisablePending')) ('funcion ' + $f + ' desactivada (' + $est + ')')
             }
             $caps = @(try { Get-WindowsCapability -Online -ErrorAction Stop } catch { Log 'ATENCION' ('no se pudo leer los componentes de Windows: ' + $_.Exception.Message) })
             foreach ($pat in 'Browser.InternetExplorer*', 'Microsoft.Windows.WordPad*', 'Media.WindowsMediaPlayer*', 'App.StepsRecorder*', 'MathRecognizer*', 'Print.Fax.Scan*', 'XPS.Viewer*') {
@@ -3628,10 +3620,10 @@ $ListaOpciones = @(
             $funDe = @{ 'Internet-Explorer-Optional-amd64' = 'Browser.InternetExplorer*'; 'WindowsMediaPlayer' = 'Media.WindowsMediaPlayer*'; 'FaxServicesClientPackage' = 'Print.Fax.Scan*'; 'Printing-XPSServices-Features' = 'XPS.Viewer*' }
             foreach ($f in @($funDe.Keys | Where-Object { $pats -contains $funDe[$_] })) {
                 $x = Get-WindowsOptionalFeature -Online -FeatureName $f -ErrorAction SilentlyContinue
-                if ((-not $x) -or ([string]$x.State -eq 'Disabled')) { continue }
+                if ((-not $x) -or ([string]$x.State -like 'Disabled*')) { continue }
                 Disable-WindowsOptionalFeature -Online -FeatureName $f -NoRestart -ErrorAction SilentlyContinue | Out-Null
                 $est = [string](Get-WindowsOptionalFeature -Online -FeatureName $f -ErrorAction SilentlyContinue).State
-                Res (($est -eq 'Disabled') -or ($est -eq 'DisablePending')) ('funcion ' + $f + ' desactivada (' + $est + ')')
+                Res (($est -like 'Disabled*') -or ($est -eq 'DisablePending')) ('funcion ' + $f + ' desactivada (' + $est + ')')
             }
             $caps = @(try { Get-WindowsCapability -Online -ErrorAction Stop } catch { Log 'ATENCION' ('no se pudo leer los componentes de Windows: ' + $_.Exception.Message) })
             foreach ($pat in $pats) {
@@ -3926,51 +3918,37 @@ $ListaOpciones = @(
         }
     },
     @{
+        # v1.0.15: junta el aprendizaje de escritura (pve) y la voz en la nube (pvv). Con una sola parte aplicada sale "Desactualizada".
         Id = 'pve'; Seccion = 'PRIVACIDAD Y TELEMETRIA'
-        Q = '- Desea apagar el aprendizaje de escritura? (Windows deja de juntar lo que escribis para sus sugerencias)'
-        Hace = 'apaga la personalizacion de la escritura: Windows deja de juntar lo que escribis y dibujas con el lapiz, tus contactos y las sugerencias de texto para mejorar el teclado.'
-        Favor = 'mas privacidad: lo que escribis no se usa para entrenar las sugerencias.'
-        Contra = 'el teclado tactil y la escritura a mano sugieren peor las palabras.'
+        Q = '- Desea apagar el aprendizaje de escritura y la voz en la nube? (Windows deja de juntar lo que escribis y decis)'
+        Hace = 'apaga la personalizacion de la escritura (Windows deja de juntar lo que escribis y dibujas con el lapiz, tus contactos y las sugerencias de texto), el reconocimiento de voz en linea y que las apps escuchen palabras clave de voz en segundo plano.'
+        Favor = 'mas privacidad: lo que escribis no se usa para entrenar las sugerencias, tu voz no se manda a Microsoft y ninguna app queda escuchando.'
+        Contra = 'el teclado tactil y la escritura a mano sugieren peor las palabras, y el dictado en linea y los asistentes por voz no andan hasta que lo restablezcas.'
         S = {
-            Opt-Ini 'Aprendizaje de escritura'
+            Opt-Ini 'Aprendizaje de escritura y voz en la nube'
             Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\InputPersonalization' 'AllowInputPersonalization' 'REG_DWORD' '0'
             Reg-Set 'HKCU\Software\Microsoft\InputPersonalization' 'RestrictImplicitInkCollection' 'REG_DWORD' '1'
             Reg-Set 'HKCU\Software\Microsoft\InputPersonalization' 'RestrictImplicitTextCollection' 'REG_DWORD' '1'
             Reg-Set 'HKCU\Software\Microsoft\InputPersonalization\TrainedDataStore' 'HarvestContacts' 'REG_DWORD' '0'
             Reg-Set 'HKCU\Software\Microsoft\Input\TIPC' 'Enabled' 'REG_DWORD' '0'
             Reg-Set 'HKCU\Software\Microsoft\input\Settings' 'InsightsEnabled' 'REG_DWORD' '0'
-            Opt-Fin 'Aprendizaje de escritura apagado'
+            Reg-Set 'HKCU\Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy' 'HasAccepted' 'REG_DWORD' '0'
+            Reg-Set 'HKCU\Software\Microsoft\Speech_OneCore\Settings\VoiceActivation\UserPreferenceForAllApps' 'AgentActivationEnabled' 'REG_DWORD' '0'
+            Reg-Set 'HKCU\Software\Microsoft\Speech_OneCore\Settings\VoiceActivation\UserPreferenceForAllApps' 'AgentActivationLastUsed' 'REG_DWORD' '0'
+            Opt-Fin 'Aprendizaje de escritura y voz en la nube apagados'
         }
         R = {
-            Opt-Ini 'Aprendizaje de escritura (restaurar)'
+            Opt-Ini 'Aprendizaje de escritura y voz en la nube (restaurar)'
             Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\InputPersonalization' 'AllowInputPersonalization'
             Reg-Set 'HKCU\Software\Microsoft\InputPersonalization' 'RestrictImplicitInkCollection' 'REG_DWORD' '0'
             Reg-Set 'HKCU\Software\Microsoft\InputPersonalization' 'RestrictImplicitTextCollection' 'REG_DWORD' '0'
             Reg-Set 'HKCU\Software\Microsoft\InputPersonalization\TrainedDataStore' 'HarvestContacts' 'REG_DWORD' '1'
             Reg-Set 'HKCU\Software\Microsoft\Input\TIPC' 'Enabled' 'REG_DWORD' '1'
             Reg-Set 'HKCU\Software\Microsoft\input\Settings' 'InsightsEnabled' 'REG_DWORD' '1'
-            Opt-Fin 'Aprendizaje de escritura restaurado'
-        }
-    },
-    @{
-        Id = 'pvv'; Seccion = 'PRIVACIDAD Y TELEMETRIA'
-        Q = '- Desea apagar la voz en la nube? (Reconocimiento de voz en linea y apps escuchando comandos de voz)'
-        Hace = 'apaga el reconocimiento de voz en linea y que las apps escuchen palabras clave de voz en segundo plano.'
-        Favor = 'mas privacidad: tu voz no se manda a Microsoft y ninguna app queda escuchando.'
-        Contra = 'el dictado en linea y los asistentes por voz no andan hasta que lo restablezcas.'
-        S = {
-            Opt-Ini 'Voz en la nube'
-            Reg-Set 'HKCU\Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy' 'HasAccepted' 'REG_DWORD' '0'
-            Reg-Set 'HKCU\Software\Microsoft\Speech_OneCore\Settings\VoiceActivation\UserPreferenceForAllApps' 'AgentActivationEnabled' 'REG_DWORD' '0'
-            Reg-Set 'HKCU\Software\Microsoft\Speech_OneCore\Settings\VoiceActivation\UserPreferenceForAllApps' 'AgentActivationLastUsed' 'REG_DWORD' '0'
-            Opt-Fin 'Voz en la nube apagada'
-        }
-        R = {
-            Opt-Ini 'Voz en la nube (restaurar)'
             Reg-Del 'HKCU\Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy' 'HasAccepted'
             Reg-Set 'HKCU\Software\Microsoft\Speech_OneCore\Settings\VoiceActivation\UserPreferenceForAllApps' 'AgentActivationEnabled' 'REG_DWORD' '1'
             Reg-Set 'HKCU\Software\Microsoft\Speech_OneCore\Settings\VoiceActivation\UserPreferenceForAllApps' 'AgentActivationLastUsed' 'REG_DWORD' '1'
-            Opt-Fin 'Voz en la nube restaurada'
+            Opt-Fin 'Aprendizaje de escritura y voz en la nube restaurados'
         }
     },
     @{
@@ -4017,47 +3995,33 @@ $ListaOpciones = @(
     },
     @{
         # v1.0.13: "Telemetria de programas" se dividio en tp (Office), tpn (NVIDIA) y tps (PowerShell 7). Despues tpn se junto con nvl en nvx.
+        # v1.0.15: tps vuelve a tp (Office y PowerShell 7 en una). Con una sola parte aplicada sale "Desactualizada".
         Id = 'tp'; Seccion = 'PRIVACIDAD Y TELEMETRIA'
-        Q = '- Desea apagar la telemetria de Office? (Si no tenes Office no cambia nada)'
-        Hace = 'apaga la telemetria y los comentarios de Office y sus tareas de envio de datos.'
+        Q = '- Desea apagar la telemetria de Office y PowerShell 7? (Si no los tenes instalados no cambia nada)'
+        Hace = 'apaga la telemetria y los comentarios de Office y sus tareas de envio de datos, y le pide a PowerShell 7 que no mande datos de uso a Microsoft (variable POWERSHELL_TELEMETRY_OPTOUT).'
         Favor = 'menos datos enviados y menos tareas de fondo.'
         Contra = 'ninguno en el uso normal.'
         S = {
-            Opt-Ini 'Telemetria de Office'
+            Opt-Ini 'Telemetria de Office y PowerShell 7'
             Reg-Set 'HKCU\Software\Policies\Microsoft\office\common\clienttelemetry' 'DisableTelemetry' 'REG_DWORD' '1'
             Reg-Set 'HKCU\Software\Policies\Microsoft\office\16.0\common\clienttelemetry' 'DisableTelemetry' 'REG_DWORD' '1'
             Reg-Set 'HKCU\Software\Policies\Microsoft\office\16.0\common\clienttelemetry' 'SendTelemetry' 'REG_DWORD' '3'
             Reg-Set 'HKCU\Software\Policies\Microsoft\office\16.0\common\feedback' 'Enabled' 'REG_DWORD' '0'
             Tarea '\Microsoft\Office\OfficeTelemetryAgentFallBack2016' 'disable'
             Tarea '\Microsoft\Office\OfficeTelemetryAgentLogOn2016' 'disable'
-            Opt-Fin 'Telemetria de Office desactivada'
+            Reg-Set 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Environment' 'POWERSHELL_TELEMETRY_OPTOUT' 'REG_SZ' '1'
+            Opt-Fin 'Telemetria de Office y PowerShell 7 desactivada'
         }
         R = {
-            Opt-Ini 'Telemetria de Office (restaurar)'
+            Opt-Ini 'Telemetria de Office y PowerShell 7 (restaurar)'
             Reg-Del 'HKCU\Software\Policies\Microsoft\office\common\clienttelemetry' 'DisableTelemetry'
             Reg-Del 'HKCU\Software\Policies\Microsoft\office\16.0\common\clienttelemetry' 'DisableTelemetry'
             Reg-Del 'HKCU\Software\Policies\Microsoft\office\16.0\common\clienttelemetry' 'SendTelemetry'
             Reg-Del 'HKCU\Software\Policies\Microsoft\office\16.0\common\feedback' 'Enabled'
             Tarea '\Microsoft\Office\OfficeTelemetryAgentFallBack2016' 'enable'
             Tarea '\Microsoft\Office\OfficeTelemetryAgentLogOn2016' 'enable'
-            Opt-Fin 'Telemetria de Office restaurada'
-        }
-    },
-    @{
-        Id = 'tps'; Seccion = 'PRIVACIDAD Y TELEMETRIA'
-        Q = '- Desea apagar la telemetria de PowerShell 7? (Si no lo tenes instalado no cambia nada)'
-        Hace = 'le pide a PowerShell 7 que no mande datos de uso a Microsoft (variable POWERSHELL_TELEMETRY_OPTOUT).'
-        Favor = 'menos datos enviados.'
-        Contra = 'ninguno en el uso normal.'
-        S = {
-            Opt-Ini 'Telemetria de PowerShell 7'
-            Reg-Set 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Environment' 'POWERSHELL_TELEMETRY_OPTOUT' 'REG_SZ' '1'
-            Opt-Fin 'Telemetria de PowerShell 7 desactivada'
-        }
-        R = {
-            Opt-Ini 'Telemetria de PowerShell 7 (restaurar)'
             Reg-Del 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Environment' 'POWERSHELL_TELEMETRY_OPTOUT'
-            Opt-Fin 'Telemetria de PowerShell 7 restaurada'
+            Opt-Fin 'Telemetria de Office y PowerShell 7 restaurada'
         }
     },
     @{

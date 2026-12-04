@@ -46,6 +46,18 @@ function Log([string]$tag, [string]$msg) {
         }
         [IO.File]::AppendAllText($script:XLog, ('[{0}] [{1}] {2}' -f (Get-Date -Format 'HH:mm:ss.fff'), $tag, $msg) + "`r`n", $script:XLogEnc)
     } catch { }
+    # Errores y avisos tambien van juntos a un log aparte (logs\errores_y_avisos.txt), con la fecha, la corrida y la opcion:
+    # asi se ven todos los problemas sin abrir cada log. Pasado 1 MB se guarda como .old y empieza de nuevo.
+    if ($tag -in 'FALLO', 'PS-ERROR', 'ATENCION', 'AVISO') {
+        try {
+            $ea = Join-Path (Split-Path -Parent $script:XLog) 'errores_y_avisos.txt'
+            if ((-not $script:EaRevisado) -and (Test-Path -LiteralPath $ea) -and ((Get-Item -LiteralPath $ea).Length -gt 1MB)) { Move-Item -LiteralPath $ea -Destination ($ea + '.old') -Force }
+            $script:EaRevisado = $true
+            $de = [IO.Path]::GetFileNameWithoutExtension($script:XLog)
+            if ($script:OptNombre) { $de += ' > ' + $script:OptNombre }
+            [IO.File]::AppendAllText($ea, ('[{0}] [{1}] ({2}) {3}' -f (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'), $tag, $de, $msg) + "`r`n", (New-Object Text.UTF8Encoding $true))
+        } catch { }
+    }
 }
 # Lo que antes se veia en la ventana negra: ahora va al archivo que lee la app (el color no se usa).
 # En la ventana de PowerShell a la vista se muestra ahi, con su color.
@@ -113,6 +125,7 @@ function Log-Cabecera {
 function Opt-Ini([string]$nombre) {
     $script:OptT = 0; $script:OptF = 0; $script:OptS = 0; $script:OptP = 0
     $script:FalloAnotado = $false; $script:ErrIni = $(if ($Error.Count -gt 0) { $Error[0] } else { $null })
+    $script:OptNombre = $nombre
     Log 'INFO' ('== ' + $nombre)
 }
 
@@ -139,6 +152,7 @@ function Opt-Fin([string]$msg) {
         Say '  Omitido: no aplica en esta PC, no se cambio nada.'
         Log 'OMITIDO' ($msg + ' - no aplica en esta PC')
     }
+    $script:OptNombre = $null
 }
 
 # Ya estaba como se pide: no se toco nada

@@ -8,6 +8,10 @@ English changelog of **Brío** (the app shows the section of your version when t
 - **Gamer zone, DNS: automatic switching.** When you turn on **Fastest DNS**, Brío also leaves a Windows task (`BrioDNS`) that runs at startup and when the network changes. If the DNS stopped answering, it switches to the fastest of the others; if none answers, it goes back to the one you had until the list works again. **Restore** deletes the task and gives you your DNS back. If you applied it with an earlier version, it shows as **Outdated** until you apply it again.
 - **Gamer zone, Focus mode: pick your games.** With **Edit Focus mode games** you build your list and the Windows key is blocked only while you are in one of them, full screen or windowed. Without a list it still acts with any full-screen game. The list applies as soon as you save it.
 - **Recommended apps: Parsec**.
+- **Gamer zone, fullscreen games: you pick which.** **Games in fullscreen and windowed** joins the two previous options (fullscreen and optimizations for windowed games). With **Choose games** you check which games get true fullscreen; the ones you uncheck go back to how they were, right away.
+- **Outdated options flagged in the menu.** If a page has an **Outdated** option, a yellow **!** shows next to its name. Tap it to go straight to that option (if there are several, each tap goes to the next).
+- **Leftovers from old versions, only if you have them.** **Restore the antivirus**, **Remove the old telemetry block** and the new **Remove Scale by resolution** only show up if something from an old version of Brío is still on your PC: at the very top of Tools, in an orange box, with a small orange clock in the menu. If nothing is left, they're hidden.
+- **Separate log for errors and warnings.** Besides each run's log, errors and warnings are collected in `logs\errores_y_avisos.txt`, with the date and the option.
 
 ### Changes
 - **Safer profiles, with questions.** When you apply one you check in a list what to keep (OneDrive, location, your DNS, BitLocker...). **Minimum RAM** no longer turns off Windows Update or BitLocker, and **Optimized** keeps Windows Update drivers.
@@ -15,11 +19,15 @@ English changelog of **Brío** (the app shows the section of your version when t
 - **Better search bar.** Results are sorted by how close they are to what you type. It tolerates typos, singular and plural, and joined or hyphenated words ("gamebar"). It understands synonyms ("delete" finds "remove").
 - **Disable VBS** also turns off the Windows Hello scenario that could keep VBS on, and **Restore** brings it back. You may have to set up your PIN, fingerprint or face again: make sure you know your password.
 - Links to the website now point to **xuca.app**.
+- **Options that belong together are one again:** Windows sounds and the startup sound; Office and PowerShell 7 telemetry; typing learning and cloud speech; USB, PCI Express and disk power saving. If you applied only one part, it shows as **Outdated** until you apply it again.
+- **Scale by resolution was removed.** If you had it on, remove it from Tools.
 
 ### Fixed
 - **Disable VBS** and **memory integrity** no longer show as already applied if Windows still has them running after a restart.
 - **Microphone audio enhancements** no longer fails.
 - **Loading no longer gets stuck at 93 %.**
+- **Classic right-click menu** works again on Windows 11 26H2 (the November 2026 update brought another version of the new menu). If you applied it before, it shows as **Outdated**.
+- **Remove legacy components** no longer reports as an error the features Windows already ships removed (like Work Folders on 26H2).
 
 ## v1.0.14
 

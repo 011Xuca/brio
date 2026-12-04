@@ -160,7 +160,7 @@ $MapaClaro = @{
     '#1E2129' = '#E1E4EA'; '#26262C' = '#F6F7F9'; '#223454' = '#DBEAFE'; '#18243A' = '#EFF6FF'
     '#0F2119' = '#E3F7EF'; '#163A2B' = '#C9EFDD'
     '#1E3A2C' = '#DDF3E6'; '#1E3A2B' = '#DDF3E6'; '#3A1E1E' = '#FBE3E3'; '#3A1F1F' = '#FBE3E3'
-    '#16291F' = '#E5F6EC'; '#2F5A40' = '#A9DCBC'
+    '#16291F' = '#E5F6EC'; '#2F5A40' = '#A9DCBC'; '#2A1F17' = '#FFF4EA'
     '#14FFFFFF' = '#0F000000'; '#0AFFFFFF' = '#08000000'; '#30FFFFFF' = '#22000000'
     # El celeste #60A5FA de fondos/bordes queda igual en claro; '#60A5FB' (casi igual) es solo el celeste de las LETRAS de los XAML (el "OP")
     '#60A5FB' = '#1D4ED8'
@@ -514,7 +514,7 @@ foreach ($r in $Rutas.Values) {
 # 'av' y 'avl' solo restauran el antivirus y el limite de CPU de sus analisis que cambiaban las versiones viejas (boton en Herramientas).
 # 'hst' solo quita del archivo hosts las lineas que agregaban las versiones viejas (boton en Herramientas y Actualizar Windows).
 # 'fsm' solo devuelve las teclas Windows que una version anterior apagaba desde el registro (sin tarjeta; lo hace tambien Modo foco).
-$SoloScript = @('ver', 'rep', 'ms_acc', 'al', 'cta', 'drv', 'rp', 'av', 'avl', 'hst', 'fsm')
+$SoloScript = @('ver', 'rep', 'ms_acc', 'al', 'cta', 'drv', 'rp', 'av', 'avl', 'hst', 'esc', 'fsm')
 
 # "- Desea mouse competitivo? (Sin aceleracion...)" -> "Mouse competitivo"
 function Titulo-Corto([string]$q) {
@@ -540,13 +540,13 @@ $TitulosCortos = @{
     'Debloat|acc' = 'Borrar accesibilidad y voz'; 'Debloat|svh' = 'Juntar procesos de servicios'
     'Debloat|su' = 'Frenar actualizaciones de la Store'; 'Debloat|cam' = 'Camara compartida'
     'Debloat|edge' = 'Quitar Edge y Bing'; 'Debloat|et' = 'Finalizar tarea en la barra'; 'Debloat|cmc' = 'Clic derecho clasico'
-    'Gaming|cpu' = 'Modo Nitro'; 'Gaming|tr' = 'Temporizador del sistema'; 'Gaming|mi' = 'Desactivar integridad de memoria'
+    'Gaming|pe' = 'Sin ahorro de energia en USB, PCI Express y discos'; 'Gaming|cpu' = 'Modo Nitro'; 'Gaming|tr' = 'Temporizador del sistema'; 'Gaming|mi' = 'Desactivar integridad de memoria'
     'Gaming|pj' = 'Prioridad para juegos (efecto chico)'; 'Gaming|afi' = 'Afinidad de CPU'
-    'Gaming|idle' = 'Nucleos siempre despiertos'; 'Gaming|fso' = 'Sin optimizacion de pantalla completa'; 'Gaming|msi' = 'Modo MSI'
+    'Gaming|idle' = 'Nucleos siempre despiertos'; 'Gaming|fso' = 'Juegos en pantalla completa y en ventana'; 'Gaming|msi' = 'Modo MSI'
     'Gaming|pca' = 'Apagar el Asistente de compatibilidad'; 'Gaming|ram' = 'Limpieza automatica de RAM'; 'Gaming|dsk' = 'Discos siempre encendidos'
     'Gaming|nag' = 'Paquetes sin espera (Nagle)'; 'Gaming|dns' = 'DNS mas rapido'
     'Gaming|spc' = 'Desactivar Spectre y Meltdown'; 'Gaming|wsr' = 'Apagar el indice de busqueda (Windows Search)'; 'Gaming|sm' = 'Apagar la precarga de programas (SysMain)'; 'Gaming|stg' = 'Apagar el Sensor de almacenamiento'; 'Gaming|du' = 'Volumen fijo en llamadas'; 'Gaming|mae' = 'Mejoras de audio del microfono'; 'Gaming|tk' = 'Sin atajos de accesibilidad'
-    'Gaming|md' = 'Submenus sin retraso'; 'Gaming|dtk' = 'Destrabar teclado'; 'Gaming|foc' = 'Modo foco'; 'Gaming|vpf' = 'Velocidad del puntero fija'; 'Gaming|esc' = 'Escala segun la resolucion'
+    'Gaming|md' = 'Submenus sin retraso'; 'Gaming|dtk' = 'Destrabar teclado'; 'Gaming|foc' = 'Modo foco'; 'Gaming|vpf' = 'Velocidad del puntero fija'
 }
 # Favoritas de la comunidad: llevan una estrella y el nombre con el que se las conoce
 $Favoritas = @{
@@ -856,12 +856,12 @@ function Leer-Listas-Foco {
 # Devuelve @{ juegos; fondo; foco }. $null = nunca se eligio: en juegos y fondo van todos los del catalogo,
 # y el Modo foco actua con cualquier juego a pantalla completa.
 function Leer-Listas {
-    $r = @{ juegos = $null; fondo = $null; foco = $null }
+    $r = @{ juegos = $null; fondo = $null; foco = $null; fso = $null }
     if (Test-Path -LiteralPath $ListasArchivo) {
         foreach ($l in @(Get-Content -LiteralPath $ListasArchivo -ErrorAction SilentlyContinue)) {
             $i = $l.IndexOf('='); if ($i -lt 1) { continue }
             $k = $l.Substring(0, $i)
-            if ($k -in 'juegos', 'fondo', 'foco') { $r[$k] = @(Normalizar-Procesos $l.Substring($i + 1)) }
+            if ($k -in 'juegos', 'fondo', 'foco', 'fso') { $r[$k] = @(Normalizar-Procesos $l.Substring($i + 1)) }
         }
     }
     # Si todavia no hay lista guardada, se arma con lo que ya tenias puesto con los scripts
@@ -889,20 +889,41 @@ function Leer-Listas {
     return $r
 }
 
+# Juegos elegidos para "Juegos en pantalla completa y en ventana" ($null = nunca elegiste: van todos los que se detectan)
+function Leer-Lista-Fso {
+    $v = $null
+    if (Test-Path -LiteralPath $ListasArchivo) {
+        foreach ($l in @(Get-Content -LiteralPath $ListasArchivo -ErrorAction SilentlyContinue)) { if ($l.StartsWith('fso=')) { $v = @(Normalizar-Procesos $l.Substring(4)) } }
+    }
+    return , $v
+}
+
 # $vistos = juegos instalados ya vistos ($null = deja los que habia)
 # $foco = juegos del Modo foco (sin pasarlo = deja los que habia; vacio = sin lista, vuelve a cualquier juego a pantalla completa)
+# La lista de pantalla completa (fso=) se conserva siempre: la cambia solo Guardar-Lista-Fso
 function Guardar-Listas($juegos, $fondo, $vistos, $foco) {
     if ($null -eq $vistos) { $vistos = Leer-Vistos }
     if (-not $PSBoundParameters.ContainsKey('foco')) { $foco = (Leer-Listas-Foco) }
+    $fso = Leer-Lista-Fso
     if (-not (Test-Path -LiteralPath $BrioDir)) { New-Item -ItemType Directory -Path $BrioDir -Force | Out-Null }
     $l = @()
     if ($null -ne $juegos) { $l += ('juegos=' + (@($juegos) -join ',')) }
     if ($null -ne $fondo) { $l += ('fondo=' + (@($fondo) -join ',')) }
     $f = @($foco | Where-Object { $_ })
     if ($f.Count -gt 0) { $l += ('foco=' + ($f -join ',')) }
+    if ($null -ne $fso) { $l += ('fso=' + (@($fso) -join ',')) }
     if (@($vistos).Count -gt 0) { $l += ('detectados=' + (@($vistos | Select-Object -Unique) -join ',')) }
     Set-Content -LiteralPath $ListasArchivo -Value $l -Encoding ASCII
 }
+function Guardar-Lista-Fso($sel) {
+    if (-not (Test-Path -LiteralPath $BrioDir)) { New-Item -ItemType Directory -Path $BrioDir -Force | Out-Null }
+    $l = @()
+    if (Test-Path -LiteralPath $ListasArchivo) { $l = @(Get-Content -LiteralPath $ListasArchivo -ErrorAction SilentlyContinue | Where-Object { -not $_.StartsWith('fso=') }) }
+    $l += ('fso=' + (@($sel | Where-Object { $_ }) -join ','))
+    Set-Content -LiteralPath $ListasArchivo -Value $l -Encoding ASCII
+}
+# Catalogo de la lista de pantalla completa: solo los juegos que se detectan (el script necesita su carpeta para encontrar el .exe)
+function Cat-JuegosFso { return (@($script:JuegosDet | Where-Object { $_.Proc } | ForEach-Object { [string]$_.Proc + '=' + [string]$_.Nombre + ' (' + [string]$_.Plat + ')' }) -join '; ') }
 
 # Arma los items para elegir: el catalogo y, al final, los que agregaste vos.
 function Items-De([string]$cat, $actual) {
@@ -950,14 +971,28 @@ $Chequeos = @{
     'Debloat|hib'   = { (Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\Power' 'HibernateEnabled') -eq 0 }
     'Debloat|rc'    = { (Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsAI' 'DisableAIDataAnalysis') -eq 1 }
     # v1.0.13: las opciones que se dividieron leen cada una solo sus claves (si tenias aplicada la opcion grande, salen todas aplicadas)
-    'Debloat|sch'   = { (Leer-Reg 'HKCU:\AppEvents\Schemes' '(default)') -eq '.None' }
-    'Debloat|sns'   = { (Leer-Reg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\LogonUI\BootAnimation' 'DisableStartupSound') -eq 1 }
+    # v1.0.15: sonidos y sonido de inicio otra vez juntos. Con los sonidos silenciados y el de inicio todavia prendido (lo aplicaste
+    # cuando estaban separados) sale "Desactualizada". Windows 10 viene sin sonido de inicio: ahi cuentan solo los sonidos.
+    'Debloat|sch'   = {
+        $a = ((Leer-Reg 'HKCU:\AppEvents\Schemes' '(default)') -eq '.None')
+        if ([Environment]::OSVersion.Version.Build -lt 22000) { return $a }
+        $b = ((Leer-Reg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Authentication\LogonUI\BootAnimation' 'DisableStartupSound') -eq 1)
+        if ($a -and $b) { return $true }
+        if ($a) { return 'vieja' }
+        $false
+    }
     'Debloat|fx'    = { (Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects' 'VisualFXSetting') -eq 3 }
     'Debloat|trn'   = { (Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize' 'EnableTransparency') -eq 0 }
     'Debloat|cal'   = { (Leer-Reg 'HKCU:\Software\Policies\Microsoft\Windows\Explorer' 'DisableNotificationCenter') -eq 1 }
     'Debloat|et'    = { (Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced\TaskbarDeveloperSettings' 'TaskbarEndTask') -eq 1 }
     # Aplicada solo si el valor (predeterminado) existe y esta vacio (asi lo deja la opcion); sin la clave sale sin aplicar
-    'Debloat|cmc'   = { $v = Leer-Reg 'HKCU:\Software\Classes\CLSID\{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}\InprocServer32' '(default)'; ($null -ne $v) -and ([string]$v -eq '') }
+    # Con las dos clases tapadas (la de siempre y la del menu nuevo de noviembre de 2026). Solo la primera = version anterior: "Desactualizada"
+    'Debloat|cmc'   = {
+        $n = @('{86ca1aa0-34aa-4e8b-a509-50c905bae2a2}', '{51668040-5e31-4023-bbe3-149163bd80f1}' | Where-Object { $v = Leer-Reg ('HKCU:\Software\Classes\CLSID\' + $_ + '\InprocServer32') '(default)'; ($null -ne $v) -and ([string]$v -eq '') }).Count
+        if ($n -eq 2) { return $true }
+        if ($n -eq 1) { return 'vieja' }
+        $false
+    }
     # Sin la excepcion de Xbox (versiones viejas) sale sin aplicar, para que al aplicarla de nuevo Xbox y Minecraft vuelvan a andar de fondo
     'Debloat|apps'  = { ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy' 'LetAppsRunInBackground') -eq 2) -and ($null -ne (Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy' 'LetAppsRunInBackground_ForceAllowTheseApps')) }
     'Debloat|ini'   = { Inicio-Conteo }
@@ -1029,12 +1064,24 @@ $Chequeos = @{
     'Debloat|pv'    = { (Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' 'EnableActivityFeed') -eq 0 }
     'Debloat|pvu'   = { (Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors' 'DisableLocation') -eq 1 }
     'Debloat|pvs'   = { (Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\SettingSync' 'DisableSettingSync') -eq 2 }
-    'Debloat|pve'   = { (Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\InputPersonalization' 'AllowInputPersonalization') -eq 0 }
-    'Debloat|pvv'   = { ((Leer-Reg 'HKCU:\Software\Microsoft\Speech_OneCore\Settings\VoiceActivation\UserPreferenceForAllApps' 'AgentActivationEnabled') -eq 0) -and ((Leer-Reg 'HKCU:\Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy' 'HasAccepted') -eq 0) }
+    # v1.0.15: escritura y voz en la nube juntas. La politica de escritura la pone solo Brio: con ella y sin la parte de voz, "Desactualizada"
+    'Debloat|pve'   = {
+        $e = ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\InputPersonalization' 'AllowInputPersonalization') -eq 0)
+        $v = ((Leer-Reg 'HKCU:\Software\Microsoft\Speech_OneCore\Settings\VoiceActivation\UserPreferenceForAllApps' 'AgentActivationEnabled') -eq 0) -and ((Leer-Reg 'HKCU:\Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy' 'HasAccepted') -eq 0)
+        if ($e -and $v) { return $true }
+        if ($e) { return 'vieja' }
+        $false
+    }
     'Debloat|pvm'   = { (Leer-Reg 'HKLM:\SYSTEM\Maps' 'AutoUpdateEnabled') -eq 0 }
     'Debloat|ter'   = { (Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\TCPIP\v6Transition' 'Teredo_State') -eq 'Disabled' }
-    'Debloat|tp'    = { (Leer-Reg 'HKCU:\Software\Policies\Microsoft\office\16.0\common\clienttelemetry' 'DisableTelemetry') -eq 1 }
-    'Debloat|tps'   = { (Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment' 'POWERSHELL_TELEMETRY_OPTOUT') -eq '1' }
+    # v1.0.15: Office y PowerShell 7 juntas. Con la de Office y sin la de PowerShell 7 (aplicada cuando estaban separadas), "Desactualizada"
+    'Debloat|tp'    = {
+        $o = ((Leer-Reg 'HKCU:\Software\Policies\Microsoft\office\16.0\common\clienttelemetry' 'DisableTelemetry') -eq 1)
+        $p = ((Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Environment' 'POWERSHELL_TELEMETRY_OPTOUT') -eq '1')
+        if ($o -and $p) { return $true }
+        if ($o) { return 'vieja' }
+        $false
+    }
     # Edge y Brave en una sola opcion: aplicada cuando cada navegador instalado ya tiene sus politicas (lo marcado con las opciones viejas eb y ebb cuenta igual: son las mismas claves)
     'Debloat|eb'    = {
         $nv = @(Navegadores-Instalados)
@@ -1076,7 +1123,16 @@ $Chequeos = @{
         # Solo la copia cuenta: leer los valores del plan marcaba "aplicado" aunque los de fabrica ya coincidan con Nitro
         Test-Path -LiteralPath (Join-Path $env:ProgramData ('Brio\cpu_' + $global:XPlan + '.txt'))
     }
-    'Gaming|fso'    = { Test-Path -LiteralPath (Join-Path $env:ProgramData 'Brio\fso.txt') }
+    # v1.0.15: junta juegos en ventana (wgo) y pantalla completa (fso). La copia fso.txt la deja solo Brio: con ella y sin juegos en
+    # ventana (la aplicaste cuando estaban separadas) sale "Desactualizada". En Windows 10 no existe lo de ventana: cuenta solo la copia.
+    'Gaming|fso'    = {
+        $f = Test-Path -LiteralPath (Join-Path $env:ProgramData 'Brio\fso.txt')
+        if ([Environment]::OSVersion.Version.Build -lt 22000) { return $f }
+        $w = (([string](Leer-Reg 'HKCU:\Software\Microsoft\DirectX\UserGpuPreferences' 'DirectXUserGlobalSettings')) -like '*SwapEffectUpgradeEnable=1*')
+        if ($f -and $w) { return $true }
+        if ($f) { return 'vieja' }
+        $false
+    }
     'Gaming|nb'     = { if (-not $global:XPlan) { return $null }; Test-Path -LiteralPath (Join-Path $env:ProgramData ('Brio\nb_' + $global:XPlan + '.txt')) }
     'Gaming|ll'     = { (Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1213986446' 'EnabledState') -eq 2 }
     'Gaming|idle'   = { if (-not $global:XPlan) { return $null }; (Leer-Reg ('HKLM:\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes\' + $global:XPlan + '\54533251-82be-4824-96c1-47b60b740d00\5d76a2ca-e8c0-402f-a133-2158492d58ad') 'ACSettingIndex') -eq 1 }
@@ -1088,7 +1144,6 @@ $Chequeos = @{
     'Gaming|wf'     = { (Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WcmSvc\GroupPolicy' 'fMinimizeConnections') -eq 0 }
     'Gaming|notif'  = { (Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications' 'ToastEnabled') -eq 0 }
     'Gaming|gf'     = { (Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' 'HwSchMode') -eq 2 }
-    'Gaming|wgo'    = { ([string](Leer-Reg 'HKCU:\Software\Microsoft\DirectX\UserGpuPreferences' 'DirectXUserGlobalSettings')) -like '*SwapEffectUpgradeEnable=1*' }
     'Gaming|mpo'    = { (Leer-Reg 'HKLM:\SOFTWARE\Microsoft\Windows\Dwm' 'OverlayTestMode') -eq 5 }
     'Gaming|msi'    = {
         # Las mismas placas que toca MSI_ON: video y red PCI que andan bien. Se leen por CIM (Get-PnpDevice a veces no
@@ -1115,11 +1170,19 @@ $Chequeos = @{
     # Las dos teclas Windows (scancode E05B y E05C) mapeadas a nada en el Scancode Map (entradas de 4 bytes desde el byte 12)
     'Gaming|fsm'    = { $m = (Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\Keyboard Layout' -ErrorAction SilentlyContinue).'Scancode Map'; if ($m -isnot [byte[]]) { return $false }; $o = @(for ($i = 12; $i -lt ($m.Count - 4); $i += 4) { if ([BitConverter]::ToUInt16($m, $i) -eq 0) { [int][BitConverter]::ToUInt16($m, $i + 2) } }); ($o -contains 0xE05B) -and ($o -contains 0xE05C) }
     'Gaming|vpf'    = { Prog-Estado 'BrioPuntero' 'BrioPuntero.exe' $CodBrioPuntero }
-    'Gaming|esc'    = { Prog-Estado 'BrioEscala' 'BrioEscala.exe' $CodBrioEscala }
     'Gaming|sm'     = { (Leer-Svc 'SysMain') -eq 4 }
-    'Gaming|pe'     = { if (-not $global:XPlan) { return $null }; (Leer-Reg ('HKLM:\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes\' + $global:XPlan + '\2a737441-1930-4402-8d77-b2bebba308a3\48e6b7a6-50f5-4782-a5d4-53bb8f07e226') 'ACSettingIndex') -eq 0 }
-    'Gaming|pci'    = { if (-not $global:XPlan) { return $null }; (Leer-Reg ('HKLM:\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes\' + $global:XPlan + '\501a4d13-42af-4429-9fd1-a8218c268e20\ee12f906-d277-404b-b6da-e5fa1a576df5') 'ACSettingIndex') -eq 0 }
-    'Gaming|dsk'    = { if (-not $global:XPlan) { return $null }; (Leer-Reg ('HKLM:\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes\' + $global:XPlan + '\0012ee47-9041-4b5d-9b77-535fba8b1442\6738e2c4-e8a5-4a42-b16a-e040e769756e') 'ACSettingIndex') -eq 0 }
+    # v1.0.15: USB, PCI Express y discos otra vez juntos. El ahorro de USB viene prendido en Windows: apagado sin las otras dos partes
+    # (las aplicaste cuando estaban separadas) sale "Desactualizada"
+    'Gaming|pe'     = {
+        if (-not $global:XPlan) { return $null }
+        $base = 'HKLM:\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes\' + $global:XPlan
+        $u = ((Leer-Reg ($base + '\2a737441-1930-4402-8d77-b2bebba308a3\48e6b7a6-50f5-4782-a5d4-53bb8f07e226') 'ACSettingIndex') -eq 0)
+        $p = ((Leer-Reg ($base + '\501a4d13-42af-4429-9fd1-a8218c268e20\ee12f906-d277-404b-b6da-e5fa1a576df5') 'ACSettingIndex') -eq 0)
+        $d = ((Leer-Reg ($base + '\0012ee47-9041-4b5d-9b77-535fba8b1442\6738e2c4-e8a5-4a42-b16a-e040e769756e') 'ACSettingIndex') -eq 0)
+        if ($u -and $p -and $d) { return $true }
+        if ($u) { return 'vieja' }
+        $false
+    }
     'Gaming|nic'    = {
         $n = Leer-Nic
         if (@($n.Vals).Count -eq 0) { return $null }
@@ -1718,7 +1781,7 @@ $XamlTexto = @'
           <!-- Circulito en la esquina, igual que el de Configs: cuantos items tiene la pagina (lo calcula Actualizar-Insignias) -->
           <Grid>
             <Button x:Name="NavDebloat" Style="{StaticResource Nav}">
-              <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72E;" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="0,0,12,0"/><TextBlock Text="Debloat y privacidad" VerticalAlignment="Center"/></StackPanel>
+              <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72E;" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="0,0,12,0"/><TextBlock Text="Debloat y privacidad" VerticalAlignment="Center"/><Border x:Name="VieDebloat" Visibility="Collapsed" Width="19" Height="19" CornerRadius="9.5" Background="#3A3320" BorderBrush="#E5B567" BorderThickness="1.5" Margin="9,0,0,0" VerticalAlignment="Center" Cursor="Hand"><TextBlock Text="!" Foreground="#E5B567" FontSize="12" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0"/></Border></StackPanel>
             </Button>
             <Border x:Name="InsDebloat" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-7,-5,0,0" MinWidth="21" Height="21" CornerRadius="10.5" Padding="5,0"
                     Background="#60A5FA" BorderBrush="#111318" BorderThickness="2" IsHitTestVisible="False" Visibility="Collapsed">
@@ -1728,7 +1791,7 @@ $XamlTexto = @'
           <!-- Circulito en la esquina, igual que el de Configs: cuantos items tiene la pagina (lo calcula Actualizar-Insignias) -->
           <Grid>
             <Button x:Name="NavGaming" Style="{StaticResource Nav}">
-              <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7FC;" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="0,0,12,0"/><TextBlock Text="Zona gamer" VerticalAlignment="Center"/></StackPanel>
+              <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7FC;" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="0,0,12,0"/><TextBlock Text="Zona gamer" VerticalAlignment="Center"/><Border x:Name="VieGaming" Visibility="Collapsed" Width="19" Height="19" CornerRadius="9.5" Background="#3A3320" BorderBrush="#E5B567" BorderThickness="1.5" Margin="9,0,0,0" VerticalAlignment="Center" Cursor="Hand"><TextBlock Text="!" Foreground="#E5B567" FontSize="12" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0"/></Border></StackPanel>
             </Button>
             <Border x:Name="InsGaming" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-7,-5,0,0" MinWidth="21" Height="21" CornerRadius="10.5" Padding="5,0"
                     Background="#60A5FA" BorderBrush="#111318" BorderThickness="2" IsHitTestVisible="False" Visibility="Collapsed">
@@ -1748,7 +1811,7 @@ $XamlTexto = @'
           <!-- Circulito en la esquina, igual que el de Configs: cuantos items tiene la pagina (lo calcula Actualizar-Insignias) -->
           <Grid>
             <Button x:Name="NavHerr" Style="{StaticResource Nav}">
-              <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE90F;" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="0,0,12,0"/><TextBlock Text="Herramientas" VerticalAlignment="Center"/></StackPanel>
+              <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE90F;" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="0,0,12,0"/><TextBlock Text="Herramientas" VerticalAlignment="Center"/><Border x:Name="VieHerr" Visibility="Collapsed" Width="19" Height="19" CornerRadius="9.5" Background="#3B2414" BorderBrush="#FB923C" BorderThickness="1.5" Margin="9,0,0,0" VerticalAlignment="Center" Cursor="Hand"><TextBlock Text="&#xE81C;" FontFamily="Segoe MDL2 Assets" Foreground="#FB923C" FontSize="10" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border></StackPanel>
             </Button>
             <Border x:Name="InsHerr" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-7,-5,0,0" MinWidth="21" Height="21" CornerRadius="10.5" Padding="5,0"
                     Background="#60A5FA" BorderBrush="#111318" BorderThickness="2" IsHitTestVisible="False" Visibility="Collapsed">
@@ -2120,7 +2183,7 @@ if ($quiero) {
 }
 
 $ui = @{}
-foreach ($n in 'NavPerfiles', 'NavDebloat', 'NavGaming', 'NavLimpieza', 'NavHerr', 'NavApps', 'NavAdicional', 'CfgInsignia', 'CfgInsigniaTxt', 'InsPerfiles', 'InsPerfilesTxt', 'InsDebloat', 'InsDebloatTxt', 'InsGaming', 'InsGamingTxt', 'InsLimpieza', 'InsLimpiezaTxt', 'InsHerr', 'InsHerrTxt', 'InsApps', 'InsAppsTxt', 'BtnRefrescar', 'BtnLogs', 'BtnRedes', 'Titulo', 'Descripcion', 'TituloCaja', 'TituloIcono', 'Scroll', 'BtnSeguras', 'BtnTodo', 'BtnNada', 'BtnRestablecer', 'BtnAplicar', 'Estado', 'Carga', 'CargaTitulo', 'CargaBarra', 'CargaPct', 'CargaDetalle', 'CargaZona', 'CargaInfo', 'UpdCarga', 'BtnUpd', 'BtnUpdNo', 'BtnUpdGit','UpdTitulo', 'UpdTexto', 'BtnUpdBarra', 'UpdBarraTexto', 'VersionTxt', 'OrigBarra', 'OrigTexto', 'BtnIdioma', 'IdiomaTxt', 'BtnTema', 'TemaTxt', 'Marco', 'Raiz', 'Barra', 'Contenido', 'CargaDns', 'CargaDnsTitulo', 'CargaDnsLista', 'CargaCaja', 'CargaMarca', 'CargaSplash', 'CargaSplashTxt', 'CargaSplashPts', 'CargaSplashZona', 'CargaSplashBarra', 'BuscarCaja', 'BuscarLupa', 'BuscarBorrar', 'BuscarPista', 'Buscar', 'BuscarInfo') { $ui[$n] = $win.FindName($n) }
+foreach ($n in 'NavPerfiles', 'NavDebloat', 'NavGaming', 'NavLimpieza', 'NavHerr', 'NavApps', 'NavAdicional', 'CfgInsignia', 'CfgInsigniaTxt', 'InsPerfiles', 'InsPerfilesTxt', 'InsDebloat', 'InsDebloatTxt', 'InsGaming', 'InsGamingTxt', 'InsLimpieza', 'InsLimpiezaTxt', 'InsHerr', 'InsHerrTxt', 'InsApps', 'InsAppsTxt', 'VieDebloat', 'VieGaming', 'VieHerr', 'BtnRefrescar', 'BtnLogs', 'BtnRedes', 'Titulo', 'Descripcion', 'TituloCaja', 'TituloIcono', 'Scroll', 'BtnSeguras', 'BtnTodo', 'BtnNada', 'BtnRestablecer', 'BtnAplicar', 'Estado', 'Carga', 'CargaTitulo', 'CargaBarra', 'CargaPct', 'CargaDetalle', 'CargaZona', 'CargaInfo', 'UpdCarga', 'BtnUpd', 'BtnUpdNo', 'BtnUpdGit','UpdTitulo', 'UpdTexto', 'BtnUpdBarra', 'UpdBarraTexto', 'VersionTxt', 'OrigBarra', 'OrigTexto', 'BtnIdioma', 'IdiomaTxt', 'BtnTema', 'TemaTxt', 'Marco', 'Raiz', 'Barra', 'Contenido', 'CargaDns', 'CargaDnsTitulo', 'CargaDnsLista', 'CargaCaja', 'CargaMarca', 'CargaSplash', 'CargaSplashTxt', 'CargaSplashPts', 'CargaSplashZona', 'CargaSplashBarra', 'BuscarCaja', 'BuscarLupa', 'BuscarBorrar', 'BuscarPista', 'Buscar', 'BuscarInfo') { $ui[$n] = $win.FindName($n) }
 
 # Numero de version (sale del version.txt de tu PC)
 function Poner-Version([bool]$vieja, [bool]$distinta) {
@@ -2262,7 +2325,7 @@ function Nuevo-Boton([string]$texto, [string]$color) {
     $b = New-Object Windows.Controls.Button
     $b.Style = $win.FindResource('Accion'); $b.Content = (Con-Enie $texto); $b.Margin = '0,10,8,0'
     if ($color) { $b.Background = (Pincel $color) }
-    if (($color -eq '#60A5FA') -or ($color -eq $ColorDrv)) { $b.Foreground = (Pincel '#0B1B33') }   # texto oscuro sobre el celeste
+    if (($color -eq '#60A5FA') -or ($color -eq $ColorDrv) -or ($color -eq $ColorViejo)) { $b.Foreground = (Pincel '#0B1B33') }   # texto oscuro sobre el celeste
     return $b
 }
 
@@ -2824,6 +2887,26 @@ function Editar-Foco {
     $ui.Estado.Text = (Con-Enie $aviso)
 }
 
+# Juegos con pantalla completa real (sin optimizaciones de pantalla completa ni escalado de Windows). Si la opcion ya esta
+# aplicada, al guardar se aplica la lista nueva en el momento: los que sacas vuelven a como estaban.
+function Editar-Fso {
+    if (@($script:JuegosDet).Count -eq 0) {
+        if (-not $script:Leido) { Avisar 'Elegir juegos' 'Espera a que termine de leer tu Windows (ahi se detectan tus juegos) y volve a tocar.' }
+        else { Avisar 'Elegir juegos' 'No se detecto ningun juego instalado (Steam, Epic, EA, Battle.net, Ubisoft, Riot, Xbox, GOG, Rockstar o Minecraft).' }
+        return
+    }
+    $actual = Leer-Lista-Fso
+    $r = Elegir-Lista 'Juegos en pantalla completa' ('A los juegos que marques se les apagan las optimizaciones de pantalla completa y el escalado de Windows (pantalla completa real).' + "`n" + 'Los que desmarques vuelven a como estaban. Los juegos en ventana o sin bordes usan el modo moderno siempre, esten o no en la lista.' + "`n" + 'Si un juego pierde el modo sin bordes moderno o el Alt+Tab tarda, sacalo de la lista.') (Items-De (Cat-JuegosFso) $actual) '' (Items-De (Cat-JuegosFso) $null) $true
+    if ($null -eq $r) { return }
+    $sel = @(Normalizar-Procesos $r)
+    Guardar-Lista-Fso $sel
+    Actualizar-Resumenes
+    $ap = (Test-Path -LiteralPath (Join-Path $BrioDir 'fso.txt'))
+    if (-not $ap) { $ui.Estado.Text = (Con-Enie 'Lista guardada. Se usa cuando apliques "Juegos en pantalla completa y en ventana".'); return }
+    $script:HerrTitulo = 'Juegos en pantalla completa'
+    Correr @([pscustomobject]@{ Nombre = 'Juegos en pantalla completa'; Ruta = $Rutas.Gaming; Vars = @{ XR_fso = 'S'; FSOSEL = '1'; FSOJ = ($sel -join ',') }; Cambios = 1; Visible = $false; Tipo = 'lista' }) $false 'Aplicando tu lista de juegos'
+}
+
 # Vuelve a aplicar la prioridad alta y/o la afinidad con la lista guardada, solo si ya estaban activas.
 # Si dejaste la lista de juegos vacia, se quitan (la lista manda).
 function Aplicar-ListaActiva([bool]$pri, [bool]$afi) {
@@ -2905,6 +2988,7 @@ $script:XbIcono = $null     # icono de advertencia de la Game Bar (solo se ve en
 $script:TxtJuegos = New-Object System.Collections.Generic.List[object]
 $script:TxtFondo = $null
 $script:TxtFoco = $null
+$script:TxtFso = $null
 $script:Tarjetas = @{}      # 'Pagina|id' -> @{ Card; Cb; Nota }
 $script:NoDisp = @{}        # 'Pagina|id' -> motivo por el que no es compatible con tu Windows
 $script:Estados = @{}       # 'Pagina|id' -> $true (ya aplicado), $false o $null
@@ -2943,7 +3027,7 @@ $Advertencias = @{
     'Gaming|pw'    = 'Con undervolt, overclock o una fuente justa, la PC puede colgarse o reiniciarse al abrir juegos. Si tenes un Ryzen X3D de dos bloques (7900X3D, 7950X3D, 9900X3D o 9950X3D), dejala sin marcar: el driver de AMD necesita el plan Equilibrado para estacionar el bloque sin V-Cache.'
     'Gaming|cpu'   = 'Mas consumo y calor; con undervolt u overclock puede volverse inestable. Si tenes un Ryzen X3D de dos bloques (7900X3D, 7950X3D, 9900X3D o 9950X3D), dejala sin marcar: el driver de AMD necesita el plan Equilibrado para estacionar el bloque sin V-Cache.'
     'Gaming|gf'    = 'En algunas PCs viejas puede dar problemas.'
-    'Gaming|wgo'   = 'En algun juego viejo puede cambiar como se ve la imagen en ventana.'
+    'Gaming|fso'   = 'En algun juego viejo puede cambiar como se ve la imagen. Si un juego elegido pierde el modo sin bordes moderno, sacalo de la lista.'
     'Gaming|ll'    = 'Es una funcion oculta que Microsoft todavia esta probando: si notas algo raro, restablecelo.'
     'Gaming|idle'  = 'Mucho mas consumo y calor todo el tiempo, no solo jugando. En notebooks o con mala refrigeracion el procesador puede bajar el turbo por temperatura y rendir menos. Si no notas mejora, restablecelo. Si tenes un Ryzen X3D de dos bloques (7900X3D, 7950X3D, 9900X3D o 9950X3D), dejala sin marcar: el driver de AMD necesita el plan Equilibrado para estacionar el bloque sin V-Cache.'
     'Gaming|msi'   = 'Si el driver no lo soporta, al reiniciar podes ver pantalla negra o quedarte sin internet (se arregla restableciendolo desde Modo seguro).'
@@ -2991,6 +3075,8 @@ $AvisosXbox = [ordered]@{
 
 # Opciones que necesitan un driver para funcionar bien: llevan un icono violeta de descarga y dicen cual bajar
 $ColorDrv = '#E879F9'
+# Naranja de los restos de versiones viejas de Brio (Herramientas, arriba de todo)
+$ColorViejo = '#FB923C'
 $Drivers = @{
     'Gaming|wf'  = 'Para apagar "Disable Upon Wired Connect" hace falta el driver de WiFi de la marca (Intel, Realtek o MediaTek), bajado de la pagina de tu placa madre. Con el driver generico de Windows esa opcion no aparece; lo demas se aplica igual.'
     'Gaming|nic' = 'Necesita el driver de red de la pagina de tu placa madre (Realtek, Intel o Killer). Con el driver generico de Windows casi no aparecen estas opciones.'
@@ -3135,6 +3221,17 @@ function Nueva-Tarjeta($it, $casillas, [bool]$marcada, [string]$pagina) {
         $sp.Children.Add($estadoTxt) | Out-Null
     }
 
+    if ($pagina -eq 'Gaming' -and $it.Id -eq 'fso') {
+        $script:TxtFso = Nota '' '#C3C8D0' '24,8,0,0'
+        $sp.Children.Add($script:TxtFso) | Out-Null
+        $fila = New-Object Windows.Controls.WrapPanel
+        $fila.Margin = '24,0,0,0'
+        $bE = Nuevo-Boton 'Elegir juegos'
+        $bE.Add_Click({ Editar-Fso })
+        $fila.Children.Add($bE) | Out-Null
+        $sp.Children.Add($fila) | Out-Null
+    }
+
     if ($pagina -eq 'Gaming' -and $it.Id -eq 'foc') {
         $script:TxtFoco = Nota '' '#C3C8D0' '24,8,0,0'
         $sp.Children.Add($script:TxtFoco) | Out-Null
@@ -3166,6 +3263,11 @@ function Actualizar-Resumenes {
     $tj = Resumen-De (Cat-Juegos) $L.juegos 'Tus juegos'
     foreach ($t in $script:TxtJuegos) { $t.Text = (Con-Enie $tj) }
     if ($script:TxtFondo) { $script:TxtFondo.Text = (Con-Enie (Resumen-De $AfiFondoCat $L.fondo 'Programas de fondo')) }
+    if ($script:TxtFso) {
+        $fs = Leer-Lista-Fso
+        $nd = @($script:JuegosDet | Where-Object { $_.Proc }).Count
+        $script:TxtFso.Text = $(if ($null -eq $fs) { if ($nd -gt 0) { [string]::Format((Con-Enie 'Pantalla completa real en todos los juegos que se detectan ({0}). Toca "Elegir juegos" para elegir cuales.'), $nd) } else { Con-Enie 'Pantalla completa real en todos los juegos que se detectan. Toca "Elegir juegos" para elegir cuales.' } } else { Con-Enie (Resumen-De (Cat-JuegosFso) $fs 'Pantalla completa real en') })
+    }
     if ($script:TxtFoco) {
         $tf = $(if ($null -eq $L.foco) { 'Se activa con cualquier juego a pantalla completa.' } else { Resumen-De (Cat-Juegos) $L.foco 'Se activa solo en' })
         $script:TxtFoco.Text = (Con-Enie $tf)
@@ -3380,15 +3482,15 @@ $OrdenOpc = @{
         # Apps, navegadores e IA: borrar apps basura es lo que mas libera
         'db', 'eb', 'ia', 'iap', 'iao', 'rc', 'edge', 'chr',
         # Privacidad y telemetria: primero lo que ademas corre en segundo plano (servicios y tareas)
-        'tel', 'tp', 'tps', 'pv', 'pvu', 'pvs', 'pve', 'pvv', 'pvm', 'cdp', 'clh', 'wer',
+        'tel', 'tp', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'cdp', 'clh', 'wer',
         # Interfaz y comodidad
-        'ad', 'bng', 'wg', 'tvb', 'et', 'cmc', 'cal', 'sch', 'sns', 'cam',
+        'ad', 'bng', 'wg', 'tvb', 'et', 'cmc', 'cal', 'sch', 'cam',
         # Puntos de restauracion y lo que borra partes de Windows (de mas a menos espacio liberado; el entorno de recuperacion al final)
         'rpo', 'rbs', 'drs', 'lang', 'acc', 'dold', 'dball', 'wre'
     )
     Gaming = @(
         # Graficos: HAGS hace falta para el Frame Generation; MPO solo arregla problemas; PcaSvc es comodidad
-        'gf', 'wgo', 'fso', 'msi', 'mpo', 'pca',
+        'gf', 'fso', 'msi', 'mpo', 'pca',
         # Modo juego y Game Bar: la grabacion de fondo es la que come FPS; el Modo Xbox no cambia FPS
         'dvr', 'gm', 'xb', 'notif', 'xm', 'xbt',
         # CPU y prioridad: afinidad y prioridad alta antes que los de efecto chico
@@ -3400,7 +3502,7 @@ $OrdenOpc = @{
         # Seguridad: VBS e integridad de memoria son las que mas FPS dan; Spectre solo en procesadores viejos y es la mas peligrosa
         'vbs', 'mi', 'spc',
         # Latencia, red, mouse y DNS
-        'tr', 'pe', 'nic', 'dup', 'wf', 'nag', 'pci', 'dsk', 'ms', 'vpf', 'esc', 'dns',
+        'tr', 'pe', 'nic', 'dup', 'wf', 'nag', 'ms', 'vpf', 'dns',
         # Comodidad
         'tk', 'dtk', 'foc', 'du', 'mae', 'wsr', 'stg', 'ext', 'hid', 'md'
     )
@@ -3551,7 +3653,6 @@ function Calcular-NoDisp($i, $cpu) {
     if (([int]$i.Wifi -eq 0) -or ([int]$i.Lan -eq 0)) { $r['Gaming|wf'] = 'No hace falta: es para PCs que tienen placa WiFi y de cable a la vez (las placas apagadas no cuentan).' }
     elseif ($i.WifiSinRed) { $r['Gaming|wf'] = 'Tu placa WiFi no ve ninguna red: puede que no tenga la antena puesta. Ponela y toca "Volver a leer los ajustes".' }
     if ($b -lt 19041) { $r['Gaming|gf'] = ($nv + 'Windows 10 2004 o mas nuevo. Tenes ' + $tuyo + '.') }
-    if ($b -lt 22000) { $r['Gaming|wgo'] = ($nv + 'Windows 11 (las optimizaciones para juegos en ventana no existen en Windows 10). Tenes ' + $tuyo + '.') }
     if (([int]$i.RamGB -lt 16) -or $i.Hdd) {
         $q = @()
         if ([int]$i.RamGB -lt 16) { $q += ('tenes ' + $i.RamGB + ' GB de RAM') }
@@ -5022,8 +5123,27 @@ $spH.Children.Add((Nueva-Herramienta 'Borrar una cuenta de esta PC' 'te muestra 
 $bSin = Nuevo-Boton 'Quitar la contrasena' '#60A5FA'; $bSin.Tag = 'al=S'
 $bCon = Nuevo-Boton 'Volver a usar contrasena'; $bCon.Tag = 'al=R'
 $spH.Children.Add(($script:CardSin = Nueva-Herramienta 'Entrar a Windows sin contrasena' 'tu cuenta pasa a ser local y sin contrasena. Si es una cuenta de Microsoft, te guia para pasarla a local.' 'entras directo a Windows.' 'cualquiera que prenda la PC entra, y no anda el Escritorio remoto.' @($bSin, $bCon))) | Out-Null
-# --- Herramienta: volver a encender el antivirus que apagaban las versiones viejas de Brio (la opcion ya no existe) ---
-$bAv = Nuevo-Boton 'Restaurar el antivirus' '#60A5FA'
+# --- Restos de versiones viejas de Brio: el antivirus apagado, el bloqueo en el archivo hosts y el programa de escala ---
+# Cada uno aparece solo si de verdad queda algo en la PC; si no queda nada, el recuadro entero queda oculto.
+# Van arriba de todo, en un recuadro naranja, y Herramientas muestra un relojito naranja en el menu.
+function Av-Viejo {
+    $d = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender'
+    if ((Leer-Reg $d 'DisableAntiSpyware') -eq 1) { return $true }
+    if ((Leer-Reg ($d + '\Real-Time Protection') 'DisableRealtimeMonitoring') -eq 1) { return $true }
+    if ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' 'EnableSmartScreen') -eq 0) { return $true }
+    if ([string](Leer-Reg 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer' 'SmartScreenEnabled') -eq 'Off') { return $true }
+    if ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Edge' 'SmartScreenEnabled') -eq 0) { return $true }
+    # La opcion vieja "Antivirus liviano" dejaba los analisis con 5 % de CPU
+    if ((Leer-Reg 'HKLM:\SOFTWARE\Microsoft\Windows Defender\Scan' 'AvgCPULoadFactor') -eq 5) { return $true }
+    return $false
+}
+# "Escala segun la resolucion" (v1.0.13 y v1.0.14): su tarea, su programa o la copia de la escala que tenias
+function Escala-Vieja {
+    $d = Join-Path $env:ProgramData 'Brio'
+    return ((Hay-Tarea 'BrioEscala') -or (Test-Path -LiteralPath (Join-Path $d 'BrioEscala.exe')) -or (Test-Path -LiteralPath (Join-Path $d 'escala.cfg')))
+}
+
+$bAv = Nuevo-Boton 'Restaurar el antivirus' $ColorViejo
 $bAv.Add_Click({
     if (-not (Confirmar 'Restaurar el antivirus' ('Vuelve a encender Defender y SmartScreen como vienen en Windows y quita las politicas que los apagaban.' + ' ' + 'Tambien devuelve el limite de CPU de los analisis a como viene en Windows.' + "`n`n" + 'La Proteccion contra alteraciones la encendes vos en Seguridad de Windows. Seguir?') 'Restaurar el antivirus' '#60A5FA' 'Cancelar')) { return }
     $script:HerrTitulo = 'Restaurar el antivirus'
@@ -5033,18 +5153,68 @@ $bAv.Add_Click({
         [pscustomobject]@{ Nombre = 'Restaurar el antivirus'; Ruta = $Rutas.Gaming; Vars = @{ XR_avl = 'R' }; Cambios = 1; Visible = $false; Tipo = 'herroculta' }
     ) $false 'Restaurando el antivirus'
 })
-$spH.Children.Add((Nueva-Herramienta 'Restaurar el antivirus de Windows' 'vuelve a encender Defender y SmartScreen si los apagaste con una version vieja de Brio.' 'la PC vuelve a estar protegida contra virus.' 'Smart App Control no vuelve sin reinstalar Windows.' @($bAv))) | Out-Null
-# --- Herramienta: quitar el bloqueo de telemetria que agregaban las versiones viejas (la opcion ya no existe). Solo aparece si queda algo ---
-$bHst = Nuevo-Boton 'Quitar el bloqueo viejo' '#60A5FA'
+$bHst = Nuevo-Boton 'Quitar el bloqueo viejo' $ColorViejo
 $bHst.Add_Click({
     if (-not (Confirmar 'Quitar el bloqueo de telemetria viejo' ('Saca del archivo hosts solo las lineas que agrego una version vieja de Brio para bloquear servidores de telemetria. El resto del archivo queda como estaba.' + "`n`n" + 'Seguir?') 'Quitar el bloqueo viejo' '#60A5FA' 'Cancelar')) { return }
     $script:HerrTitulo = 'Quitar el bloqueo de telemetria viejo'
     Correr @([pscustomobject]@{ Nombre = 'Quitar el bloqueo de telemetria viejo'; Ruta = $Rutas.Debloat; Vars = @{ XR_hst = 'R' }; Cambios = 1; Visible = $false; Tipo = 'herroculta' }) $false 'Quitando el bloqueo de telemetria viejo'
 })
-if (Hosts-Viejo) { $spH.Children.Add((Nueva-Herramienta 'Quitar el bloqueo de telemetria de una version vieja' 'saca las lineas que una version vieja de Brio agrego al archivo hosts para bloquear servidores de telemetria. El resto del archivo queda como estaba.' 'Windows Update vuelve a llegar al servidor de compatibilidad (sin eso puede no ofrecerte la version nueva) y Defender deja de avisar por esas lineas.' 'ninguna: la version actual de Brio ya no hace ese bloqueo.' @($bHst))) | Out-Null }
+$bEsc = Nuevo-Boton 'Quitar el programa viejo' $ColorViejo
+$bEsc.Add_Click({
+    if (-not (Confirmar 'Quitar Escala segun la resolucion' ('Quita el programa BrioEscala que instalo una version vieja de Brio y te devuelve la escala de la pantalla y el tamano del cursor que tenias antes.' + "`n`n" + 'Seguir?') 'Quitar el programa viejo' '#60A5FA' 'Cancelar')) { return }
+    $script:HerrTitulo = 'Quitar Escala segun la resolucion'
+    Correr @([pscustomobject]@{ Nombre = 'Quitar Escala segun la resolucion'; Ruta = $Rutas.Gaming; Vars = @{ XR_esc = 'R' }; Cambios = 1; Visible = $false; Tipo = 'herroculta' }) $false 'Quitando el programa viejo'
+})
+
+$script:CajaViejos = New-Object Windows.Controls.Border
+$script:CajaViejos.CornerRadius = 10; $script:CajaViejos.BorderThickness = 1.5; $script:CajaViejos.Padding = '12,12,12,2'; $script:CajaViejos.Margin = '0,0,0,14'
+$script:CajaViejos.BorderBrush = (Pincel $ColorViejo)
+$script:CajaViejos.Background = (Pincel '#2A1F17')
+$script:CajaViejos.Visibility = 'Collapsed'
+$spV = New-Object Windows.Controls.StackPanel
+$cabV = New-Object Windows.Controls.StackPanel
+$cabV.Orientation = 'Horizontal'; $cabV.Margin = '2,0,0,4'
+$icV = Nuevo-Texto ([string][char]0xE81C) 16 $ColorViejo $false
+$icV.FontFamily = 'Segoe MDL2 Assets'; $icV.VerticalAlignment = 'Center'; $icV.Margin = '0,0,10,0'
+$cabV.Children.Add($icV) | Out-Null
+$cabV.Children.Add((Nuevo-Texto 'Quedo algo de una version vieja de Brio' 15 $ColorViejo $true)) | Out-Null
+$spV.Children.Add($cabV) | Out-Null
+$txV = Nuevo-Texto 'Brio ya no hace estos cambios, pero en tu PC siguen puestos. Quitalos con un toque: cuando no quede nada, este recuadro desaparece.' 12.5 '#C3C8D0' $false
+$txV.Margin = '2,0,0,12'
+$spV.Children.Add($txV) | Out-Null
+$script:CardAv = Nueva-Herramienta 'Restaurar el antivirus de Windows' 'vuelve a encender Defender y SmartScreen, que apago una version vieja de Brio, y devuelve el limite de CPU de los analisis.' 'la PC vuelve a estar protegida contra virus.' 'Smart App Control no vuelve sin reinstalar Windows.' @($bAv)
+$script:CardHst = Nueva-Herramienta 'Quitar el bloqueo de telemetria de una version vieja' 'saca las lineas que una version vieja de Brio agrego al archivo hosts para bloquear servidores de telemetria. El resto del archivo queda como estaba.' 'Windows Update vuelve a llegar al servidor de compatibilidad (sin eso puede no ofrecerte la version nueva) y Defender deja de avisar por esas lineas.' 'ninguna: la version actual de Brio ya no hace ese bloqueo.' @($bHst)
+$script:CardEsc = Nueva-Herramienta 'Quitar Escala segun la resolucion' 'quita el programa BrioEscala, que instalo una version vieja de Brio para cambiar la escala segun la resolucion, y te devuelve la escala y el cursor que tenias.' 'deja de correr un programa de fondo que ya no se usa.' 'ninguna: la opcion ya no existe en Brio.' @($bEsc)
+foreach ($cV in @($script:CardAv, $script:CardHst, $script:CardEsc)) {
+    Caja-Borde $cV $ColorViejo
+    $cV.Tag.Reposo = 200; $cV.BorderThickness = 1.5
+    $cV.BorderBrush = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromArgb(200, $cV.Tag.Color.R, $cV.Tag.Color.G, $cV.Tag.Color.B))
+    $cV.Visibility = 'Collapsed'
+    $spV.Children.Add($cV) | Out-Null
+}
+$script:CajaViejos.Child = $spV
+
+# Muestra solo los restos que quedan (y el relojito de Herramientas en el menu). Se llama al abrir y despues de cada lectura de Windows.
+function Actualizar-Viejos {
+    $hay = 0
+    foreach ($par in @(@($script:CardAv, { Av-Viejo }), @($script:CardHst, { Hosts-Viejo }), @($script:CardEsc, { Escala-Vieja }))) {
+        $si = $false
+        try { $si = [bool](& $par[1]) } catch { }
+        $par[0].Visibility = $(if ($si) { 'Visible' } else { 'Collapsed' })
+        if ($si) { $hay++ }
+    }
+    $script:CajaViejos.Visibility = $(if ($hay -gt 0) { 'Visible' } else { 'Collapsed' })
+    if ($ui.VieHerr) {
+        $ui.VieHerr.Visibility = $script:CajaViejos.Visibility
+        $ui.VieHerr.ToolTip = $(if ($hay -eq 1) { Con-Enie 'Quedo algo de una version vieja de Brio. Toca para verlo.' } else { [string]::Format((Con-Enie 'Quedaron {0} cosas de una version vieja de Brio. Toca para verlas.'), $hay) })
+    }
+}
+
 # Orden en pantalla: primero lo de la cuenta y reparar Windows; el resto queda despues de esas tres
 $posH = 1
 foreach ($cH in @($script:CardSin, $cardLocal, $script:CardRep)) { $spH.Children.Remove($cH); $spH.Children.Insert($posH, $cH); $posH++ }
+# Los restos de versiones viejas, arriba de todo (si no queda nada no se ven)
+$spH.Children.Insert(0, $script:CajaViejos)
 $Paginas.Herr = $spH
 
 # --- Pagina Configs (por dentro se llama Adicional): configs de juegos y apps que subo a GitHub ---
@@ -5726,19 +5896,15 @@ function Actualizar-Cuentas([bool]$denuevo = $false) {
 # El id original quedo para la parte principal. Todo perfil que tiene la original tiene tambien las nuevas, asi cada perfil
 # aplica exactamente lo mismo que antes (lo revisa tests\Verificar-Opciones.ps1).
 $Divididas = [ordered]@{
-    'Debloat|pv'   = @('pvu', 'pvs', 'pve', 'pvv', 'pvm')
+    'Debloat|pv'   = @('pvu', 'pvs', 'pve', 'pvm')
     'Debloat|ad'   = @('bng')
-    'Debloat|sch'  = @('sns')
     'Debloat|fx'   = @('trn')
     'Debloat|wg'   = @('tvb')
     'Debloat|cdp'  = @('clh')
     'Debloat|rap'  = @('sud')
     'Debloat|leg'  = @('apl', 'wer')
-    'Debloat|tp'   = @('tps')
     'Debloat|ia'   = @('iap', 'iao')
-    'Gaming|gf'    = @('wgo')
     'Gaming|ext'   = @('hid')
-    'Gaming|pe'    = @('pci', 'dsk')
 }
 $Perfiles = @(
     [pscustomobject]@{
@@ -5747,7 +5913,7 @@ $Perfiles = @(
         Ideal = 'cualquier PC, incluso la de alguien que no sabe de esto.'
         NoToca = 'la seguridad, el procesador, los drivers ni tus programas: solo borra lo que viene de fabrica (WhatsApp, Xbox y la Store quedan).'
         Adv = 'borrar las apps basura no tiene restablecimiento: si queres alguna, la reinstalas desde la Store. Antes de aplicar te pregunta que usas (OneDrive, apps, Copilot, ubicacion) y eso lo deja como esta.'
-        D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvv', 'pvm', 'tp', 'tps', 'eb', 'ia', 'iap', 'iao', 'sv', 'db')
+        D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'tp', 'eb', 'ia', 'iap', 'iao', 'sv', 'db')
         G = @('tk', 'du', 'gm', 'ext', 'md')
     },
     [pscustomobject]@{
@@ -5756,7 +5922,7 @@ $Perfiles = @(
         Ideal = 'cualquier PC que queres que ande mas rapida y liviana, sin tocar la seguridad ni los ajustes de juego.'
         NoToca = 'el antivirus, BitLocker, la integridad de memoria ni VBS, los drivers de Windows Update, ni los ajustes de juego competitivo (mouse, procesador, plan de energia, temporizador y red).'
         Adv = 'borrar las apps basura no tiene restablecimiento: si queres alguna, la reinstalas desde la Store. Antes de aplicar te pregunta que usas (OneDrive, apps, Copilot, ubicacion, programas al prender la PC) y eso lo deja como esta.'
-        D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvv', 'pvm', 'tp', 'tps', 'eb', 'ia', 'iap', 'iao', 'sv', 'db', 'hib', 'fx', 'trn', 'sch', 'sns', 'ini', 'tsk', 'fsb', 'upd')
+        D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'tp', 'eb', 'ia', 'iap', 'iao', 'sv', 'db', 'hib', 'fx', 'trn', 'sch', 'ini', 'tsk', 'fsb', 'upd')
         G = @('tk', 'du', 'gm', 'ext', 'md', 'pca', 'stg')
     },
     [pscustomobject]@{
@@ -5775,7 +5941,7 @@ $Perfiles = @(
         NoToca = 'el antivirus, BitLocker, la integridad de memoria ni VBS, ni los ajustes de juego competitivo. Tampoco apaga los servicios de Xbox ni Gaming Services: Game Pass y Minecraft siguen andando.'
         Adv = 'la zona wifi movil deja de andar y Windows deja de buscar problemas solo. Borrar las apps basura no tiene restablecimiento. Juntar los servicios se aplica al reiniciar. En reposo ronda los 2,5 a 3 GB: bajar de ahi solo se logra con una imagen de Windows recortada.'
         Estima = '2,5 a 3,5 GB de RAM y 0 a 2 % de CPU, sin nada abierto en Windows 11 (estimado, no medido; depende del hardware y los drivers).'
-        D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvv', 'pvm', 'tp', 'tps', 'eb', 'ia', 'iap', 'iao', 'sv', 'rsv', 'svh', 'mc', 'ofb', 'db', 'fx', 'trn', 'sch', 'sns', 'ini', 'tsk', 'cdp', 'clh', 'fsb', 'rap', 'sud', 'upd')
+        D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'tp', 'eb', 'ia', 'iap', 'iao', 'sv', 'rsv', 'svh', 'mc', 'ofb', 'db', 'fx', 'trn', 'sch', 'ini', 'tsk', 'cdp', 'clh', 'fsb', 'rap', 'sud', 'upd')
         G = @('tk', 'du', 'gm', 'ext', 'md', 'pca', 'stg')
         # "Diagnostico en manual" (dia) paso a ser un servicio de "Servicios del Sistema": el perfil lo sigue apagando
         Rsv = @('dia')
@@ -5787,7 +5953,7 @@ $Perfiles = @(
         NoToca = 'Windows Update, BitLocker, el antivirus, los ajustes de juego competitivo, ni Edge ni Chrome. Crea un punto de restauracion antes de empezar.'
         Adv = 'quedas sin Store, sin impresion y, si no lo usas, sin Bluetooth, y dejan de andar WSL, Docker y las maquinas virtuales. Si tenes Riot Vanguard, se borra: reinicia la PC antes de volver a instalarlo. Para pasar de ahi hace falta una ISO recortada (tiny11 o NTLite): desde una Windows instalada no se llega a 0,5 GB.'
         Estima = 'alrededor de 3 GB de RAM en uso, sin nada abierto en Windows 11 (medido en una PC real; varia con el hardware y los drivers). Para bajar de ahi hace falta una ISO recortada (tiny11 o NTLite).'
-        D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvv', 'pvm', 'tp', 'tps', 'eb', 'ia', 'iap', 'iao', 'sv', 'rsv', 'svh', 'mc', 'ofb', 'db', 'hib', 'fx', 'trn', 'sch', 'sns', 'ini', 'tsk', 'cdp', 'clh', 'fsb', 'rap', 'sud', 'upd', 'rmin', 'nvx', 'nvt', 'thm', 'leg', 'apl', 'wer', 'bt', 'msx', 'old', 'usv')
+        D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'tp', 'eb', 'ia', 'iap', 'iao', 'sv', 'rsv', 'svh', 'mc', 'ofb', 'db', 'hib', 'fx', 'trn', 'sch', 'ini', 'tsk', 'cdp', 'clh', 'fsb', 'rap', 'sud', 'upd', 'rmin', 'nvx', 'nvt', 'thm', 'leg', 'apl', 'wer', 'bt', 'msx', 'old', 'usv')
         G = @('tk', 'du', 'gm', 'ext', 'hid', 'md', 'pca', 'stg', 'mi', 'vbs', 'wsr', 'dvr')
         # Opciones sueltas que pasaron a ser servicios de "Servicios del Sistema" (De en $Elegibles.rsv): el perfil los sigue apagando
         Rsv = @('rnet', 'rdp', 'dia')
@@ -5798,7 +5964,7 @@ $Perfiles = @(
         Ideal = 'una notebook para estudiar, trabajar o usar todos los dias: la bateria dura mas y anda mas liviana.'
         NoToca = 'la seguridad, la hibernacion (la notebook la usa cuando se queda sin bateria), los drivers de Windows Update, tus programas ni el rendimiento enchufada.'
         Adv = 'borrar las apps basura no tiene restablecimiento: si queres alguna, la reinstalas desde la Store.'
-        D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvv', 'pvm', 'tp', 'tps', 'eb', 'ia', 'iap', 'iao', 'sv', 'db', 'fx', 'trn', 'ini', 'tsk', 'upd')
+        D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'tp', 'eb', 'ia', 'iap', 'iao', 'sv', 'db', 'fx', 'trn', 'ini', 'tsk', 'upd')
         G = @('tk', 'du', 'gm', 'ext', 'md', 'nb')
     },
     [pscustomobject]@{
@@ -5816,8 +5982,8 @@ $Perfiles = @(
         Ideal = 'una PC justa o vieja que necesita todo el rendimiento del sistema, sabiendo lo que haces.'
         NoToca = 'la integridad de memoria ni VBS, los ajustes de juego competitivo (mouse, prioridad, afinidad, plan de energia, temporizador y red), ni Edge ni Chrome. Crea un punto de restauracion antes de empezar.'
         Adv = 'si apagas BitLocker, se borra Riot Vanguard y se cierra Riot (lo reinstalas abriendo el cliente de Riot): REINICIA LA PC SIN FALTA antes de volver a instalarlo (o abrir VALORANT o LoL), o pueden salir errores y bucles de instalacion. Los drivers los actualizas vos, salvo que en las preguntas elijas que Windows Update los siga instalando.'
-        D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvv', 'pvm', 'tp', 'tps', 'eb', 'su', 'ia', 'iap', 'iao', 'hib', 'fx', 'trn', 'sch', 'sns', 'sv', 'wud', 'db', 'bl', 'ter', 'ini', 'tsk', 'cdp', 'clh', 'fsb', 'rap', 'sud', 'upd', 'old')
-        G = @('tk', 'du', 'gm', 'ext', 'hid', 'md', 'pj', 'xb', 'gf', 'wgo', 'pca', 'ram', 'sm', 'stg', 'wsr')
+        D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'tp', 'eb', 'su', 'ia', 'iap', 'iao', 'hib', 'fx', 'trn', 'sch', 'sv', 'wud', 'db', 'bl', 'ter', 'ini', 'tsk', 'cdp', 'clh', 'fsb', 'rap', 'sud', 'upd', 'old')
+        G = @('tk', 'du', 'gm', 'ext', 'hid', 'md', 'pj', 'xb', 'gf', 'pca', 'ram', 'sm', 'stg', 'wsr')
     }
 )
 
@@ -6159,7 +6325,7 @@ $NavColores = @{ Apps = @('#18243A', '#223454', '#60A5FA', '#D6EEFF'); Adicional
 if ($script:Claro) { $NavColores = @{ Apps = @('#EFF6FF', '#DBEAFE', '#1D4ED8', '#1E3A8A'); Adicional = @('#EFF6FF', '#DBEAFE', '#1D4ED8', '#1E3A8A') } }
 function Ir-A([string]$p) {
     if ($script:Buscando -or $ui.Buscar.Text) { Terminar-Busqueda }
-    if ($p -eq 'Herr') { try { Actualizar-Cuentas } catch { } }
+    if ($p -eq 'Herr') { try { Actualizar-Cuentas } catch { }; try { Actualizar-Viejos } catch { } }
     $ui.BuscarCaja.Visibility = $(if ($p -in $PagBusca) { 'Visible' } else { 'Collapsed' })
     $script:Pagina = $p
     foreach ($k in $Nav.Keys) {
@@ -6210,6 +6376,66 @@ function Ir-A([string]$p) {
         Aplicar-ListaActiva $true $true
         if (-not $script:Ocupado) { $ui.Estado.Text = (Con-Enie ('Se sumaron ' + $nn + ' juegos nuevos instalados a tu lista.')) }
     }
+}
+
+# Opciones "Desactualizada" (aplicadas con una version vieja): iconito ! amarillo al lado del nombre de su pagina en el menu.
+# Tocarlo lleva a la pagina, abre la categoria y muestra la tarjeta; si hay varias, cada toque va a la siguiente.
+$script:Viejas = @()
+$script:VieIdx = @{ Debloat = -1; Gaming = -1 }
+function Actualizar-IconosViejas {
+    foreach ($p in 'Debloat', 'Gaming') {
+        $ic = $ui['Vie' + $p]
+        if (-not $ic) { continue }
+        $n = @($script:Viejas | Where-Object { $_.StartsWith($p + '|') }).Count
+        $ic.Visibility = $(if ($n -gt 0) { 'Visible' } else { 'Collapsed' })
+        $ic.ToolTip = $(if ($n -eq 1) { Con-Enie 'Hay una opcion desactualizada. Toca el ! para ir a ella.' } else { [string]::Format((Con-Enie 'Hay {0} opciones desactualizadas. Toca el ! para ir a la primera (cada toque va a la siguiente).'), $n) })
+    }
+}
+# Las desactualizadas de la pagina en el orden en que se ven
+function Viejas-EnOrden([string]$p) {
+    $de = @($script:Viejas | Where-Object { $_.StartsWith($p + '|') -and $script:Tarjetas.ContainsKey($_) })
+    $orden = @()
+    foreach ($h in @(Hijos-Panel $Paginas[$p])) {
+        if (-not (Es-Plegable $h)) { continue }
+        foreach ($c in @($h.Tag.Grid.Children)) { foreach ($k in $de) { if ($script:Tarjetas[$k].Card -eq $c) { $orden += $k } } }
+    }
+    return , $orden
+}
+function Ir-Vieja([string]$p) {
+    if ($script:Ocupado) { return }
+    $lista = Viejas-EnOrden $p
+    if ($lista.Count -eq 0) { Ir-A $p; return }
+    if (($script:Pagina -ne $p) -or $script:Buscando -or $ui.Buscar.Text) { $script:VieIdx[$p] = -1; Ir-A $p }
+    $script:VieIdx[$p] = ($script:VieIdx[$p] + 1) % $lista.Count
+    $k = $lista[$script:VieIdx[$p]]
+    $t = $script:Tarjetas[$k]
+    $cab = $script:CabDe[$t.Cb]
+    if ($cab -and $cab.Tag.Plegada) {
+        $cab.IsChecked = $true; $cab.Tag.Plegada = $false
+        [void]$script:Plegadas.Remove($cab.Tag.Clave); Guardar-Plegadas
+        Cabeza-Mostrar $cab
+    }
+    # Borde amarillo que titila unas veces
+    $c = $t.Card
+    $col = Color-Tema '#E5B567'
+    $c.BorderBrush = New-Object Windows.Media.SolidColorBrush $col
+    $an = [Windows.Media.Animation.ColorAnimation]::new([Windows.Media.Color]::FromArgb(40, $col.R, $col.G, $col.B), [Windows.Duration]::new([TimeSpan]::FromMilliseconds(420)))
+    $an.AutoReverse = $true; $an.RepeatBehavior = New-Object Windows.Media.Animation.RepeatBehavior 4
+    $c.BorderBrush.BeginAnimation([Windows.Media.SolidColorBrush]::ColorProperty, $an)
+    $script:VieCard = $c
+    $win.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::Loaded, [Action] { $script:VieCard.BringIntoView() }) | Out-Null
+    $ui.Estado.Text = $(if ($lista.Count -gt 1) { [string]::Format((Con-Enie 'Desactualizada {0} de {1}: aplicala de nuevo para tener la version nueva. Toca el ! otra vez para ir a la siguiente.'), ($script:VieIdx[$p] + 1), $lista.Count) } else { Con-Enie 'Desactualizada: aplicala de nuevo para tener la version nueva.' })
+}
+function Ir-Restos {
+    if ($script:Ocupado) { return }
+    Ir-A 'Herr'
+    $c = $script:CajaViejos
+    if ($c.Visibility -ne 'Visible') { return }
+    $col = Color-Tema $ColorViejo
+    $c.BorderBrush = New-Object Windows.Media.SolidColorBrush $col
+    $an = [Windows.Media.Animation.ColorAnimation]::new([Windows.Media.Color]::FromArgb(40, $col.R, $col.G, $col.B), [Windows.Duration]::new([TimeSpan]::FromMilliseconds(420)))
+    $an.AutoReverse = $true; $an.RepeatBehavior = New-Object Windows.Media.Animation.RepeatBehavior 3
+    $c.BorderBrush.BeginAnimation([Windows.Media.SolidColorBrush]::ColorProperty, $an)
 }
 
 function Bloquear([bool]$si) {
@@ -6882,6 +7108,9 @@ function Aplicar-Lectura($s) {
     else { $script:EstadoLeido = 'No se pudo leer el estado de Windows. Proba con "Volver a leer los ajustes".'; $script:LeidoPag = $null }
     $script:Leido = $true
     # Programitas de Gaming (BrioAfinidad, BrioRAM, BrioTimer, BrioTeclado, BrioFoco) que puso una version vieja: se actualizan solos
+    $script:Viejas = @($viejos)
+    try { Actualizar-IconosViejas } catch { }
+    try { Actualizar-Viejos } catch { }
     $script:ProgViejos = @($viejos | Where-Object { $_ -in 'Gaming|afi', 'Gaming|ram', 'Gaming|tr', 'Gaming|dtk', 'Gaming|foc' })
     if (($script:ProgViejos.Count -gt 0) -and (-not $script:ProgActualizados)) { $progTimer.Start() }
 }
@@ -7282,7 +7511,7 @@ function Mostrar-Dns($d) {
 
 function Limpiar-Variables {
     foreach ($v in @(Get-ChildItem Env: | Where-Object { ($_.Name -like 'XR_*') -or ($_.Name -like 'XSEL_*') })) { Remove-Item -LiteralPath ('Env:' + $v.Name) -ErrorAction SilentlyContinue }
-    foreach ($n in 'XUCA_AUTO', 'PRIOJ', 'PRIOSYNC', 'AFIAPP', 'AFIJ', 'AFIF', 'AFIJX', 'AFIFX', 'AFIJT', 'AFIFT', 'CLEAN_BIN', 'CLEAN_GPU', 'CLEAN_RP', 'CLEAN_APPS', 'CLEAN_OLD', 'CLEAN_LAUNCH', 'CLEAN_BRW', 'CLEAN_EVT', 'CLEAN_DISM', 'CLEAN_DL', 'XUCA_DRVAPP', 'XUCA_DRVPRUEBA', 'XUCA_INFO', 'XNOTEBOOK', 'XINI_EXTRA', 'XREP_RAPIDO', 'XREP_WU', 'XUPG_ISO', 'XUPG_OK', 'XUPG_FORZAR') { Remove-Item -LiteralPath ('Env:' + $n) -ErrorAction SilentlyContinue }
+    foreach ($n in 'XUCA_AUTO', 'PRIOJ', 'PRIOSYNC', 'AFIAPP', 'AFIJ', 'AFIF', 'AFIJX', 'AFIFX', 'AFIJT', 'AFIFT', 'CLEAN_BIN', 'CLEAN_GPU', 'CLEAN_RP', 'CLEAN_APPS', 'CLEAN_OLD', 'CLEAN_LAUNCH', 'CLEAN_BRW', 'CLEAN_EVT', 'CLEAN_DISM', 'CLEAN_DL', 'XUCA_DRVAPP', 'XUCA_DRVPRUEBA', 'XUCA_INFO', 'XNOTEBOOK', 'XINI_EXTRA', 'XREP_RAPIDO', 'XREP_WU', 'XUPG_ISO', 'XUPG_OK', 'XUPG_FORZAR', 'FSOSEL', 'FSOJ') { Remove-Item -LiteralPath ('Env:' + $n) -ErrorAction SilentlyContinue }
 }
 
 function Correr($tareas, [bool]$reinicio, [string]$tituloCarga) {
@@ -7681,6 +7910,10 @@ $ui.NavDebloat.Add_Click({ Ir-A 'Debloat' })
 $ui.NavGaming.Add_Click({ Ir-A 'Gaming' })
 $ui.NavLimpieza.Add_Click({ Ir-A 'Limpieza' })
 $ui.NavHerr.Add_Click({ Ir-A 'Herr' })
+$ui.VieDebloat.Add_PreviewMouseLeftButtonDown({ param($s, $e) $e.Handled = $true; Ir-Vieja 'Debloat' })
+$ui.VieGaming.Add_PreviewMouseLeftButtonDown({ param($s, $e) $e.Handled = $true; Ir-Vieja 'Gaming' })
+$ui.VieHerr.Add_PreviewMouseLeftButtonDown({ param($s, $e) $e.Handled = $true; Ir-Restos })
+Actualizar-Viejos
 $ui.NavApps.Add_Click({ Ir-A 'Apps' })
 $ui.NavAdicional.Add_Click({ Ir-A 'Adicional' })
 $ui.BtnRefrescar.Add_Click({ Refrescar-Estado })
@@ -8139,21 +8372,10 @@ function Aplicar-Seleccion([string]$perfil = '') {
         } else { $vG['PTRBASE'] = [string]$bv }
     }
 
-    if ($selG -contains 'esc') {
-        # Resolucion base: de ahi para arriba se sube la escala de Windows
-        $eb = $null
-        while ($true) {
-            $t = Pedir-Texto (Con-Enie 'Resolucion base') (Con-Enie 'Escribi la resolucion base, por ejemplo 1920x1080 (o solo el ancho, 1920). Cuando uses una resolucion mayor, Brio sube la escala de Windows para que todo se vea del mismo tamano; con la misma o una menor no toca nada.') '1920x1080'
-            if ($null -eq $t) { break }
-            if ($t.Trim() -match '^(\d{3,5})\s*(?:[xX*]\s*\d{3,5})?$') { $w = [int]$Matches[1]; if (($w -ge 640) -and ($w -le 15360)) { $eb = $w; break } }
-            Avisar 'Resolucion base' 'Escribi algo como 1920x1080 o solo 1920.'
-        }
-        if ($null -eq $eb) {
-            $Casillas.Gaming['esc'].IsChecked = $false; $vG.Remove('XR_esc')
-            Actualizar-Contador
-            $selD = Elegidas 'Debloat'; $selG = Elegidas 'Gaming'
-            if (($selD.Count + $selG.Count) -eq 0) { return }
-        } else { $vG['ESCBASE'] = [string]$eb }
+    if ($selG -contains 'fso') {
+        # Juegos con pantalla completa real: los que elegiste (sin lista, el script toma todos los que detecta)
+        $fs = Leer-Lista-Fso
+        if ($null -ne $fs) { $vG['FSOSEL'] = '1'; $vG['FSOJ'] = (@($fs) -join ',') }
     }
 
     $vD = @{}
@@ -8593,7 +8815,15 @@ $win.Add_PreviewKeyDown({
     elseif (($k -eq 'F') -and ($ui.BuscarCaja.Visibility -eq 'Visible') -and $ui.Buscar.IsEnabled) { $ui.Buscar.Focus() | Out-Null; $ui.Buscar.SelectAll(); $e.Handled = $true }
 })
 
-$win.Add_ContentRendered({ Marca-Inicio 'ventana dibujada'; Buscar-Actualizacion; Cargar-Configs $false })
+$win.Add_ContentRendered({ Marca-Inicio 'ventana dibujada'; Buscar-Actualizacion; Cargar-Configs $false; $leerFondo.Start() })
+# Un rato despues de abrir se lee Windows de fondo (sin pantalla de carga): asi el ! de las desactualizadas sale en el menu
+# sin tener que entrar a la pagina. Si entras a una pagina de ajustes mientras tanto, se muestra la carga hasta que termine.
+$leerFondo = New-Object Windows.Threading.DispatcherTimer
+$leerFondo.Interval = [TimeSpan]::FromMilliseconds(1500)
+$leerFondo.Add_Tick({
+    $leerFondo.Stop()
+    if ((-not $script:Leido) -and (-not $script:Lectura) -and (-not $script:Ocupado)) { Refrescar-Estado $null $true }
+})
 
 # Si algo falla al tocar un boton, la app no se cierra: el error queda anotado en logs\app_errores.txt y se avisa.
 $script:EnError = $false
