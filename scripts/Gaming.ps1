@@ -3335,64 +3335,59 @@ $ListaOpciones = @(
         }
     },
     @{
-        Id = 'wgo'; Seccion = 'GRAFICOS'
-        Q = '- Desea activar las optimizaciones para juegos en ventana? (Modo moderno en ventana y sin bordes; solo Windows 11)'
-        Hace = 'activa "Optimizaciones para juegos en ventana": los juegos DirectX 10 y 11 en ventana o sin bordes usan el modo moderno de presentacion. Tip: si al hacer Alt+Tab desde un juego en pantalla completa la pantalla se pone negra un momento, proba jugar en ventana sin bordes con esto activado.'
-        Favor = 'menos latencia en ventana y sin bordes, y ahi tambien andan Auto HDR y la frecuencia variable (G-Sync o FreeSync).'
-        Contra = 'en algun juego viejo puede cambiar como se ve; R lo vuelve atras.'
-        Saltar = {
-            if ((Respuesta 'wgo') -ne 'S') { return $false }
-            # "Optimizaciones para juegos en ventana" existe solo en Windows 11 (22000 o mas)
-            if (($Build -gt 0) -and ($Build -lt 22000)) { Log 'SALTADO' ('Juegos en ventana: necesita Windows 11 - build ' + $Build); return $true }
-            return $false
-        }
-        S = {
-            Opt-Ini 'Optimizaciones para juegos en ventana'
-            Resps (Act 'DX' 'SwapEffectUpgradeEnable=1;')
-            Opt-Fin 'Juegos en ventana optimizados (cerra y abri el juego)'
-        }
-        R = {
-            Opt-Ini 'Optimizaciones para juegos en ventana (restaurar)'
-            Resps (Act 'DX' 'SwapEffectUpgradeEnable=DEL;')
-            Opt-Fin 'Optimizaciones para juegos en ventana como las deja Windows'
-        }
-    },
-    @{
+        # v1.0.15: junta "Optimizaciones para juegos en ventana" (wgo) y "Sin optimizacion de pantalla completa" (fso).
+        # Los juegos se eligen en la app ("Elegir juegos"): FSOSEL=1 y FSOJ=procesos elegidos (vacio = ninguno). Sin FSOSEL van todos los detectados.
         Id = 'fso'; Seccion = 'GRAFICOS'
-        Q = '- Desea que tus juegos no usen las optimizaciones de pantalla completa ni el escalado de Windows? (Se aplica a los juegos detectados)'
-        Hace = 'a cada juego instalado le marca "Deshabilitar optimizaciones de pantalla completa" y "Invalidar el escalado de DPI alto: lo hace la Aplicacion" (Propiedades > Compatibilidad).'
-        Favor = 'menos latencia de entrada en pantalla completa y el juego controla su propio escalado, sin que Windows lo estire.'
-        Contra = 'solo toca los juegos que se detectan solos (Steam, Epic, EA, etc.); si un juego pierde el modo ventana sin bordes moderno, R lo vuelve atras. Hay que cerrar y abrir el juego.'
+        Q = '- Desea optimizar tus juegos en pantalla completa y en ventana? (Ventana y sin bordes con el modo moderno; en los juegos que elijas, pantalla completa real)'
+        Hace = 'activa "Optimizaciones para juegos en ventana" (solo Windows 11): los juegos DirectX 10 y 11 en ventana o sin bordes usan el modo moderno de presentacion. Ademas, a los juegos que elijas con "Elegir juegos" les marca "Deshabilitar optimizaciones de pantalla completa" e "Invalidar el escalado de DPI alto: lo hace la Aplicacion" (Propiedades > Compatibilidad). Si nunca elegiste, van todos los juegos que se detectan solos (Steam, Epic, EA, etc.).'
+        Favor = 'menos latencia en ventana, sin bordes y en pantalla completa. En ventana tambien andan Auto HDR y la frecuencia variable (G-Sync o FreeSync), y cada juego elegido controla su propio escalado, sin que Windows lo estire.'
+        Contra = 'en algun juego viejo puede cambiar como se ve. Si un juego elegido pierde el modo sin bordes moderno o el Alt+Tab tarda, sacalo de la lista. Hay que cerrar y abrir el juego.'
         S = {
-            Opt-Ini 'Compatibilidad de juegos (pantalla completa y DPI)'
+            Opt-Ini 'Juegos en pantalla completa y en ventana'
+            # Parte 1: juegos en ventana (no existe en Windows 10)
+            if (($Build -gt 0) -and ($Build -lt 22000)) { Log 'INFO' ('Juegos en ventana: necesita Windows 11 - build ' + $Build + '; solo se ajusta la pantalla completa') }
+            else { Resps (Act 'DX' 'SwapEffectUpgradeEnable=1;') }
+            # Parte 2: pantalla completa y DPI de los juegos elegidos
             $lay = 'HKCU\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers'
             $bak = Join-Path (Join-Path $env:ProgramData 'Brio') 'fso.txt'
-            $guardado = @{}
+            $guardado = [ordered]@{}
             if (Test-Path -LiteralPath $bak) { foreach ($l in (Get-Content -LiteralPath $bak)) { $c = $l -split "`t"; if ($c.Count -ge 1 -and $c[0]) { $guardado[$c[0]] = $(if ($c.Count -ge 2) { $c[1] } else { '' }) } } }
-            $hecho = 0
-            foreach ($j in @(Juegos-Detectados | Where-Object { $_.Dir -and (-not (Afi-Prohibido $_.Proc)) })) {
+            $conLista = ([string]$env:FSOSEL -eq '1')
+            $elegidos = @(([string]$env:FSOJ -split ',') | ForEach-Object { $_.Trim().ToLower() } | Where-Object { $_ })
+            $hecho = 0; $vuelto = 0
+            # Los que tocaste antes y ya no estan en la lista vuelven a como estaban
+            if ($conLista) {
+                foreach ($ex in @($guardado.Keys)) {
+                    $pr = [IO.Path]::GetFileNameWithoutExtension($ex).ToLower()
+                    if ($elegidos -contains $pr) { continue }
+                    if ($guardado[$ex]) { Reg-Set $lay $ex 'REG_SZ' $guardado[$ex] } else { Reg-Del $lay $ex }
+                    $guardado.Remove($ex); $vuelto++
+                }
+            }
+            foreach ($j in @(Juegos-Detectados | Where-Object { $_.Dir -and (-not (Afi-Prohibido $_.Proc)) -and ((-not $conLista) -or ($elegidos -contains ([string]$_.Proc).ToLower())) })) {
                 $exes = @(Get-ChildItem -LiteralPath $j.Dir -Filter ($j.Proc + '.exe') -File -Recurse -Depth 5 -Force -ErrorAction SilentlyContinue)
                 foreach ($f in $exes) {
                     $ex = $f.FullName
                     $l0 = Reg-Leer $lay $ex
                     $prev = $(if ($l0) { [string]$l0.Valor } else { '' })
-                    if (-not $guardado.ContainsKey($ex)) { $guardado[$ex] = $prev }
+                    if (-not $guardado.Contains($ex)) { $guardado[$ex] = $prev }
                     # Se conservan las otras marcas que ya tuviera (por ejemplo RUNASADMIN) y se sacan las de DPI que chocan
                     $otras = @($prev -split '\s+' | Where-Object { $_ -and ($_ -ne '~') -and ($_ -notin 'DPIUNAWARE', 'GDIDPISCALING', 'HIGHDPIAWARE', 'DISABLEDXMAXIMIZEDWINDOWEDMODE') })
                     Reg-Set $lay $ex 'REG_SZ' ((@('~') + $otras + @('DISABLEDXMAXIMIZEDWINDOWEDMODE', 'HIGHDPIAWARE')) -join ' ')
                     $hecho++
                 }
             }
-            if ($hecho -eq 0) { Log 'OMITIDO' 'no se encontro ningun juego instalado para tocar'; Say '  No se detecto ningun juego instalado: no se cambio nada.' 'Yellow' }
-            else {
-                $d = Split-Path -Parent $bak
-                if (-not (Test-Path -LiteralPath $d)) { New-Item -Path $d -ItemType Directory -Force | Out-Null; Proteger-Carpeta $d }
-                Set-Content -LiteralPath $bak -Value @($guardado.Keys | ForEach-Object { $_ + "`t" + $guardado[$_] }) -Encoding UTF8
-            }
-            Opt-Fin ('Pantalla completa y DPI ajustados en ' + $hecho + ' ejecutables de juegos (cerra y abri el juego)')
+            if (($hecho -eq 0) -and (-not $conLista)) { Log 'INFO' 'no se encontro ningun juego instalado para la pantalla completa'; Say '  No se detecto ningun juego instalado: la pantalla completa no se toco.' 'Yellow' }
+            # La copia queda aunque este vacia: dice que la opcion esta aplicada y guarda como estaba cada juego
+            $d = Split-Path -Parent $bak
+            if (-not (Test-Path -LiteralPath $d)) { New-Item -Path $d -ItemType Directory -Force | Out-Null; Proteger-Carpeta $d }
+            [IO.File]::WriteAllLines($bak, [string[]]@($guardado.Keys | ForEach-Object { $_ + "`t" + $guardado[$_] }), (New-Object Text.UTF8Encoding $true))
+            if ($vuelto -gt 0) { Log 'INFO' ($vuelto.ToString() + ' ejecutables que sacaste de la lista volvieron a como estaban') }
+            Opt-Fin ('Juegos en ventana optimizados y pantalla completa real en ' + $hecho + ' ejecutables (cerra y abri el juego)')
         }
         R = {
-            Opt-Ini 'Compatibilidad de juegos (restaurar)'
+            Opt-Ini 'Juegos en pantalla completa y en ventana (restaurar)'
+            if (-not (($Build -gt 0) -and ($Build -lt 22000))) { Resps (Act 'DX' 'SwapEffectUpgradeEnable=DEL;') }
             $lay = 'HKCU\Software\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Layers'
             $bak = Join-Path (Join-Path $env:ProgramData 'Brio') 'fso.txt'
             if (-not (Test-Path -LiteralPath $bak)) { Log 'OK' 'ya estaba: no hay juegos tocados por este script' }
@@ -3404,7 +3399,7 @@ $ListaOpciones = @(
                 }
                 Remove-Item -LiteralPath $bak -Force -ErrorAction SilentlyContinue
             }
-            Opt-Fin 'Los juegos vuelven a sus ajustes de compatibilidad anteriores'
+            Opt-Fin 'Juegos en ventana como los deja Windows y cada juego con sus ajustes de compatibilidad anteriores'
         }
     },
     @{
@@ -3534,55 +3529,25 @@ $ListaOpciones = @(
         }
     },
     @{
-        # v1.0.13: "Ahorro de energia de USB, PCIe y discos" se dividio en pe (USB), pci (PCI Express) y dsk (discos)
+        # v1.0.15: vuelven a ser una sola (en v1.0.13 se habian separado en pe, pci y dsk). Con una o dos partes aplicadas sale "Desactualizada".
         Id = 'pe'; Seccion = 'ENERGIA Y RED'
-        Q = '- Desea desactivar el ahorro de energia de USB? (Evita microcortes de mouse y teclado)'
-        Hace = 'apaga la suspension selectiva de USB y el ahorro de energia de USB 3 en el plan activo, con corriente y a bateria.'
-        Favor = 'evita microcortes del mouse, el teclado y los auriculares USB.'
-        Contra = 'en reposo la PC gasta un poco mas; en notebook la bateria dura menos (tambien con la tapa cerrada).'
+        Q = '- Desea desactivar el ahorro de energia de USB, PCI Express y discos? (Evita microcortes y tirones)'
+        Hace = 'en el plan activo apaga la suspension selectiva de USB y el ahorro de energia de USB 3, y la administracion de energia del enlace PCI Express (ASPM), con corriente y a bateria. Ademas, con la PC enchufada, los discos ya no se apagan por inactividad.'
+        Favor = 'evita microcortes del mouse, el teclado y los auriculares USB, microtirones con placas de video o SSD que se llevan mal con ese ahorro, y los tirones de unos segundos cuando un disco HDD se vuelve a encender.'
+        Contra = 'en reposo la PC gasta unos vatios mas, la placa de video y los SSD NVMe pueden calentar un poco mas y los discos HDD quedan girando; en notebook la bateria dura menos (tambien con la tapa cerrada).'
         S = {
-            Opt-Ini 'Ahorro de energia de USB'
+            Opt-Ini 'Ahorro de energia de USB, PCI Express y discos'
             Resps (Act 'PWR_OFF' 'usb')
-            Opt-Fin 'Ahorro de energia de USB desactivado'
-        }
-        R = {
-            Opt-Ini 'Ahorro de energia de USB (restaurar)'
-            Resps (Act 'PWR_ON' 'usb')
-            Opt-Fin 'Ahorro de energia de USB restaurado'
-        }
-    },
-    @{
-        Id = 'pci'; Seccion = 'ENERGIA Y RED'
-        Q = '- Desea desactivar el ahorro de energia de PCI Express? (La placa de video y los SSD NVMe no ahorran energia en reposo)'
-        Hace = 'apaga la administracion de energia del enlace PCI Express (ASPM) en el plan activo, con corriente y a bateria.'
-        Favor = 'puede evitar microtirones con placas de video o SSD que se llevan mal con ese ahorro de energia.'
-        Contra = 'en reposo la PC gasta unos vatios mas y la placa de video y los SSD NVMe pueden calentar un poco mas; en notebook la bateria dura menos.'
-        S = {
-            Opt-Ini 'Ahorro de energia de PCI Express'
             Resps (Act 'PWR_OFF' 'pcie')
-            Opt-Fin 'Ahorro de energia de PCI Express desactivado'
-        }
-        R = {
-            Opt-Ini 'Ahorro de energia de PCI Express (restaurar)'
-            Resps (Act 'PWR_ON' 'pcie')
-            Opt-Fin 'Ahorro de energia de PCI Express restaurado'
-        }
-    },
-    @{
-        Id = 'dsk'; Seccion = 'ENERGIA Y RED'
-        Q = '- Desea que los discos no se apaguen solos con la PC enchufada? (Evita tirones de unos segundos en discos HDD)'
-        Hace = 'con la PC enchufada, los discos ya no se apagan por inactividad (a bateria no cambia nada).'
-        Favor = 'evita los tirones de unos segundos cuando un disco HDD se vuelve a encender.'
-        Contra = 'los discos HDD quedan girando mientras la PC esta prendida: un poco mas de ruido y consumo.'
-        S = {
-            Opt-Ini 'Apagado de discos'
             Resps (Act 'PWR_OFF' 'disco')
-            Opt-Fin 'Los discos ya no se apagan solos con la PC enchufada'
+            Opt-Fin 'Ahorro de energia de USB, PCI Express y discos desactivado'
         }
         R = {
-            Opt-Ini 'Apagado de discos (restaurar)'
+            Opt-Ini 'Ahorro de energia de USB, PCI Express y discos (restaurar)'
+            Resps (Act 'PWR_ON' 'usb')
+            Resps (Act 'PWR_ON' 'pcie')
             Resps (Act 'PWR_ON' 'disco')
-            Opt-Fin 'Apagado de discos como lo deja Windows'
+            Opt-Fin 'Ahorro de energia de USB, PCI Express y discos como lo deja Windows'
         }
     },
     @{
@@ -3899,18 +3864,14 @@ $ListaOpciones = @(
         }
     },
     @{
+        # "Escala segun la resolucion" (v1.0.13 a v1.0.14) ya no existe: sin tarjeta, solo restaurar.
+        # La app la ofrece en Herramientas (arriba, resaltada) solo si quedo el programa BrioEscala de una version anterior.
         Id = 'esc'; Seccion = 'MOUSE'
-        Q = '- Desea subir la escala de Windows cuando uses una resolucion mayor que tu base? (Elegis la resolucion base, por ejemplo 1920x1080; si usas una mayor, Brio sube la escala para que iconos, textos y cursor se vean del mismo tamano)'
-        Hace = 'un programa chico en segundo plano mira la resolucion de cada monitor. Elegis una resolucion base (por ejemplo 1920x1080): cuando usas una resolucion mayor, sube la escala de Windows de ese monitor (la de Configuracion > Pantalla > Escala) a lo que corresponde, por ejemplo 2560x1440 con base 1920x1080 es 133 % y queda en el paso mas cercano que ofrece Windows (125 %), para que iconos, textos, carpetas, ventanas y el cursor se vean del mismo tamano fisico. Si la resolucion es igual o menor que la base no toca nada. Solo sube: nunca pasa del maximo que Windows ofrece para ese monitor ni baja de la escala que ya tenias. Espera unos segundos a que la resolucion este estable y no cambia nada con un juego en pantalla completa. Si el cambio falla, vuelve a la escala anterior.'
-        Favor = 'podes jugar a una resolucion alta sin que el escritorio y los programas se vean diminutos.'
-        Contra = 'sube la escala cuando usas una resolucion mayor que tu base; no puede achicar nada por debajo del tamano normal. Los programas que ya estaban abiertos pueden no cambiar de tamano hasta que los cierres y los abras de nuevo, y a veces Windows pide cerrar sesion para aplicar el cambio por completo (Brio no la cierra por vos).'
-        S = {
-            Opt-Ini 'Escala segun la resolucion'
-            Resps (Act 'ESC_ON' ([string]$env:ESCBASE))
-            Opt-Fin 'Escala segun la resolucion activa (arranca al iniciar sesion; los programas abiertos pueden necesitar reabrirse)'
-        }
+        Q = '- Escala segun la resolucion: quitar el programa de una version anterior'
+        Hace = 'quita el programa BrioEscala y devuelve la escala y el cursor que tenias.'
+        Saltar = { (Respuesta 'esc') -ne 'R' }
         R = {
-            Opt-Ini 'Escala segun la resolucion (restaurar)'
+            Opt-Ini 'Escala segun la resolucion (quitar)'
             Resps (Act 'ESC_OFF')
             Opt-Fin 'Escala y cursor como los tenias antes'
         }

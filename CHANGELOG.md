@@ -8,6 +8,10 @@ Todo lo que cambió en cada versión de **Brío**. La más nueva va arriba.
 - **Zona gamer, DNS: cambio automático.** Al activar **DNS más rápido**, Brío además deja una tarea de Windows (`BrioDNS`) que corre al arrancar y cuando cambia la red. Si el DNS dejó de responder, pasa al más rápido de los otros; si ninguno responde, vuelve al que tenías hasta que la lista ande de nuevo. **Restablecer** borra la tarea y devuelve tu DNS. Si lo aplicaste con una versión anterior, sale **Desactualizada** hasta que lo apliques de nuevo.
 - **Zona gamer, Modo foco: elegís tus juegos.** Con **Editar juegos del Modo foco** armás tu lista y la tecla Windows se bloquea solo mientras estás en uno de ellos, a pantalla completa o en ventana. Sin lista sigue actuando con cualquier juego a pantalla completa. La lista vale apenas la guardás.
 - **Apps recomendadas: Parsec**.
+- **Zona gamer, juegos en pantalla completa: elegís cuáles.** **Juegos en pantalla completa y en ventana** junta las dos opciones de antes (pantalla completa y optimizaciones para juegos en ventana). Con **Elegir juegos** marcás qué juegos tienen la pantalla completa real; los que desmarcás vuelven a como estaban, en el momento.
+- **Aviso de opciones desactualizadas en el menú.** Si una página tiene alguna opción **Desactualizada**, al lado de su nombre sale un **!** amarillo. Tocándolo vas directo a esa opción (si hay varias, cada toque va a la siguiente).
+- **Restos de versiones viejas, solo si los tenés.** **Restaurar el antivirus**, **Quitar el bloqueo de telemetría viejo** y el nuevo **Quitar Escala según la resolución** aparecen solo si en tu PC queda algo de una versión vieja de Brío: arriba de todo en Herramientas, en un recuadro naranja, con un relojito naranja en el menú. Si no queda nada, no se ven.
+- **Log aparte de errores y avisos.** Además del log de cada corrida, los errores y avisos quedan juntos en `logs\errores_y_avisos.txt`, con la fecha y la opción.
 
 ### Cambios
 - **Perfiles más seguros y con preguntas.** Al aplicar uno marcás en una lista qué conservar (OneDrive, ubicación, tu DNS, BitLocker...). **RAM mínima** ya no apaga Windows Update ni BitLocker, y **Optimizado** deja los drivers de Windows Update.
@@ -15,11 +19,15 @@ Todo lo que cambió en cada versión de **Brío**. La más nueva va arriba.
 - **Barra de búsqueda mejorada.** Los resultados salen ordenados por parecido con lo que escribís. Tolera errores de tipeo, singular y plural, y palabras juntas o con guion ("gamebar"). Entiende sinónimos ("ratón" encuentra "mouse", "eliminar" encuentra "borrar").
 - **Desactivar VBS** también apaga el escenario de Windows Hello que podía dejar VBS encendido, y **Restablecer** lo devuelve. Puede que tengas que configurar de nuevo el PIN, la huella o la cara: asegurate de saber tu contraseña.
 - Los enlaces a la web apuntan a **xuca.app**.
+- **Opciones que van juntas, otra vez en una:** sonidos de Windows y sonido de inicio; telemetría de Office y de PowerShell 7; aprendizaje de escritura y voz en la nube; ahorro de energía de USB, PCI Express y discos. Si aplicaste solo una parte, sale **Desactualizada** hasta que la apliques de nuevo.
+- **Se quitó Escala según la resolución.** Si la tenías puesta, la quitás desde Herramientas.
 
 ### Arreglado
 - **Desactivar VBS** e **integridad de memoria** ya no figuran como "Ya aplicada" si después de reiniciar Windows los sigue teniendo activos.
 - **Mejoras de audio del micrófono** ya no da error.
 - **La carga ya no se clava en 93 %.**
+- **Clic derecho clásico** vuelve a andar en Windows 11 26H2 (la actualización de noviembre de 2026 trajo otra versión del menú nuevo). Si lo aplicaste antes, sale **Desactualizada**.
+- **Quitar componentes viejos** ya no marca como error las funciones que Windows ya trae quitadas (como Work Folders en 26H2).
 
 ## v1.0.14
 

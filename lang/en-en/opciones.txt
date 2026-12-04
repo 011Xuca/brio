@@ -63,15 +63,9 @@ Contra: you lose that screenshot search; it only exists on Copilot+ PCs.
 
 [Debloat sch]
 Titulo: Mute Windows sounds
-Hace: mutes Windows alert sounds; only the device connect and disconnect sounds remain.
-Favor: no alert sounds in the middle of a match or a stream.
+Hace: mutes Windows alert sounds and the one it plays when the PC turns on; only the device connect and disconnect sounds remain.
+Favor: no alert sounds in the middle of a match or a stream, and the PC starts silently.
 Contra: you don't hear system alerts.
-
-[Debloat sns]
-Titulo: Remove the Windows startup sound
-Hace: turns off the sound Windows makes when the PC turns on.
-Favor: the PC starts silently.
-Contra: none.
 
 [Debloat fx]
 Titulo: Reduce visual effects
@@ -93,9 +87,9 @@ Contra: none.
 
 [Debloat cmc]
 Titulo: Classic right-click menu
-Hace: on Windows 11, right-clicking in File Explorer and on the desktop shows the full classic menu again, without having to click "Show more options". It only changes your user and restarts File Explorer.
+Hace: on Windows 11, right-clicking in File Explorer and on the desktop shows the full classic menu again, without having to click "Show more options". It blocks both versions of the new menu (including the one that came with the November 2026 update). It only changes your user and restarts File Explorer.
 Favor: you get straight to your programs' options (7-Zip, WinRAR, editors) without an extra click.
-Contra: you lose the new menu with the copy, paste and rename icons at the top. The taskbar flickers for a moment when it's applied.
+Contra: you lose the new menu with the copy, paste and rename icons at the top. The taskbar flickers for a moment when it's applied. If a Windows update changes it again, Shift + right-click still opens the classic menu.
 
 [Debloat cal]
 Titulo: Remove the calendar from the clock
@@ -206,16 +200,10 @@ Favor: more privacy and less data sent.
 Contra: your settings aren't copied to other PCs with your account and the clipboard doesn't move between devices.
 
 [Debloat pve]
-Titulo: Turn off typing learning
-Hace: turns off typing personalization: Windows stops collecting what you type and draw with the pen, your contacts and text suggestions to improve the keyboard.
-Favor: more privacy: what you type isn't used to train suggestions.
-Contra: the touch keyboard and handwriting suggest words less accurately.
-
-[Debloat pvv]
-Titulo: Turn off cloud speech
-Hace: turns off online speech recognition and apps listening for voice keywords in the background.
-Favor: more privacy: your voice isn't sent to Microsoft and no app keeps listening.
-Contra: online dictation and voice assistants don't work until you restore it.
+Titulo: Turn off typing learning and cloud speech
+Hace: turns off typing personalization (Windows stops collecting what you type and draw with the pen, your contacts and text suggestions), online speech recognition and apps listening for voice keywords in the background.
+Favor: more privacy: what you type isn't used to train suggestions, your voice isn't sent to Microsoft and no app keeps listening.
+Contra: the touch keyboard and handwriting suggest words less accurately, and online dictation and voice assistants don't work until you restore it.
 
 [Debloat pvm]
 Titulo: Turn off automatic map downloads
@@ -230,15 +218,9 @@ Favor: one less virtual network connection, and no program tries to connect thro
 Contra: it can affect Xbox party chat and the NAT type of Xbox games on PC.
 
 [Debloat tp]
-Titulo: Turn off Office telemetry
-Hace: turns off Office telemetry and feedback and its data-sending tasks.
+Titulo: Turn off Office and PowerShell 7 telemetry
+Hace: turns off Office telemetry and feedback and its data-sending tasks, and tells PowerShell 7 not to send usage data to Microsoft (POWERSHELL_TELEMETRY_OPTOUT variable).
 Favor: less data sent and fewer background tasks.
-Contra: none in normal use.
-
-[Debloat tps]
-Titulo: Turn off PowerShell 7 telemetry
-Hace: tells PowerShell 7 not to send usage data to Microsoft (POWERSHELL_TELEMETRY_OPTOUT variable).
-Favor: less data sent.
 Contra: none in normal use.
 
 [Debloat eb]
@@ -310,12 +292,6 @@ Titulo: Fixed pointer speed
 Hace: a small background program adjusts the Windows pointer speed every time you change resolution, so the mouse moves the same as at your monitor's native resolution. You choose the base speed from 1 to 20 (10 is the Windows one) and it turns off mouse acceleration. It only affects the Windows pointer: games with direct input (raw input) are not touched.
 Favor: old games, launchers and emulators that use the Windows pointer feel similar to the native resolution.
 Contra: the speed changes by itself when you change resolution, on the desktop too; it is not used together with Competitive mouse.
-
-[Gaming esc]
-Titulo: Scale by resolution
-Hace: a small background program watches each monitor's resolution. You choose a base resolution (for example 1920x1080): when you use a higher one, it raises that monitor's Windows scale (the one in Settings > Display > Scale) to match, for example 2560x1440 with a 1920x1080 base is 133 % and ends up at the nearest step Windows offers (125 %), so icons, text, folders, windows and the cursor look the same physical size. With the same or a lower resolution it touches nothing. It only goes up: it never exceeds the maximum Windows offers for that monitor and never goes below the scale you already had. It waits a few seconds for the resolution to settle and changes nothing while a game is fullscreen. If the change fails, it goes back to the previous scale.
-Favor: you can play at a high resolution without the desktop and programs looking tiny.
-Contra: it raises the scale when you use a resolution higher than your base; it cannot shrink anything below the normal size. Programs that were already open may not resize until you close and reopen them, and sometimes Windows asks you to sign out to fully apply the change (Brio does not sign you out for you).
 
 [Gaming tk]
 Titulo: No accessibility shortcuts
@@ -430,17 +406,11 @@ Hace: turns on "Hardware-accelerated GPU scheduling" (HAGS): the graphics card m
 Favor: a bit less latency, and it's needed for Frame Generation (DLSS 3 and FSR 3).
 Contra: it can cause problems on some old PCs.
 
-[Gaming wgo]
-Titulo: Turn on optimizations for windowed games
-Hace: turns on "Optimizations for windowed games": DirectX 10 and 11 games in windowed or borderless mode use the modern presentation mode. Tip: if Alt+Tab from a fullscreen game turns the screen black for a moment, try playing in borderless windowed mode with this turned on.
-Favor: less latency in windowed and borderless, and Auto HDR and variable refresh rate (G-Sync or FreeSync) also work there.
-Contra: in some old game it can change how the image looks.
-
 [Gaming fso]
-Titulo: No fullscreen optimizations
-Hace: for each installed game it ticks "Disable fullscreen optimizations" and "Override high DPI scaling behavior: Application" (Properties > Compatibility).
-Favor: less input latency in fullscreen, and the game handles its own scaling without Windows stretching it.
-Contra: it only touches games detected automatically (Steam, Epic, EA, etc.); if a game loses modern borderless mode, R undoes it. Close and reopen the game.
+Titulo: Games in fullscreen and windowed
+Hace: turns on "Optimizations for windowed games" (Windows 11 only): DirectX 10 and 11 games in windowed or borderless mode use the modern presentation mode. Also, for the games you pick with "Choose games" it ticks "Disable fullscreen optimizations" and "Override high DPI scaling behavior: Application" (Properties > Compatibility). If you never picked any, it uses every game detected automatically (Steam, Epic, EA, etc.).
+Favor: less latency in windowed, borderless and fullscreen. Windowed games also get Auto HDR and variable refresh rate (G-Sync or FreeSync), and each chosen game handles its own scaling without Windows stretching it.
+Contra: in some old game it can change how it looks. If a chosen game loses modern borderless mode or Alt+Tab is slow, take it off the list. You have to close and reopen the game.
 
 [Gaming mpo]
 Titulo: Disable MPO
@@ -479,22 +449,10 @@ Favor: Windows stops reading the disk in the background to preload programs, and
 Contra: programs you use often open a bit slower the first time after turning the PC on. Without memory compression, when RAM fills up Windows uses the disk sooner. It doesn't go together with "Turn on memory compression": if you check both, the app asks which one to keep.
 
 [Gaming pe]
-Titulo: Disable USB power saving
-Hace: turns off USB selective suspend and USB 3 power saving in the active plan, plugged in and on battery.
-Favor: avoids micro-drops of the mouse, keyboard and USB headsets.
-Contra: at idle the PC uses a bit more power; on laptops the battery lasts less (also with the lid closed).
-
-[Gaming pci]
-Titulo: Disable PCI Express power saving
-Hace: turns off PCI Express link state power management (ASPM) in the active plan, plugged in and on battery.
-Favor: can avoid micro-stutters with graphics cards or SSDs that don't get along with that power saving.
-Contra: at idle the PC uses a few more watts and the graphics card and NVMe SSDs can run a bit hotter; on laptops the battery lasts less.
-
-[Gaming dsk]
-Titulo: Disks always on
-Hace: with the PC plugged in, disks no longer turn off when idle (on battery nothing changes).
-Favor: avoids the few-second stutters when an HDD spins back up.
-Contra: HDDs keep spinning while the PC is on: a bit more noise and power use.
+Titulo: No power saving on USB, PCI Express and disks
+Hace: in the active plan it turns off USB selective suspend and USB 3 power saving, and PCI Express link state power management (ASPM), plugged in and on battery. Also, with the PC plugged in, disks no longer turn off when idle.
+Favor: avoids micro-drops of the mouse, keyboard and USB headsets, micro-stutters with graphics cards or SSDs that don't get along with that power saving, and the few-second stutters when an HDD spins back up.
+Contra: at idle the PC uses a few more watts, the graphics card and NVMe SSDs can run a bit hotter and HDDs keep spinning; on laptops the battery lasts less (also with the lid closed).
 
 [Gaming nic]
 Titulo: Disable network power saving

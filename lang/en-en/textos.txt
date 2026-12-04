@@ -4551,8 +4551,8 @@ en: Turns Defender and SmartScreen back on the way Windows ships them and remove
 es: La Proteccion contra alteraciones la encendes vos en Seguridad de Windows. Seguir?
 en: You turn Tamper Protection back on yourself in Windows Security. Continue?
 
-es: vuelve a encender Defender y SmartScreen si los apagaste con una version vieja de Brio.
-en: turns Defender and SmartScreen back on if you turned them off with an old version of Brio.
+es: vuelve a encender Defender y SmartScreen, que apago una version vieja de Brio, y devuelve el limite de CPU de los analisis.
+en: turns Defender and SmartScreen back on after an old version of Brio turned them off, and restores the CPU limit for scans.
 
 es: la PC vuelve a estar protegida contra virus.
 en: the PC is protected against viruses again.
@@ -4777,3 +4777,88 @@ en: This profile can turn off BitLocker: if your PC is stolen, they could read y
 
 es: Elegi un perfil armado. "Aplicar perfil" te muestra una lista corta para marcar lo que usas (OneDrive, Copilot, tu DNS, Bluetooth...) y eso queda como esta; el resto se aplica directo, sin carteles de choques. "Marcar y revisar" te deja ajustar opcion por opcion antes. Si al perfil le faltan drivers, no se aplica hasta que los instales. Lo que no es compatible con tu PC o ya tenes aplicado se saltea solo.
 en: Pick a ready-made profile. "Apply profile" shows you a short list to check what you use (OneDrive, Copilot, your DNS, Bluetooth...) and that stays as it is; the rest is applied directly, with no conflict pop-ups. "Check and review" lets you adjust option by option first. If the profile is missing drivers, it won't apply until you install them. Whatever isn't compatible with your PC or is already applied is skipped automatically.
+
+# v1.0.15: juegos en pantalla completa, desactualizadas en el menu y restos de versiones viejas
+es: En algun juego viejo puede cambiar como se ve la imagen. Si un juego elegido pierde el modo sin bordes moderno, sacalo de la lista.
+en: In some old games the image can look different. If a chosen game loses modern borderless mode, take it off the list.
+
+es: Elegir juegos
+en: Choose games
+
+es: Espera a que termine de leer tu Windows (ahi se detectan tus juegos) y volve a tocar.
+en: Wait until it finishes reading your Windows (that is when your games are detected) and tap again.
+
+es: No se detecto ningun juego instalado (Steam, Epic, EA, Battle.net, Ubisoft, Riot, Xbox, GOG, Rockstar o Minecraft).
+en: No installed games were detected (Steam, Epic, EA, Battle.net, Ubisoft, Riot, Xbox, GOG, Rockstar or Minecraft).
+
+es: Lista guardada. Se usa cuando apliques "Juegos en pantalla completa y en ventana".
+en: List saved. It is used when you apply "Games in fullscreen and windowed".
+
+es: Pantalla completa real en todos los juegos que se detectan ({0}). Toca "Elegir juegos" para elegir cuales.
+en: True fullscreen in every detected game ({0}). Tap "Choose games" to pick which ones.
+
+es: Pantalla completa real en todos los juegos que se detectan. Toca "Elegir juegos" para elegir cuales.
+en: True fullscreen in every detected game. Tap "Choose games" to pick which ones.
+
+es: Pantalla completa real en
+en: True fullscreen in
+
+es: Juegos en pantalla completa
+en: Games in fullscreen
+
+es: A los juegos que marques se les apagan las optimizaciones de pantalla completa y el escalado de Windows (pantalla completa real).
+en: The games you check get fullscreen optimizations and Windows scaling turned off (true fullscreen).
+
+es: Los que desmarques vuelven a como estaban. Los juegos en ventana o sin bordes usan el modo moderno siempre, esten o no en la lista.
+en: The ones you uncheck go back to how they were. Windowed or borderless games always use the modern mode, whether or not they are on the list.
+
+es: Si un juego pierde el modo sin bordes moderno o el Alt+Tab tarda, sacalo de la lista.
+en: If a game loses modern borderless mode or Alt+Tab is slow, take it off the list.
+
+es: Aplicando tu lista de juegos
+en: Applying your game list
+
+es: Quedaron {0} cosas de una version vieja de Brio. Toca para verlas.
+en: {0} things from an old version of Brio are still here. Tap to see them.
+
+es: Quedo algo de una version vieja de Brio. Toca para verlo.
+en: Something from an old version of Brio is still here. Tap to see it.
+
+es: Hay una opcion desactualizada. Toca el ! para ir a ella.
+en: There is an outdated option. Tap the ! to go to it.
+
+es: Hay {0} opciones desactualizadas. Toca el ! para ir a la primera (cada toque va a la siguiente).
+en: There are {0} outdated options. Tap the ! to go to the first one (each tap goes to the next).
+
+es: Desactualizada {0} de {1}: aplicala de nuevo para tener la version nueva. Toca el ! otra vez para ir a la siguiente.
+en: Outdated {0} of {1}: apply it again to get the new version. Tap the ! again to go to the next one.
+
+es: Desactualizada: aplicala de nuevo para tener la version nueva.
+en: Outdated: apply it again to get the new version.
+
+es: Quitar Escala segun la resolucion
+en: Remove Scale by resolution
+
+es: Quita el programa BrioEscala que instalo una version vieja de Brio y te devuelve la escala de la pantalla y el tamano del cursor que tenias antes.
+en: Removes the BrioEscala program that an old version of Brio installed and gives you back the display scale and cursor size you had before.
+
+es: quita el programa BrioEscala, que instalo una version vieja de Brio para cambiar la escala segun la resolucion, y te devuelve la escala y el cursor que tenias.
+en: removes the BrioEscala program, which an old version of Brio installed to change the scale by resolution, and gives you back the scale and cursor you had.
+
+es: deja de correr un programa de fondo que ya no se usa.
+en: a background program that is no longer used stops running.
+
+es: ninguna: la opcion ya no existe en Brio.
+en: none: the option no longer exists in Brio.
+
+es: Quitar el programa viejo
+en: Remove the old program
+
+es: Quitando el programa viejo
+en: Removing the old program
+
+es: Quedo algo de una version vieja de Brio
+en: Something from an old version of Brio is still here
+
+es: Brio ya no hace estos cambios, pero en tu PC siguen puestos. Quitalos con un toque: cuando no quede nada, este recuadro desaparece.
+en: Brio no longer makes these changes, but they are still on your PC. Remove them with one tap: when nothing is left, this box disappears.
