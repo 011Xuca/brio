@@ -7,6 +7,7 @@ English changelog of **Brío** (the app shows the section of your version when t
 ### New
 - **Gamer zone, DNS: automatic switching.** When you turn on **Fastest DNS**, Brío also leaves a Windows task (`BrioDNS`) that runs at startup and when the network changes. If the DNS stopped answering, it switches to the fastest of the others; if none answers, it goes back to the one you had until the list works again. **Restore** deletes the task and gives you your DNS back. If you applied it with an earlier version, it shows as **Outdated** until you apply it again.
 - **Gamer zone, Focus mode: pick your games.** With **Edit Focus mode games** you build your list and the Windows key is blocked only while you are in one of them, full screen or windowed. Without a list it still acts with any full-screen game. The list applies as soon as you save it.
+- **Gamer zone: Antivirus with less CPU is back.** It limits Defender scans to 5 % of CPU with low priority, so a scan that starts while you play doesn't drop your FPS. The antivirus stays on.
 - **Recommended apps: Parsec**.
 - **Gamer zone, fullscreen games: you pick which.** **Games in fullscreen and windowed** joins the two previous options (fullscreen and optimizations for windowed games). With **Choose games** you check which games get true fullscreen; the ones you uncheck go back to how they were, right away.
 - **Outdated options flagged in the menu.** If a page has an **Outdated** option, a yellow **!** shows next to its name. Tap it to go straight to that option (if there are several, each tap goes to the next).

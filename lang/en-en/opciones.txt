@@ -454,6 +454,12 @@ Hace: in the active plan it turns off USB selective suspend and USB 3 power savi
 Favor: avoids micro-drops of the mouse, keyboard and USB headsets, micro-stutters with graphics cards or SSDs that don't get along with that power saving, and the few-second stutters when an HDD spins back up.
 Contra: at idle the PC uses a few more watts, the graphics card and NVMe SSDs can run a bit hotter and HDDs keep spinning; on laptops the battery lasts less (also with the lid closed).
 
+[Gaming avl]
+Titulo: Antivirus with less CPU
+Hace: limits Defender scans to 5 percent of CPU, with low priority. The antivirus stays on and protects just the same.
+Favor: if a scan starts while you play, it uses less processor and doesn't drop your FPS.
+Contra: scans take longer to finish.
+
 [Gaming nic]
 Titulo: Disable network power saving
 Hace: turns off, on your connected network adapters, the options that lower link power when there is little traffic (Energy Efficient Ethernet, Green Ethernet and Power Saving Mode, depending on the adapter). Wake-on-LAN isn't touched.
