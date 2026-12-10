@@ -17,8 +17,8 @@
         "en": "Can what it applies be undone?"
       },
       "a": {
-        "es": "Casi todo: marcá la opción y tocá <b>Restablecer seleccionadas</b>, que la devuelve al valor de Windows. Antes de aplicar te ofrece crear un punto de restauración. Las pocas opciones que no se pueden deshacer te lo avisan. Más detalles en <a href=\"/guias/antes-de-optimizar-windows/\">qué hacer antes de optimizar</a>.",
-        "en": "Almost everything: tick the option and press <b>Reset selected</b>, which returns it to the Windows default. Before applying it offers to create a restore point. The few options that cannot be undone warn you. More in <a href=\"/guias/antes-de-optimizar-windows/\">what to do before optimizing</a>."
+        "es": "Casi todo: marcá la opción y tocá <b>Restablecer seleccionadas</b>, que la devuelve al valor de Windows. Antes de aplicar te ofrece crear un punto de restauración. Las que no se pueden deshacer están juntas en <b>Borrar partes de Windows (sin vuelta atrás)</b> y te piden confirmar tres veces. Más detalles en <a href=\"/guias/antes-de-optimizar-windows/\">qué hacer antes de optimizar</a>.",
+        "en": "Almost everything: tick the option and press <b>Reset selected</b>, which returns it to the Windows default. Before applying it offers to create a restore point. The ones that cannot be undone are grouped under <b>Remove parts of Windows (no going back)</b> and ask you to confirm three times. More in <a href=\"/guias/antes-de-optimizar-windows/\">what to do before optimizing</a>."
       }
     },
     {
@@ -27,8 +27,18 @@
         "en": "How many FPS will I gain?"
       },
       "a": {
-        "es": "Depende de tu PC, del juego y de cómo estaba Windows antes; puede ser mucho, poco o nada. Para saberlo, grabá una sesión con Pulso antes y otra después de aplicar: el reporte la compara con la anterior de la misma app. Ver <a href=\"/guias/medir-fps-benchmark/\">cómo medir FPS</a>.",
-        "en": "It depends on your PC, the game and the state Windows was in before; it can be a lot, a little or nothing. To find out, record a session with Pulso before and another after applying: the report compares it with the previous one of the same app. See <a href=\"/guias/medir-fps-benchmark/\">how to measure FPS</a>."
+        "es": "Depende de tu PC, del juego y de cómo estaba Windows antes; puede ser mucho, poco o nada. Para saberlo, usá <b>Antes y después</b>, en Herramientas: mide 1 minuto jugando antes y después de aplicar y te muestra lado a lado los FPS promedio, el 1 % más lento y los tirones. Para seguir sesiones enteras, grabalas con Pulso: el reporte compara cada una con la anterior de la misma app. Ver <a href=\"/guias/medir-fps-benchmark/\">cómo medir FPS</a>.",
+        "en": "It depends on your PC, the game and the state Windows was in before; it can be a lot, a little or nothing. To find out, use <b>Before and after</b>, in Tools: it measures 1 minute of play before and after applying and shows side by side the average FPS, 1% lows and stutters. To follow whole sessions, record them with Pulso: the report compares each one with the previous one of the same app. See <a href=\"/guias/medir-fps-benchmark/\">how to measure FPS</a>."
+      }
+    },
+    {
+      "q": {
+        "es": "¿Brío sube el polling del mouse?",
+        "en": "Does Brío raise the mouse polling rate?"
+      },
+      "a": {
+        "es": "No: el polling lo decide cada mouse o joystick y se cambia en el programa de su marca (G Hub, Synapse, iCUE...). Lo que sí hace Brío es medirlo: en Herramientas, <b>Medir el polling de mouse y joystick</b> te dice cuántos Hz tiene cada uno y si conviene subirlo. Para jugar, lo habitual es 1000 Hz.",
+        "en": "No: each mouse or controller decides its polling rate, and you change it in its brand's software (G Hub, Synapse, iCUE...). What Brío does is measure it: in Tools, <b>Measure mouse and controller polling</b> tells you how many Hz each one has and whether it's worth raising. For gaming, 1000 Hz is the usual."
       }
     },
     {
@@ -37,8 +47,8 @@
         "en": "Does it break Xbox, Game Pass or Minecraft?"
       },
       "a": {
-        "es": "Lo que toca Xbox o la Game Bar avisa en su tarjeta y te pregunta antes de aplicar; con <b>Sin Xbox</b> se aplica todo lo demás sin eso. Gaming Services solo lo borra \"Quitar Xbox completo\", que no está en ningún perfil.",
-        "en": "Anything touching Xbox or Game Bar warns on its card and asks you before applying; with <b>Without Xbox</b> everything else is applied without it. Gaming Services is only removed by \"Remove Xbox completely\", which is not in any profile."
+        "es": "Lo que toca Xbox o la Game Bar avisa en su tarjeta y te pregunta antes de aplicar; con <b>Todo menos esto</b> se aplica todo lo demás sin eso. Gaming Services solo lo borra \"Quitar Xbox completo\", que no está en ningún perfil.",
+        "en": "Anything touching Xbox or Game Bar warns on its card and asks you before applying; with <b>Everything except this</b> everything else is applied without it. Gaming Services is only removed by \"Remove Xbox completely\", which is not in any profile."
       }
     },
     {
@@ -57,8 +67,8 @@
         "en": "How do I uninstall it?"
       },
       "a": {
-        "es": "Brío se instala en <code>%LOCALAPPDATA%\\Brio</code> con un acceso directo en el escritorio. Antes de borrarlo, restablecé las opciones que quieras revertir, en especial las que dejan un programa de fondo (afinidad de CPU, timer, limpieza de RAM, Destrabar teclado o Modo foco). Borrar la carpeta quita la app, pero no deshace los ajustes ya aplicados.",
-        "en": "Brío installs to <code>%LOCALAPPDATA%\\Brio</code> with a desktop shortcut. Before deleting it, reset the options you want to revert, especially those that leave a program in the background (CPU affinity, timer, RAM cleaning, Unstick keyboard or Focus mode). Deleting the folder removes the app, but does not undo settings already applied."
+        "es": "Brío se instala en <code>%LOCALAPPDATA%\\Brio</code> con un acceso directo en el escritorio. Antes de borrarlo, restablecé las opciones que quieras revertir, en especial las que dejan un programa o una tarea de fondo (afinidad de CPU, timer, limpieza de RAM, Destrabar teclado, Modo foco, DNS más rápido y los ajustes de red, que se ponen solos en las conexiones nuevas). Borrar la carpeta quita la app, pero no deshace los ajustes ya aplicados.",
+        "en": "Brío installs to <code>%LOCALAPPDATA%\\Brio</code> with a desktop shortcut. Before deleting it, reset the options you want to revert, especially those that leave a program or a task in the background (CPU affinity, timer, RAM cleaning, Unstick keyboard, Focus mode, Fastest DNS and the network settings, which apply themselves to new connections). Deleting the folder removes the app, but does not undo settings already applied."
       }
     },
     {
@@ -99,8 +109,8 @@
         "en": "How do I optimize Windows 11 for gaming with Brío?"
       },
       "a": {
-        "es": "Abrí Brío, andá a Perfiles y elegí uno: Seguro hace un debloat básico sin riesgo y Competitivo está pensado para juegos competitivos, sin tocar la seguridad. Antes de aplicar te ofrece un punto de restauración. Para entender cada ajuste (modo juego, HAGS, MPO) leé la guía para <a href=\"/guias/preparar-windows-para-jugar/\">preparar Windows para jugar</a> y medí antes y después con <a href=\"/pulso/\">Pulso</a>.",
-        "en": "Open Brío, go to Profiles and pick one: Safe does a basic risk-free debloat and Competitive is aimed at competitive games, without touching security. Before applying it offers a restore point. To understand each setting (Game Mode, HAGS, MPO) read the guide on <a href=\"/guias/preparar-windows-para-jugar/\">setting up Windows for gaming</a> and measure before and after with <a href=\"/pulso/\">Pulso</a>."
+        "es": "Abrí Brío, andá a Perfiles y elegí uno: Seguro hace un debloat básico sin riesgo y Competitivo está pensado para juegos competitivos, sin tocar la seguridad. Antes de aplicar te ofrece un punto de restauración. Para entender cada ajuste (modo juego, HAGS, MPO) leé la guía para <a href=\"/guias/preparar-windows-para-jugar/\">preparar Windows para jugar</a> y medí antes y después con <b>Antes y después</b>, en Herramientas, o con <a href=\"/pulso/\">Pulso</a>.",
+        "en": "Open Brío, go to Profiles and pick one: Safe does a basic risk-free debloat and Competitive is aimed at competitive games, without touching security. Before applying it offers a restore point. To understand each setting (Game Mode, HAGS, MPO) read the guide on <a href=\"/guias/preparar-windows-para-jugar/\">setting up Windows for gaming</a> and measure before and after with <b>Before and after</b>, in Tools, or with <a href=\"/pulso/\">Pulso</a>."
       }
     },
     {
@@ -139,8 +149,8 @@
         "en": "How many FPS will I gain with Brío?"
       },
       "a": {
-        "es": "Depende de tu PC, del juego y de cómo estaba Windows antes; puede ser mucho, poco o nada. Para saberlo, grabá una sesión con Pulso antes y otra después y compará. Mirá <a href=\"/guias/medir-fps-benchmark/\">cómo medir FPS y hacer un benchmark</a>.",
-        "en": "It depends on your PC, the game and how Windows was before; it can be a lot, a little or nothing. To find out, record a session with Pulso before and another after and compare. See <a href=\"/guias/medir-fps-benchmark/\">how to measure FPS and run a useful benchmark</a>."
+        "es": "Depende de tu PC, del juego y de cómo estaba Windows antes; puede ser mucho, poco o nada. Para saberlo, usá <b>Antes y después</b>, en Herramientas: mide tu PC y 1 minuto jugando antes y después de aplicar, y te muestra qué cambió. También podés grabar una sesión con Pulso antes y otra después y comparar. Mirá <a href=\"/guias/medir-fps-benchmark/\">cómo medir FPS y hacer un benchmark</a>.",
+        "en": "It depends on your PC, the game and how Windows was before; it can be a lot, a little or nothing. To find out, use <b>Before and after</b>, in Tools: it measures your PC and 1 minute of play before and after applying, and shows you what changed. You can also record a session with Pulso before and another after and compare. See <a href=\"/guias/medir-fps-benchmark/\">how to measure FPS and run a useful benchmark</a>."
       }
     }
   ]
