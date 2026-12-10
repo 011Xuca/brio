@@ -4862,3 +4862,359 @@ en: Something from an old version of Brio is still here
 
 es: Brio ya no hace estos cambios, pero en tu PC siguen puestos. Quitalos con un toque: cuando no quede nada, este recuadro desaparece.
 en: Brio no longer makes these changes, but they are still on your PC. Remove them with one tap: when nothing is left, this box disappears.
+
+# v1.0.16: opciones nuevas
+es: Con descargas grandes o internet muy rapido puede subir el uso de CPU. En algunas placas no cambia nada.
+en: With big downloads or very fast internet CPU usage can go up. On some cards nothing changes.
+
+es: Una impresora, un NAS o una PC muy vieja que encontrabas por nombre puede dejar de aparecer: entra con su IP.
+en: A printer, NAS or very old PC you used to find by name may stop showing up: reach it by its IP.
+
+es: Tu placa de red no tiene la opcion de moderacion de interrupciones (depende del driver): no hace falta.
+en: Your network card doesn't have the interrupt moderation option (it depends on the driver): not needed.
+
+# v1.0.16 tarjetas
+es: Ver detalles
+en: Show details
+
+es: Ocultar detalles
+en: Hide details
+
+es: Necesita drivers
+en: Needs drivers
+
+es: Puede dar problemas
+en: May cause problems
+
+es: Afecta a Xbox
+en: Affects Xbox
+
+es: Sin restablecer
+en: No reset
+
+es: Lo que haga no se puede volver atras desde la app.
+en: What it does can't be undone from the app.
+
+es: "No tiene restablecimiento: "
+en: "Has no reset: "
+
+es: lo que haga no se puede volver atras desde la app.
+en: what it does can't be undone from the app.
+
+# v1.0.16: opciones nuevas, dispositivos, sin vuelta atras e Inicio
+es: Inicio
+en: Home
+es: EXTRAS
+en: EXTRAS
+es: WIFI
+en: WIFI
+es: Elegi por donde empezar
+en: Choose where to start
+es: Empezar con un perfil
+en: Start with a profile
+es: Elegir opcion por opcion
+en: Choose option by option
+es: Toca el interruptor o cualquier parte de la opcion. Lo que marques en Debloat y en Gaming se junta.
+en: Tap the checkbox or anywhere on the option. What you select in Debloat and in Gaming adds up.
+es: Las opciones con la etiqueta "Puede dar problemas" pueden fallar en algunas PCs.
+en: Options with the "May cause problems" tag can fail on some PCs.
+es: Toca "Ver detalles" y te dice por que.
+en: Tap "Show details" and it tells you why.
+es: Las opciones con "Necesita drivers" usan drivers que quizas no tengas.
+en: Options with "Needs drivers" use drivers you might not have.
+es: En una notebook la bateria dura algo menos cuando usas WiFi.
+en: On a laptop the battery lasts somewhat less when you use WiFi.
+es: Lejos del router o con paredes en el medio, la de 5 GHz puede andar peor que la de 2.4 GHz. Si pasa, restablecela.
+en: Far from the router or with walls in between, 5 GHz can work worse than 2.4 GHz. If that happens, reset it.
+es: Si cerras la notebook enchufada y la guardas en la mochila, sigue prendida y se calienta.
+en: If you close the laptop plugged in and put it in your backpack, it stays on and heats up.
+es: Si te moves por la casa con la notebook, tarda mas en pasar a la antena mas cercana.
+en: If you move around the house with the laptop, it takes longer to switch to the closest antenna.
+es: borra Hyper-V, Windows Sandbox y WSL: dejan de andar Docker, las maquinas virtuales y los emuladores que los usan.
+en: deletes Hyper-V, Windows Sandbox and WSL: Docker, virtual machines and the emulators that use them stop working.
+es: borra del disco las caracteristicas de Windows que estan apagadas. Para volver a activarlas, Windows las baja de internet.
+en: deletes from disk the Windows features that are turned off. To turn them back on, Windows downloads them from the internet.
+es: Elegir dispositivos
+en: Choose devices
+es: Elegir aparatos USB
+en: Choose USB devices
+es: Elegir placas de red
+en: Choose network cards
+es: Tus dispositivos
+en: Your devices
+es: Esta PC no tiene placas de red prendidas.
+en: This PC has no network cards turned on.
+es: Ningun aparato USB deja cambiar su ahorro de energia en esta PC.
+en: No USB device on this PC lets you change its power saving.
+es: No se pudo guardar la lista:
+en: Couldn't save the list:
+es: No elegiste ningun juego. Elegi al menos uno o desmarca "Prioridad alta", "Afinidad" y "Prioridad de red".
+en: You didn't choose any game. Choose at least one or unselect "High priority", "Affinity" and "Network priority".
+es: Lista guardada. Se usa cuando apliques la opcion.
+en: List saved. It's used when you apply the option.
+es: Lista guardada. Se usa cuando apliques "Prioridad alta", "Afinidad" o "Prioridad de red".
+en: List saved. It's used when you apply "High priority", "Affinity" or "Network priority".
+es: Esta lista la usan "Prioridad alta", "Afinidad de CPU" y "Prioridad de red": lo que marques aca vale para las tres.
+en: This list is used by "High priority", "CPU affinity" and "Network priority": what you select here applies to all three.
+es: Al guardar, las que ya esten activas se actualizan solas con la lista nueva.
+en: When you save, the ones that are already active update themselves with the new list.
+es: Usa tu lista de juegos, la misma que la prioridad alta y la afinidad. Para que sirva, tu router o tu WiFi tienen que respetar la marca de prioridad (casi todos los WiFi lo hacen con WMM).
+en: Uses your game list, the same one as high priority and affinity. For it to help, your router or WiFi has to honor the priority mark (almost every WiFi does it with WMM).
+es: Los marcados dejan de apagarse para ahorrar energia. Desmarca los que quieras dejar como estan (por ejemplo, un mouse inalambrico para que dure mas su bateria). Si la opcion ya esta aplicada, al guardar los que desmarques vuelven a como estaban.
+en: The selected ones stop being turned off to save power. Unselect the ones you want to leave as they are (for example, a wireless mouse so its battery lasts longer). If the option is already applied, when you save, the ones you unselect go back to how they were.
+es: Las marcadas reciben "Desactivar ahorro de energia de la red (EEE)" y "Desactivar moderacion de interrupciones (red)". Desmarca las que quieras dejar como estan. Si ya estan aplicadas, al guardar las que desmarques vuelven a como estaban.
+en: The selected ones get "Disable network power saving (EEE)" and "Disable interrupt moderation (network)". Unselect the ones you want to leave as they are. If they are already applied, when you save, the ones you unselect go back to how they were.
+es: Toca todos los aparatos USB. Con "Elegir dispositivos" podes dejar alguno sin tocar.
+en: It touches every USB device. With "Choose devices" you can leave some untouched.
+es: Toca todas las placas de red conectadas. Con "Elegir placas de red" podes dejar alguna sin tocar.
+en: It touches every connected network card. With "Choose network cards" you can leave some untouched.
+es: Elegiste dejar sin tocar:
+en: You chose to leave untouched:
+es: aparatos USB.
+en: USB devices.
+es: aparato USB.
+en: USB device.
+es: placas de red.
+en: network cards.
+es: placa de red.
+en: network card.
+es: Windows lo puede apagar para ahorrar energia
+en: Windows can turn it off to save power
+es: Windows ya no lo apaga
+en: Windows no longer turns it off
+es: desconectada (si aplicaste estas opciones, se las pone cuando se conecte)
+en: disconnected (if you applied these options, they are set when it connects)
+es: conectada a
+en: connected at
+es: Mouse
+en: Mouse
+es: Teclado
+en: Keyboard
+es: Audio
+en: Audio
+es: Joystick
+en: Controller
+es: Receptor inalambrico
+en: Wireless receiver
+es: Bluetooth
+en: Bluetooth
+es: Lector de huellas
+en: Fingerprint reader
+es: Concentrador USB
+en: USB hub
+es: Mouse, teclado o joystick
+en: Mouse, keyboard or controller
+es: Red
+en: Network
+es: Celular o memoria
+en: Phone or storage
+es: Disco o pendrive
+en: Disk or flash drive
+es: Aparato USB
+en: USB device
+es: WiFi
+en: WiFi
+es: Cable
+en: Cable
+es: Sin vuelta atras (1 de 3)
+en: No way back (1 of 3)
+es: Sin vuelta atras (2 de 3)
+en: No way back (2 of 3)
+es: Sin vuelta atras (3 de 3)
+en: No way back (3 of 3)
+es: Estas por habilitar opciones que BORRAN partes de Windows. Lo que borran no se puede restablecer desde la app. Seguro que queres habilitarlas?
+en: You are about to enable options that DELETE parts of Windows. What they delete can't be reset from the app. Are you sure you want to enable them?
+es: Muy seguro? Si algo deja de andar despues, la unica salida puede ser reinstalar Windows desde un pendrive. Antes conviene guardar una copia de tus archivos.
+en: Very sure? If something stops working afterwards, the only way out may be reinstalling Windows from a USB drive. Back up your files first.
+es: Totalmente seguro? Es la ultima pregunta: hasta que cierres la app vas a poder marcar las opciones de esta seccion. Antes de aplicarlas, la app te vuelve a mostrar lo que borra cada una.
+en: Totally sure? This is the last question: until you close the app you will be able to select the options in this section. Before applying them, the app shows you again what each one deletes.
+es: Si, seguro
+en: Yes, sure
+es: Si, muy seguro
+en: Yes, very sure
+es: Si, totalmente seguro
+en: Yes, totally sure
+es: Una prioriza la bateria y la otra deja el WiFi sin ahorro de energia, tambien a bateria.
+en: One puts the battery first and the other leaves WiFi without power saving, on battery too.
+es: Apagar la hibernacion ya apaga el Inicio rapido: esta opcion no hace falta.
+en: Turning off hibernation already turns off Fast Startup: this option isn't needed.
+es: No hace falta: es para notebooks y tu PC es de escritorio.
+en: Not needed: it's for laptops and your PC is a desktop.
+es: No hace falta: es para PCs de escritorio. En una notebook conviene que se suspenda sola para cuidar la bateria.
+en: Not needed: it's for desktop PCs. On a laptop it's better to let it sleep by itself to save battery.
+es: No hace falta: tu PC no tiene placa WiFi (las placas apagadas no cuentan).
+en: Not needed: your PC has no WiFi card (turned-off cards don't count).
+es: Estas conectado por cable: Windows usa el cable y esto no cambia nada. Si pasas a WiFi, desconecta el cable y toca "Volver a leer los ajustes".
+en: You're connected by cable: Windows uses the cable and this changes nothing. If you switch to WiFi, unplug the cable and tap "Read settings again".
+es: Tu placa WiFi no tiene la opcion de banda preferida: puede ser solo de 2.4 GHz o depender del driver de la marca.
+en: Your WiFi card doesn't have the preferred band option: it may be 2.4 GHz only or depend on the brand's driver.
+es: Tu placa WiFi no tiene la opcion de itinerancia (depende del driver de la marca): no hace falta.
+en: Your WiFi card doesn't have the roaming option (it depends on the brand's driver): not needed.
+
+# v1.0.16: tema, idioma y redes arriba a la derecha
+es: Mis redes
+en: My socials
+
+# v1.0.16: medidor de polling
+es: Medir el polling de mouse y joystick
+en: Measure mouse and controller polling
+es: te muestra cuantas veces por segundo le avisa a la PC cada mouse y joystick que muevas (el polling, en Hz) y si conviene subirlo.
+en: shows how many times per second each mouse and controller you move reports to the PC (the polling rate, in Hz) and whether it's worth raising it.
+es: sabes si tu mouse esta en 125 Hz (lento para jugar) o en 1000 Hz, sin instalar nada. Sirve con joysticks de PlayStation, de Xbox y genericos.
+en: you find out whether your mouse is at 125 Hz (slow for gaming) or 1000 Hz, without installing anything. It works with PlayStation, Xbox and generic controllers.
+es: solo mide: el polling lo decide cada aparato y se cambia en el programa de su marca. El teclado no se puede medir asi.
+en: it only measures: each device decides its polling rate, and you change it in its brand's software. The keyboard can't be measured this way.
+es: Medir
+en: Measure
+es: Medir el polling
+en: Measure polling
+es: Move el mouse en circulos rapido, o las palancas del joystick, sin parar unos segundos. Cada aparato aparece aca con cuantas veces por segundo le avisa a la PC (Hz). No hace falta que la ventana este al frente.
+en: Move the mouse in fast circles, or the controller's sticks, without stopping for a few seconds. Each device shows up here with how many times per second it reports to the PC (Hz). The window doesn't need to be in front.
+es: El teclado no se puede medir asi: solo avisa cuando apretas o soltas una tecla. El polling lo decide cada aparato y se cambia en el programa de su marca; los programas que lo fuerzan instalan un driver que los antitrampas (Vanguard, FACEIT) no dejan usar.
+en: The keyboard can't be measured this way: it only reports when you press or release a key. Each device decides its polling rate and you change it in its brand's software; programs that force it install a driver that anti-cheats (Vanguard, FACEIT) don't allow.
+es: Esperando que muevas el mouse o el joystick...
+en: Waiting for you to move the mouse or the controller...
+es: Windows no dejo escuchar el mouse y los joysticks. Cerra y volve a probar.
+en: Windows didn't allow listening to the mouse and controllers. Close it and try again.
+es: No se pudo preparar el medidor:
+en: Couldn't prepare the meter:
+es: Medido:
+en: Measured:
+es: Midiendo: segui moviendolo rapido, sin parar.
+en: Measuring: keep moving it fast, without stopping.
+es: Movelo rapido y sin parar unos segundos para medirlo.
+en: Move it fast and without stopping for a few seconds to measure it.
+es: Lento para jugar: si es un mouse gamer, subilo a 1000 Hz en el programa de la marca (G Hub, Synapse, iCUE...).
+en: Slow for gaming: if it's a gaming mouse, raise it to 1000 Hz in the brand's software (G Hub, Synapse, iCUE...).
+es: Anda bien. Si tu mouse lo permite, 1000 Hz es mejor para jugar (se cambia en el programa de la marca).
+en: It works fine. If your mouse allows it, 1000 Hz is better for gaming (you change it in the brand's software).
+es: Ideal para jugar.
+en: Ideal for gaming.
+es: Muy alto: si en algun juego notas tirones o el procesador muy cargado, proba con 1000 Hz.
+en: Very high: if you notice stutters or a heavily loaded processor in some game, try 1000 Hz.
+es: Bajo. Si es inalambrico, proba por cable: muchos joysticks avisan mas rapido asi.
+en: Low. If it's wireless, try it with a cable: many controllers report faster that way.
+es: Bien para jugar.
+en: Good for gaming.
+es: Joystick de Xbox
+en: Xbox controller
+
+# v1.0.16: antes y despues
+es: Despues de aplicar
+en: After applying
+es: Borrar
+en: Delete
+es: Antes y despues
+en: Before and after
+es: mide como anda tu PC (RAM, procesos, programas de inicio, procesador, DNS y estabilidad) y, si queres, los FPS de un juego, antes de aplicar opciones y despues. Te muestra lado a lado que mejoro y que no.
+en: measures how your PC is doing (RAM, processes, startup programs, processor, DNS and stability) and, if you want, a game's FPS, before and after applying options. It shows side by side what improved and what didn't.
+es: ves con numeros si lo que aplicaste sirvio en tu PC, en vez de creerlo.
+en: you see in numbers whether what you applied helped on your PC, instead of taking it on faith.
+es: para medir FPS baja PresentMon de Intel (gratis, 1 MB) la primera vez. Los FPS cambian segun la parte del juego: medi las dos veces en el mismo lugar.
+en: to measure FPS it downloads Intel's PresentMon (free, 1 MB) the first time. FPS change depending on the part of the game: measure both times in the same spot.
+es: 1. Antes de aplicar opciones, toca Medir el antes. 2. Aplica lo que quieras y reinicia la PC. 3. Toca Medir el despues y compara. Para que sea justo, medi las dos veces con lo mismo abierto (mejor, nada).
+en: 1. Before applying options, tap Measure before. 2. Apply what you want and restart the PC. 3. Tap Measure after and compare. To keep it fair, measure both times with the same things open (ideally, nothing).
+es: Medir tambien jugando (1 minuto, con PresentMon de Intel)
+en: Also measure while playing (1 minute, with Intel's PresentMon)
+es: PresentMon es gratis y de Intel: lee los eventos de Windows, no se mete en el juego y los antitrampas no lo marcan. Se baja la primera vez (1 MB).
+en: PresentMon is free and made by Intel: it reads Windows events, doesn't hook into the game and anti-cheats don't flag it. It's downloaded the first time (1 MB).
+es: Ahora abri el juego y entra a la parte que quieras comparar (siempre la misma). Cuando estes jugando, volve aca y toca Empezar: tenes 10 segundos para volver al juego y despues mide 1 minuto. Suena un pitido al empezar y otro al terminar.
+en: Now open the game and go to the part you want to compare (always the same one). Once you're playing, come back here and tap Start: you have 10 seconds to go back to the game and then it measures for 1 minute. A beep sounds when it starts and another when it ends.
+es: Saltear el juego
+en: Skip the game
+es: Empezar a medir el juego
+en: Start measuring the game
+es: La estabilidad sale del historial de confiabilidad de Windows: baja cuando algo se cuelga y tarda dias en volver a subir, asi que mirala una semana despues. Los FPS cambian segun la parte del juego: medi siempre en el mismo lugar.
+en: Stability comes from Windows' reliability history: it drops when something crashes and takes days to go back up, so check it a week later. FPS change depending on the part of the game: always measure in the same spot.
+es: Borrar las medidas
+en: Delete the measurements
+es: Se borran el antes y el despues guardados.
+en: The saved before and after are deleted.
+es: Medir el antes
+en: Measure before
+es: Medir el despues
+en: Measure after
+es: Medir de nuevo
+en: Measure again
+es: Ya tenes un antes guardado. Si medis de nuevo, se reemplaza y se borra el despues.
+en: You already have a saved before. If you measure again, it's replaced and the after is deleted.
+es: Tu PC
+en: Your PC
+es: Jugando:
+en: Playing:
+es: RAM usada
+en: RAM in use
+es: Procesos abiertos
+en: Open processes
+es: Servicios corriendo
+en: Running services
+es: Programas que arrancan con Windows
+en: Programs that start with Windows
+es: Uso del procesador
+en: Processor usage
+es: Respuesta del DNS
+en: DNS response
+es: Espacio libre en el disco
+en: Free disk space
+es: Estabilidad de Windows (1 a 10)
+en: Windows stability (1 to 10)
+es: FPS del 1 % mas lento
+en: 1% low FPS
+es: Tirones por minuto
+en: Stutters per minute
+es: Retraso hasta la pantalla
+en: Latency to the screen
+es: Como llega a la pantalla
+en: How it reaches the screen
+es: Directo
+en: Direct
+es: Por el escritorio
+en: Via the desktop
+es: Igual
+en: Same
+es: Mejor
+en: Better
+es: Peor
+en: Worse
+es: Mediste juegos distintos: los FPS no se pueden comparar. Medi el despues con el mismo juego.
+en: You measured different games: the FPS can't be compared. Measure the after with the same game.
+es: Mejoro:
+en: Improved:
+es: Empeoro:
+en: Got worse:
+es: Igual:
+en: Same:
+es: Midiendo tu PC: no toques nada unos 20 segundos...
+en: Measuring your PC: don't touch anything for about 20 seconds...
+es: Bajando PresentMon de Intel...
+en: Downloading Intel's PresentMon...
+es: No se pudo medir la PC:
+en: Couldn't measure the PC:
+es: El PresentMon bajado no es identico al de Intel: no se usa.
+en: The downloaded PresentMon isn't identical to Intel's: it won't be used.
+es: No se pudo bajar PresentMon:
+en: Couldn't download PresentMon:
+es: Tu PC ya esta medida. Falta el juego.
+en: Your PC is measured. The game is next.
+es: Volve al juego: empieza a medir en
+en: Go back to the game: measuring starts in
+es: Midiendo el juego: juga normal. Quedan
+en: Measuring the game: play normally. Time left:
+es: PresentMon no pudo medir el juego.
+en: PresentMon couldn't measure the game.
+es: Leyendo lo que midio PresentMon...
+en: Reading what PresentMon measured...
+es: No vi ningun juego: tiene que estar en pantalla al menos 15 segundos del minuto.
+en: I didn't see any game: it has to be on screen for at least 15 seconds of the minute.
+es: No se pudo leer lo que midio PresentMon:
+en: Couldn't read what PresentMon measured:
+es: El PresentMon de esta PC no es identico al de Intel: no se usa.
+en: The PresentMon on this PC isn't identical to Intel's: it won't be used.
+es: PresentMon no pudo arrancar:
+en: PresentMon couldn't start:
+es: Listo: se guardo el antes. Aplica lo que quieras, reinicia la PC y despues toca Medir el despues.
+en: Done: the before is saved. Apply what you want, restart the PC and then tap Measure after.
+es: Listo: se guardo el despues.
+en: Done: the after is saved.
+es: Ya tenes el antes. Aplica lo que quieras, reinicia la PC y toca Medir el despues.
+en: You already have the before. Apply what you want, restart the PC and tap Measure after.

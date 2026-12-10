@@ -282,7 +282,7 @@ Contra: none.
 # ============================================================
 
 [Gaming ms]
-Titulo: Competitive mouse
+Titulo: Competitive mouse (no acceleration)
 Hace: removes mouse acceleration and the pointer trail, and sets the speed to the middle.
 Favor: the same hand movement always moves the same: better aim.
 Contra: on the desktop the mouse may feel different until you get used to it.
@@ -365,7 +365,7 @@ Favor: Start, menus and apps open faster, especially on low-end PCs.
 Contra: short spikes of power use and heat; Microsoft is still testing it and on powerful PCs it's barely noticeable.
 
 [Gaming idle]
-Titulo: Cores always awake
+Titulo: Cores always awake (Disable Idle)
 Hace: turns on the hidden "Processor idle disable" setting of the active power plan, plugged in and on battery: the cores stop going to sleep (C-states) when they have no work. It saves your current values first so you can go back.
 Favor: the processor doesn't take time to wake up: a bit less latency and fewer micro-stutters in competitive games.
 Contra: the processor never rests: much more power use and heat even when you're not gaming, fans get louder, some processors lower their turbo because of temperature, and on laptops the battery lasts much less.
@@ -431,13 +431,13 @@ Favor: those pop-ups no longer appear, and they can show up mid-match and pull y
 Contra: Windows no longer warns you or offers to fix old programs that fail.
 
 [Gaming tr]
-Titulo: System timer
+Titulo: Timer resolution
 Hace: keeps the Windows timer fixed at 0.5 ms for the whole system (aka TimerResolution).
 Favor: less latency and steadier frame times.
 Contra: more power use and heat, especially on laptops.
 
 [Gaming ram]
-Titulo: Automatic RAM cleanup
+Titulo: Automatic RAM cleanup (Standby List)
 Hace: a small background program empties the standby memory (files Windows keeps in free RAM to reopen them quickly) when less than 1024 MB is free.
 Favor: can prevent stutter in games that hitch when that cache fills the RAM.
 Contra: what was in that cache is read from disk again next time. On most PCs Windows already frees that memory by itself when a game needs it.
@@ -449,7 +449,7 @@ Favor: Windows stops reading the disk in the background to preload programs, and
 Contra: programs you use often open a bit slower the first time after turning the PC on. Without memory compression, when RAM fills up Windows uses the disk sooner. It doesn't go together with "Turn on memory compression": if you check both, the app asks which one to keep.
 
 [Gaming pe]
-Titulo: No power saving on USB, PCI Express and disks
+Titulo: Disable selective suspend (USB, PCIe and disks)
 Hace: in the active plan it turns off USB selective suspend and USB 3 power saving, and PCI Express link state power management (ASPM), plugged in and on battery. Also, with the PC plugged in, disks no longer turn off when idle.
 Favor: avoids micro-drops of the mouse, keyboard and USB headsets, micro-stutters with graphics cards or SSDs that don't get along with that power saving, and the few-second stutters when an HDD spins back up.
 Contra: at idle the PC uses a few more watts, the graphics card and NVMe SSDs can run a bit hotter and HDDs keep spinning; on laptops the battery lasts less (also with the lid closed).
@@ -461,10 +461,10 @@ Favor: if a scan starts while you play, it uses less processor and doesn't drop 
 Contra: scans take longer to finish.
 
 [Gaming nic]
-Titulo: Disable network power saving
-Hace: turns off, on your connected network adapters, the options that lower link power when there is little traffic (Energy Efficient Ethernet, Green Ethernet and Power Saving Mode, depending on the adapter). Wake-on-LAN isn't touched.
+Titulo: Disable network power saving (EEE)
+Hace: turns off, on your connected network adapters, the options that lower link power when there is little traffic (Energy Efficient Ethernet, Green Ethernet and Power Saving Mode, depending on the adapter). Wake-on-LAN isn't touched. If you later connect through another adapter (WiFi, a USB adapter), it applies this to it on its own as soon as it connects.
 Favor: avoids ping spikes and micro-drops when the adapter wakes up from power saving.
-Contra: the adapter uses a bit more power at idle; on some adapters it can cause drops, and R reverts it.
+Contra: the adapter uses a bit more power at idle; on some adapters it can cause drops, and R reverts it. It leaves a Windows task (BrioRed) that runs only when you connect to a network, and is removed when you restore.
 
 [Gaming dup]
 Titulo: Limit the cable to 1 Gbps
@@ -479,16 +479,16 @@ Favor: WiFi stops disconnecting by itself on PCs that have WiFi and Ethernet (li
 Contra: slightly more power use, because both connections stay on.
 
 [Gaming nag]
-Titulo: No packet delay (Nagle)
-Hace: turns off Nagle's algorithm on your network connections: Windows sends each small packet right away instead of bundling them and waiting.
+Titulo: Disable Nagle's algorithm
+Hace: turns off Nagle's algorithm on your network connections: Windows sends each small packet right away instead of bundling them and waiting. If you later connect through another connection (WiFi, a USB adapter), it applies this to it on its own as soon as it connects.
 Favor: it can lower ping by a few milliseconds in games that use TCP, like Minecraft or MMO and strategy games.
-Contra: most modern shooters use UDP and notice no change; on slow connections network use may go up a bit.
+Contra: most modern shooters use UDP and notice no change; on slow connections network use may go up a bit. It leaves a Windows task (BrioRed) that runs only when you connect to a network, and is removed when you restore.
 
 [Gaming dns]
 Titulo: Fastest DNS
-Hace: measures Cloudflare, Google, Quad9 and OpenDNS from your connection and sets the fastest. It also leaves a Windows task that runs only when the network changes or Windows detects there is no internet (it doesn't check on a timer): if the DNS went down, it tests the others and switches to the fastest; if none answers, it goes back to your previous DNS to rule out the list, and picks the list up again when it works.
+Hace: measures Cloudflare, Google, Quad9 and OpenDNS from your connection and sets the fastest. It also leaves a Windows task that runs when the network changes, when Windows detects there is no internet and once an hour: if the DNS went down, it tests the others and switches to the fastest; if it works but another one is clearly faster, it switches to that one (never while a game from your list is open); if none answers, it goes back to your previous DNS to rule out the list, and picks the list up again when it works.
 Favor: logins, matchmaking and web pages load faster, and if your DNS goes down you don't lose web pages even though you still have internet.
-Contra: it doesn't lower in-game ping. It leaves a Windows scheduled task (BrioDNS) that is removed when you restore. It only looks after the adapters Brio changed: if you later set another DNS by hand, it stops touching that adapter.
+Contra: it doesn't lower in-game ping. It leaves a Windows scheduled task (BrioDNS) that is removed when you restore. It looks after the adapters Brio changed and the ones that connect later with automatic DNS; if one has a DNS set by hand, it doesn't touch it.
 
 [Gaming mi]
 Titulo: Disable memory integrity
@@ -770,3 +770,96 @@ Titulo: Empty the Downloads folder
 Hace: deletes EVERYTHING in each user's Downloads folder: installers, documents, photos and whatever you downloaded.
 Favor: frees the space taken by old downloads.
 Contra: IT DOESN'T GO TO THE RECYCLE BIN: what's there can't be recovered. Check the folder first.
+
+# v1.0.16
+
+[Gaming kbr]
+Titulo: Keys repeat without delay
+Hace: sets the wait before a key you hold down starts repeating (the keyboard "Repeat delay" in Windows) to the minimum and the repeat rate to the maximum.
+Favor: moving with the arrow keys, deleting text or typing in the game chat responds faster.
+Contra: if you hold a key a little too long, it repeats. It doesn't change FPS or ping.
+
+[Gaming bcd]
+Titulo: Remove forced HPET and clocks (BCD)
+Hace: checks the Windows boot settings and removes the clock settings that old guides and other optimizers leave forced (useplatformclock, which forces the HPET, useplatformtick, disabledynamictick and tscsyncpolicy), so Windows uses the right clock for your processor. If there are none, nothing changes.
+Favor: with the HPET forced, games lose FPS and stutter more because reading the time gets slow; removing it leaves the PC as it comes from the factory.
+Contra: if you set one of them on purpose, it's gone until you reset this. If you have BitLocker, it's suspended until the next restart so it doesn't ask for the key.
+
+[Gaming usb]
+Titulo: Disable power saving on each USB device
+Hace: on every connected USB hub and device (mouse, keyboard, headset, controller) it unticks "Allow the computer to turn off this device to save power", the Device Manager checkbox. It's separate from the USB saving in the power plan.
+Favor: stops the mouse, keyboard or headset from cutting out for a moment or responding late after a while without using them.
+Contra: at idle the PC uses a bit more power and on a laptop the battery lasts somewhat less. Whatever you plug in later comes with power saving on: apply it again.
+
+[Gaming nim]
+Titulo: Disable interrupt moderation (network)
+Hace: turns off "Interrupt Moderation" on your connected network cards: the card tells the processor about every packet that arrives, instead of grouping several and telling it every so often. If you later connect through another adapter (WiFi, a USB adapter), it applies this to it on its own as soon as it connects.
+Favor: game packets are processed as soon as they arrive: it can lower latency a little and the ping spikes generated inside your PC.
+Contra: the processor gets many more interrupts: with big downloads or internet over 500 Mbps CPU usage can go up. The effect is small and depends on the card; R reverts it. It leaves a Windows task (BrioRed) that runs only when you connect to a network, and is removed when you restore.
+
+[Debloat llm]
+Titulo: Turn off LLMNR and NetBIOS
+Hace: turns off LLMNR and NetBIOS over TCP/IP on all your network cards: two old ways of finding PCs by name on your home network, from before there was DNS.
+Favor: on public or shared WiFi, another PC can't pretend to be a server so yours sends it your username and encrypted password (which can then be cracked). Modern Windows PCs at home are still found with mDNS.
+Contra: a printer, NAS or very old PC you used to find by name may stop showing up: reach it by its IP or reset this.
+
+# v1.0.16: red, WiFi, plan de energia y sin vuelta atras
+[Gaming qos]
+Titulo: Network priority for your games (QoS)
+Hace: creates a Windows QoS policy for each game on your list: its packets go out marked with DSCP 46, the "most urgent" mark. It's what a gaming router does, but from Windows, and it doesn't touch the game (it can't get you banned).
+Favor: if your router or WiFi honors that mark (almost every WiFi uses it to order traffic), game packets go before a download or a video on your same network: fewer ping spikes when someone else uses the internet.
+Contra: if your router ignores the mark nothing changes, and past your router (your internet provider) the mark doesn't count. It doesn't lower your base ping: it's not a VPN and doesn't change the route to the server.
+
+[Gaming w5g]
+Titulo: WiFi on 5 GHz
+Hace: in your WiFi card's advanced options it sets the preferred band to 5 GHz: if your router has both networks with the same name, Windows connects to the 5 GHz one before the 2.4 GHz one. It doesn't turn off 2.4 GHz.
+Favor: 5 GHz has less interference from neighbors, microwaves and Bluetooth: steadier ping and more speed near the router.
+Contra: 5 GHz goes through walls worse: if you're far from the router or with several walls in between, it can work worse than 2.4 GHz. If your router has two networks with different names, pick the 5 GHz one yourself: this option doesn't switch networks.
+
+[Gaming wro]
+Titulo: WiFi without antenna hopping (roaming)
+Hace: lowers your WiFi card's roaming aggressiveness to the minimum: it stops constantly looking for another antenna or repeater with a better signal.
+Favor: fewer micro cuts and one-second ping spikes when the card looks for another antenna mid-match. It helps most with repeaters or mesh networks.
+Contra: if you move around the house with the laptop, it stays on the far antenna longer before switching to a closer one. On a PC that doesn't move you lose nothing.
+
+[Gaming wps]
+Titulo: WiFi without power saving
+Hace: puts WiFi on maximum performance in all your power plans (plugged in and on battery) and, if your card has it, turns off MIMO power saving (SMPS).
+Favor: the WiFi card doesn't doze off between packets: fewer ping spikes and a steadier response in online games.
+Contra: on a laptop the battery lasts somewhat less when you use WiFi. Plugged in you won't notice.
+
+[Gaming fst]
+Titulo: Turn off Fast Startup
+Hace: turns off Windows Fast Startup (HiberbootEnabled = 0): when you shut down, Windows is no longer left half hibernated to start faster. Hibernation is still available.
+Favor: every shutdown is a full one: drivers and Windows start from scratch, like a restart, and weird errors that carry over from one day to the next go away. It also avoids problems with dual boot and the BIOS.
+Contra: turning the PC on from off takes a few seconds longer.
+
+[Gaming lid]
+Titulo: Closed lid without sleeping
+Hace: in all your power plans, closing the lid with the laptop plugged in does nothing (instead of putting it to sleep). On battery it still sleeps as always.
+Favor: you can play with an external monitor, keyboard and mouse with the lid closed, and a long download keeps going even if you close it.
+Contra: if you close it plugged in and put it in your backpack, it stays on and heats up: shut it down or put it to sleep first.
+
+[Gaming abr]
+Titulo: Turn off adaptive brightness
+Hace: turns off adaptive brightness in all your power plans, plugged in and on battery: the screen stays at the brightness you choose. It only matters if your laptop has a light sensor.
+Favor: the screen doesn't dim by itself in dark scenes or when the room light changes: you see the same during the whole game.
+Contra: if you use it a lot on battery, brightness no longer drops by itself to save power: lower it yourself.
+
+[Gaming slp]
+Titulo: PC that doesn't sleep by itself
+Hace: in all your power plans, the PC plugged in no longer goes to sleep by itself after a while without use. The screen still turns off by itself as always.
+Favor: a long game download, an update or a Minecraft server don't get cut because the PC fell asleep.
+Contra: if you forget the PC on, it stays on and uses power until you shut it down or put it to sleep yourself.
+
+[Debloat dfe]
+Titulo: Delete turned-off features
+Hace: deletes from disk the files of the Windows features that are turned off (the ones in "Turn Windows features on or off"), like tiny11 does. It doesn't touch the ones that are on, nor DirectPlay, legacy components or .NET 3.5, which old games use.
+Favor: frees space on the Windows disk: what you'll never turn on stops taking up room.
+Contra: HAS NO RESET: to turn one of those features back on, Windows has to download it from Windows Update (you need internet, and on company PCs with WSUS it may not work).
+
+[Debloat dvm]
+Titulo: Delete virtual machines
+Hace: turns off and deletes from disk Hyper-V, Windows Sandbox, the Windows Subsystem for Linux (WSL), Virtual Machine Platform and Windows Hypervisor Platform. It doesn't touch virtualization-based security (VBS) or memory integrity: those have their own options.
+Favor: frees space and removes from Windows the virtual machines a gamer almost never uses.
+Contra: HAS NO RESET: WSL, Docker, Windows Sandbox, virtual machines and Android emulators that use Hyper-V stop working. To get them back you have to turn them on in "Turn Windows features on or off", with internet.

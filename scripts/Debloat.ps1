@@ -11,7 +11,7 @@
 
 # Opciones que necesitan reiniciar para aplicarse. Solo se pide reiniciar si alguna de estas cambio algo de verdad.
 # Las opciones que salieron de dividir una que pedia reiniciar (ad -> bng, pv -> pvu...pvm) lo siguen pidiendo igual.
-$ReinDebloat = @('av', 'rc', 'ad', 'bng', 'sv', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'ms_acc', 'al', 'cta')
+$ReinDebloat = @('av', 'rc', 'ad', 'bng', 'sv', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'ms_acc', 'al', 'cta', 'llm', 'dvm')
 
 # Tareas de telemetria (opcion "Reducir la telemetria")
 $TareasTelemetria = @(
@@ -2525,6 +2525,31 @@ $ListaOpciones = @(
         }
     },
     @{
+        # v1.0.16
+        Id = 'llm'; Seccion = 'SEGURIDAD'
+        Q = '- Desea apagar LLMNR y NetBIOS? (Protocolos de red viejos que en un WiFi publico se usan para robar contrasenas; pide reiniciar)'
+        Hace = 'apaga LLMNR y NetBIOS sobre TCP/IP en todas tus placas de red: dos formas viejas de encontrar PCs por nombre en la red de tu casa, de cuando no habia DNS.'
+        Favor = 'en un WiFi publico o compartido, otra PC no puede hacerse pasar por un servidor para que la tuya le mande tu usuario y tu contrasena cifrada (que despues se puede descifrar). Las PCs con Windows moderno de tu casa se siguen encontrando con mDNS.'
+        Contra = 'una impresora, un NAS o una PC muy vieja que encontrabas por nombre puede dejar de aparecer: entras con su IP o lo restableces.'
+        S = {
+            Opt-Ini 'LLMNR y NetBIOS'
+            Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient' 'EnableMulticast' 'REG_DWORD' '0'
+            foreach ($k in @(Get-ChildItem -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\NetBT\Parameters\Interfaces' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -like 'Tcpip_*' })) {
+                Reg-Set ('HKLM\SYSTEM\CurrentControlSet\Services\NetBT\Parameters\Interfaces\' + $k.PSChildName) 'NetbiosOptions' 'REG_DWORD' '2'
+            }
+            Opt-Fin 'LLMNR y NetBIOS apagados (NetBIOS se apaga del todo al reiniciar)'
+        }
+        R = {
+            Opt-Ini 'LLMNR y NetBIOS (restaurar)'
+            Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient' 'EnableMulticast'
+            # 0 = lo que diga el router (DHCP), el valor de fabrica
+            foreach ($k in @(Get-ChildItem -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\NetBT\Parameters\Interfaces' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -like 'Tcpip_*' })) {
+                Reg-Set ('HKLM\SYSTEM\CurrentControlSet\Services\NetBT\Parameters\Interfaces\' + $k.PSChildName) 'NetbiosOptions' 'REG_DWORD' '0'
+            }
+            Opt-Fin 'LLMNR y NetBIOS como vienen en Windows (se aplica al reiniciar)'
+        }
+    },
+    @{
         Id = 'hib'; Seccion = 'ALMACENAMIENTO Y MEMORIA'
         Q = '- Desea desactivar la hibernacion? (Libera espacio y apaga el Inicio rapido)'
         Hace = 'apaga la hibernacion y el Inicio rapido (que al apagar deja Windows medio hibernado para prender mas rapido), y borra el archivo de hibernacion (hiberfil.sys).'
@@ -3809,6 +3834,56 @@ $ListaOpciones = @(
             $dm = Join-Path $env:ProgramData 'Brio'; if (-not (Test-Path $dm)) { New-Item -Path $dm -ItemType Directory -Force | Out-Null }
             Set-Content -Path (Join-Path $dm 'sv_acc.txt') -Value 'ok'
             Opt-Fin 'Accesibilidad y voz borradas'
+        }
+    },
+    @{
+        Id = 'dfe'; Seccion = 'BORRAR PARTES DE WINDOWS (SIN VUELTA ATRAS)'
+        Q = '- Desea borrar del disco las caracteristicas de Windows que estan apagadas? (SIN VUELTA ATRAS: para volver a activarlas hace falta internet; tarda varios minutos)'
+        Hace = 'borra del disco los archivos de las caracteristicas de Windows que estan apagadas (las de "Activar o desactivar las caracteristicas de Windows"), como hace tiny11. No toca las que estan prendidas, ni DirectPlay, los componentes heredados ni .NET 3.5, que usan juegos viejos.'
+        Favor = 'libera espacio en el disco de Windows: lo que nunca vas a prender deja de ocupar lugar.'
+        Contra = 'NO TIENE RESTABLECIMIENTO: para volver a activar una de esas caracteristicas, Windows tiene que bajarla de Windows Update (hace falta internet, y en PCs de empresa con WSUS puede no andar).'
+        S = {
+            Opt-Ini 'Caracteristicas apagadas'
+            $deja = @('DirectPlay', 'LegacyComponents', 'NetFx3')
+            $fts = @(Get-WindowsOptionalFeature -Online -ErrorAction SilentlyContinue | Where-Object { ([string]$_.State -eq 'Disabled') -and ($deja -notcontains [string]$_.FeatureName) })
+            if ($fts.Count -eq 0) { Ya-Estaba; Say '  No hay caracteristicas apagadas con archivos en el disco.' 'Yellow' }
+            else {
+                Say ('  Borrando del disco ' + $fts.Count + ' caracteristicas apagadas: puede tardar varios minutos...')
+                $okN = 0; $malN = 0
+                foreach ($f in $fts) {
+                    try { Disable-WindowsOptionalFeature -Online -FeatureName $f.FeatureName -Remove -NoRestart -ErrorAction Stop | Out-Null; $okN++; Log 'OK' ('borrada del disco: ' + $f.FeatureName) }
+                    catch { $malN++; Log 'INFO' ('no se pudo borrar ' + $f.FeatureName + ': ' + ($_.Exception.Message -replace '\s+', ' ')) }
+                }
+                Res ($okN -gt 0) ('caracteristicas borradas del disco: ' + $okN + ' de ' + $fts.Count)
+                if ($malN -gt 0) { Say ('  ' + $malN + ' no se pudieron borrar (Windows no lo permite en esas): mira el log.') 'Yellow' }
+            }
+            $dm = Join-Path $env:ProgramData 'Brio'; if (-not (Test-Path $dm)) { New-Item -Path $dm -ItemType Directory -Force | Out-Null }
+            Set-Content -Path (Join-Path $dm 'sv_dfe.txt') -Value 'ok'
+            Opt-Fin 'Caracteristicas apagadas borradas del disco'
+        }
+    },
+    @{
+        Id = 'dvm'; Seccion = 'BORRAR PARTES DE WINDOWS (SIN VUELTA ATRAS)'
+        Q = '- Desea borrar las maquinas virtuales de Windows? (SIN VUELTA ATRAS: Hyper-V, Windows Sandbox, WSL y la Plataforma de maquina virtual; pide reiniciar)'
+        Hace = 'apaga y borra del disco Hyper-V, Windows Sandbox, el Subsistema de Windows para Linux (WSL), la Plataforma de maquina virtual y la Plataforma del hipervisor. No toca la seguridad basada en virtualizacion (VBS) ni la integridad de memoria: esas tienen sus propias opciones.'
+        Favor = 'libera espacio y saca de Windows las maquinas virtuales que un gamer casi nunca usa.'
+        Contra = 'NO TIENE RESTABLECIMIENTO: dejan de andar WSL, Docker, Windows Sandbox, las maquinas virtuales y los emuladores de Android que usan Hyper-V. Para volver a tenerlas hay que activarlas en "Activar o desactivar las caracteristicas de Windows", con internet.'
+        S = {
+            Opt-Ini 'Maquinas virtuales de Windows'
+            $hayVm = 0
+            foreach ($f in 'Microsoft-Hyper-V-All', 'Containers-DisposableClientVM', 'Microsoft-Windows-Subsystem-Linux', 'VirtualMachinePlatform', 'HypervisorPlatform') {
+                $ft = Get-WindowsOptionalFeature -Online -FeatureName $f -ErrorAction SilentlyContinue
+                if (-not $ft) { Log 'OMITIDO' ($f + ' no existe en este Windows'); continue }
+                $hayVm++
+                if ([string]$ft.State -eq 'DisabledWithPayloadRemoved') { Ya-Estaba; continue }
+                $okF = $true
+                try { Disable-WindowsOptionalFeature -Online -FeatureName $f -Remove -NoRestart -ErrorAction Stop | Out-Null } catch { $okF = $false }
+                Res $okF ('apagada y borrada: ' + $f)
+            }
+            if ($hayVm -eq 0) { Log 'OMITIDO' 'este Windows no tiene maquinas virtuales para borrar' }
+            $dm = Join-Path $env:ProgramData 'Brio'; if (-not (Test-Path $dm)) { New-Item -Path $dm -ItemType Directory -Force | Out-Null }
+            Set-Content -Path (Join-Path $dm 'sv_dvm.txt') -Value 'ok'
+            Opt-Fin 'Maquinas virtuales borradas (se aplica al reiniciar)'
         }
     },
     @{

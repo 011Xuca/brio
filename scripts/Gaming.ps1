@@ -8,8 +8,72 @@
 # ============================================================
 
 # Opciones que necesitan reiniciar para aplicarse. Solo se pide reiniciar si alguna de estas cambio algo de verdad.
-$ReinGaming = @('tk', 'pj', 'notif', 'gf', 'mpo', 'msi', 'pca', 'tr', 'mi', 'vbs', 'md', 'll', 'nag', 'nic', 'dup', 'spc', 'xbt', 'fsm')
+$ReinGaming = @('tk', 'pj', 'notif', 'gf', 'mpo', 'msi', 'pca', 'tr', 'mi', 'vbs', 'md', 'll', 'nag', 'nic', 'dup', 'spc', 'xbt', 'fsm', 'nim', 'bcd', 'qos', 'w5g', 'wro', 'wps')
 $GameBarProtocolos = @('ms-gamingoverlay', 'ms-gamebar', 'ms-gamebarservices')
+
+# Ajustes del reloj en el arranque que guias viejas y otros optimizadores fuerzan (opcion bcd). Sin ellos decide Windows.
+$BcdReloj = @('useplatformclock', 'useplatformtick', 'disabledynamictick', 'tscsyncpolicy')
+# Concentradores y aparatos USB que Windows puede apagar para ahorrar energia (opcion usb). Los HID por Bluetooth no van.
+function Usb-Energia {
+    return @(Get-CimInstance -Namespace 'root\wmi' -ClassName MSPower_DeviceEnable -ErrorAction SilentlyContinue | Where-Object { ([string]$_.InstanceName) -match '^(USB\\|HID\\VID_)' })
+}
+
+# Aparatos USB y placas de red que elegiste no tocar en la app ("Elegir dispositivos"): usb_excluir.txt (InstanceName) y red_excluir.txt (InterfaceGuid)
+function Excluidos([string]$que) {
+    $f = Join-Path $env:ProgramData ('Brio\' + $que + '_excluir.txt')
+    if (-not (Test-Path -LiteralPath $f)) { return @() }
+    return @(Get-Content -LiteralPath $f -ErrorAction SilentlyContinue | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ })
+}
+
+# WiFi: cada marca llama distinto a sus opciones avanzadas, asi que se buscan por nombre (ingles o espanol).
+# b5 = banda preferida (5 GHz), ro = agresividad de itinerancia (lo mas bajo), mi = ahorro de energia MIMO (sin SMPS)
+$WifiOpc = @{
+    b5 = '(?i)preferred band|band preference|banda preferida|preferencia de banda'
+    ro = '(?i)roaming aggressiveness|roaming sensitivity|agresividad de (la )?itinerancia|sensibilidad de (la )?itinerancia'
+    mi = '(?i)mimo power save|smps'
+}
+function Wifi-Placas { return @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { ($_.NdisPhysicalMedium -eq 9) -and ([string]$_.Status -ne 'Disabled') }) }
+function Wifi-Prop($ad, [string]$que) { return (@($ad | Get-NetAdapterAdvancedProperty -AllProperties -ErrorAction SilentlyContinue | Where-Object { ([string]$_.DisplayName) -match $WifiOpc[$que] }) | Select-Object -First 1) }
+# El valor que se quiere poner (el RegistryValue), o $null si la placa no tiene uno que sirva
+function Wifi-Objetivo([string]$que, $pr) {
+    $vd = @($pr.ValidDisplayValues); $vr = @($pr.ValidRegistryValues)
+    if (($vd.Count -eq 0) -or ($vd.Count -ne $vr.Count)) {
+        if ($que -ne 'ro') { return $null }
+    }
+    if ($que -eq 'b5') {
+        $c = @(); for ($k = 0; $k -lt $vd.Count; $k++) { if (([string]$vd[$k] -match '(?i)(?<![\d.])5\s*G') -and ([string]$vd[$k] -notmatch '(?i)only|solo|unicamente')) { $c += $k } }
+        if ($c.Count -eq 0) { return $null }
+        $p = @($c | Where-Object { [string]$vd[$_] -match '(?i)prefer' })
+        return [string]$vr[$(if ($p.Count -gt 0) { $p[0] } else { $c[0] })]
+    }
+    if ($que -eq 'ro') {
+        $n = @($vr | Where-Object { ([string]$_) -match '^\d+$' } | ForEach-Object { [int]$_ } | Sort-Object)
+        if ($n.Count -eq 0) { return $null }
+        return [string]$n[0]
+    }
+    for ($k = 0; $k -lt $vd.Count; $k++) { if ([string]$vd[$k] -match '(?i)no smps|sin smps|^disabled$|desactivad') { return [string]$vr[$k] } }
+    return $null
+}
+
+# Planes de energia: algunas opciones se ponen en todos los planes, asi no se pierden si despues cambias de plan
+function Planes-Energia { return @([regex]::Matches((& powercfg.exe /list 2>$null | Out-String), '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}') | ForEach-Object { $_.Value.ToLower() } | Sort-Object -Unique) }
+function Pc-Poner([string]$sub, [string]$set, $ac, $dc) {
+    $ok = $true
+    foreach ($g in @(Planes-Energia)) {
+        if ($null -ne $ac) { & powercfg.exe /setacvalueindex $g $sub $set ([string]$ac) 2>&1 | Out-Null; if ($LASTEXITCODE -ne 0) { $ok = $false } }
+        if ($null -ne $dc) { & powercfg.exe /setdcvalueindex $g $sub $set ([string]$dc) 2>&1 | Out-Null; if ($LASTEXITCODE -ne 0) { $ok = $false } }
+    }
+    & powercfg.exe /setactive SCHEME_CURRENT 2>&1 | Out-Null
+    return $ok
+}
+# Lo que tiene el plan activo: @(enchufada, a bateria), o $null si Windows no tiene esa opcion
+function Pc-Leer([string]$sub, [string]$set) {
+    $o = (& powercfg.exe /q SCHEME_CURRENT $sub $set 2>$null | Out-String)
+    $m = @([regex]::Matches($o, ':\s*0x([0-9a-fA-F]{8})\s*$', 'Multiline'))
+    if ($m.Count -lt 2) { return $null }
+    return @([Convert]::ToInt32($m[$m.Count - 2].Groups[1].Value, 16), [Convert]::ToInt32($m[$m.Count - 1].Groups[1].Value, 16))
+}
+$PcWifi = @('19cbb8fa-5279-450e-9fac-8a3d5fedd0c1', '12bbebe6-58d6-4636-95bb-3217ef867c1a')
 
 # "Quitar Xbox completo" (xbt): servicios, apps (instaladas y provisionadas) y la tarea de guardado en la nube.
 # Las apps que R reinstala van con su Id de la Microsoft Store; las demas se avisan en el log para instalarlas a mano.
@@ -29,13 +93,17 @@ $dnsCand = [ordered]@{
 
 # ---------- DNS automatico (parte de la opcion dns) ----------
 # Una tarea de Windows (corre como SYSTEM, sin ventana ni programa residente) ejecuta este script SOLO cuando Windows avisa que
-# cambio la conexion de red (se conecta, se desconecta, pasa a "sin internet") y al arrancar. No revisa cada tanto.
+# cambio la conexion de red (se conecta, se desconecta, pasa a "sin internet"), al arrancar y una vez por hora (v5).
 # Solo toca las placas que cambio Brio (tienen su copia dns_*.txt y usan uno de los DNS de la lista).
 #  - Si el DNS actual no responde: mide los demas y cambia al mas rapido.
 #  - Si ninguno de la lista responde: vuelve al DNS original (el de la copia dns_*.txt) para descartar que el problema sea la lista,
 #    y deja una marca dns_*.flag para seguir cuidando esa placa: cuando la lista vuelve a responder, pasa de nuevo al mas rapido.
+#  - v4: una placa que se conecta despues (el WiFi si aplicaste con cable, un adaptador USB) y tiene el DNS automatico del router
+#    tambien pasa al mas rapido, con su copia. Si tiene un DNS puesto a mano (Pi-hole, el del trabajo), no se toca.
+#  - v5: si el DNS anda pero otro de la lista es claramente mas rapido (por lo menos 15 ms y un 25% menos), se pasa a ese.
+#    Con un juego de tu lista abierto no se cambia (queda para la revision siguiente). Si el DNS se cae, se cambia igual.
 $DnsAutoScript = @'
-# BrioDNS v3 (la app mira esta linea: si cambia como funciona el script, subir el numero aca y en el chequeo de Brio.ps1)
+# BrioDNS v5 (la app mira esta linea: si cambia como funciona el script, subir el numero aca y en el chequeo de Brio.ps1)
 $ErrorActionPreference = 'SilentlyContinue'
 # Windows tarda unos segundos en terminar de acomodar la red despues del aviso
 Start-Sleep -Seconds 20
@@ -73,6 +141,18 @@ function Medir([string]$ip) {
     if ($t.Count -eq 0) { return $null }
     $o = @($t | Sort-Object)
     return [math]::Round($o[[int][math]::Floor(($o.Count - 1) / 2)], 1)
+}
+# Hay un juego abierto? Se miran tus juegos y los detectados (los mismos de la prioridad alta y la afinidad)
+function Jugando {
+    $f = Join-Path $dir 'listas_app.txt'
+    if (-not (Test-Path -LiteralPath $f)) { return $false }
+    $lista = @()
+    foreach ($l in @(Get-Content -LiteralPath $f)) {
+        if (($l -like 'juegos=*') -or ($l -like 'detectados=*')) { $lista += @(($l -split '=', 2)[1] -split ',' | ForEach-Object { $_.Trim().ToLower() } | Where-Object { $_ }) }
+    }
+    if ($lista.Count -eq 0) { return $false }
+    foreach ($p in @(Get-Process)) { if ($lista -contains ([string]$p.ProcessName).ToLower()) { return $true } }
+    return $false
 }
 function Hay-Internet {
     foreach ($h in '1.1.1.1', '8.8.8.8', '9.9.9.9') {
@@ -115,6 +195,22 @@ foreach ($a in @(Get-NetAdapter -Physical | Where-Object { $_.Status -eq 'Up' })
     if ($nombre) { $mias += [pscustomobject]@{ Idx = $a.ifIndex; Nombre = $a.Name; Guid = $a.InterfaceGuid; Dns = $nombre; Flag = $flag } }
     elseif (Test-Path -LiteralPath $flag) { $mias += [pscustomobject]@{ Idx = $a.ifIndex; Nombre = $a.Name; Guid = $a.InterfaceGuid; Dns = $null; Flag = $flag } }
 }
+# Placas que se conectaron despues de aplicar: si usan el DNS automatico, se guarda la copia y se marcan (.flag) para pasarlas al
+# mas rapido. La marca hace que, si justo ahora la lista no responde, se sigan cuidando y pasen apenas vuelva.
+if (@(Get-ChildItem -LiteralPath $dir -Filter 'dns_*.txt').Count -gt 0) {
+    foreach ($a in @(Get-NetAdapter -Physical | Where-Object { $_.Status -eq 'Up' })) {
+        $bak = Join-Path $dir ('dns_' + $a.InterfaceGuid + '.txt')
+        if (Test-Path -LiteralPath $bak) { continue }
+        $ns = [string](Get-ItemProperty -Path ('HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\' + $a.InterfaceGuid)).NameServer
+        if ($ns) { continue }
+        $flag = Join-Path $dir ('dns_' + $a.InterfaceGuid + '.flag')
+        Set-Content -LiteralPath $bak -Value 'DHCP'
+        if (-not (Test-Path -LiteralPath $bak)) { continue }
+        Set-Content -LiteralPath $flag -Value (Get-Date).ToString('o')
+        $mias += [pscustomobject]@{ Idx = $a.ifIndex; Nombre = $a.Name; Guid = $a.InterfaceGuid; Dns = $null; Flag = $flag; Nueva = $true }
+        Anotar ($a.Name + ': se conecto despues de aplicar y usa el DNS automatico, se pasa al mas rapido de la lista')
+    }
+}
 if ($mias.Count -eq 0) { exit }
 $activas = @($mias | Where-Object { $_.Dns })
 $enOriginal = @($mias | Where-Object { -not $_.Dns })
@@ -124,7 +220,36 @@ if ($activas.Count -gt 0) {
     $sano = $false
     foreach ($ip in $cand[$activas[0].Dns]) { if (Responde $ip) { $sano = $true; break } }
 }
-if ($sano -and ($enOriginal.Count -eq 0)) { exit }
+if ($sano -and ($enOriginal.Count -eq 0)) {
+    # El DNS anda: se mira si otro de la lista es claramente mas rapido. Jugando no se cambia nada.
+    if (Jugando) { exit }
+    $actual = $activas[0].Dns
+    $msAct = Medir $cand[$actual][0]
+    if ($null -eq $msAct) { exit }
+    $otros = @()
+    foreach ($k in $cand.Keys) {
+        if ($k -eq $actual) { continue }
+        $anda = $false
+        foreach ($ip in $cand[$k]) { if (Responde $ip) { $anda = $true; break } }
+        if (-not $anda) { continue }
+        $ms = Medir $cand[$k][0]
+        if ($null -ne $ms) { $otros += [pscustomobject]@{ Nombre = $k; Ms = $ms } }
+    }
+    $otros = @($otros | Sort-Object Ms)
+    if ($otros.Count -eq 0) { exit }
+    $mejor = $otros[0]
+    # Margen para no saltar de uno a otro por diferencias chicas: 15 ms y un 25% menos, como minimo
+    if (($mejor.Ms + [math]::Max(15, $msAct * 0.25)) -ge $msAct) { exit }
+    # Se vuelve a mirar justo antes de cambiar: la medicion tarda unos segundos
+    if (Jugando) { exit }
+    Anotar ('el DNS ' + $actual + ' tarda ' + $msAct + ' ms y ' + $mejor.Nombre + ' ' + $mejor.Ms + ' ms: se pasa a ' + $mejor.Nombre)
+    foreach ($m in $activas) {
+        if (Poner-Dns $m @($cand[$mejor.Nombre])) { Anotar ($m.Nombre + ': ahora usa ' + $mejor.Nombre) }
+        else { Anotar ($m.Nombre + ': no se pudo pasar a ' + $mejor.Nombre) }
+    }
+    Clear-DnsClientCache
+    exit
+}
 
 # Se prueba cada DNS de la lista y se miden los que responden
 $res = @()
@@ -157,12 +282,12 @@ if ($res.Count -eq 0) {
 $mejor = $res[0]
 foreach ($m in $enOriginal) {
     $ips = @($cand[$mejor.Nombre])
-    if (Poner-Dns $m $ips) { Remove-Item -LiteralPath $m.Flag -Force; Anotar ($m.Nombre + ': la lista volvio a responder, ahora usa ' + $mejor.Nombre + ' (' + $mejor.Ms + ' ms)') }
+    if (Poner-Dns $m $ips) { Remove-Item -LiteralPath $m.Flag -Force; Anotar ($m.Nombre + $(if ($m.Nueva) { ': ahora usa ' } else { ': la lista volvio a responder, ahora usa ' }) + $mejor.Nombre + ' (' + $mejor.Ms + ' ms)') }
     else { Anotar ($m.Nombre + ': no se pudo pasar a ' + $mejor.Nombre) }
 }
-if ($activas.Count -gt 0) {
+# Las que ya usan la lista se cambian solo si su DNS dejo de responder: si respondia, se llego aca por las de enOriginal
+if (($activas.Count -gt 0) -and (-not $sano)) {
     $actual = $activas[0].Dns
-    # Solo se llega aca si el DNS actual no responde (si respondia, no hay nada que cambiar)
     $otros = @($res | Where-Object { $_.Nombre -ne $actual })
     if ($otros.Count -eq 0) { Anotar ('el DNS ' + $actual + ' no responde bien pero no hay otro que ande'); exit }
     $elegido = $otros[0]
@@ -196,13 +321,15 @@ function Dns-Auto-On {
         $t2.Subscription = '<QueryList><Query Id="0" Path="Microsoft-Windows-NetworkProfile/Operational">' +
             '<Select Path="Microsoft-Windows-NetworkProfile/Operational">*[System[(EventID=10000 or EventID=10001)]]</Select>' +
             '<Select Path="Microsoft-Windows-NlaSvc/Operational">*[System[(EventID=4004)]]</Select></Query></QueryList>'
+        # v5: ademas, una vez por hora, para ver si hay un DNS claramente mas rapido (sin duracion = se repite siempre)
+        $t3 = New-ScheduledTaskTrigger -Once -At ((Get-Date).AddMinutes(30)) -RepetitionInterval (New-TimeSpan -Hours 1)
         $pri = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
         $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 10)
-        Register-ScheduledTask -TaskName $DnsAutoTarea -Action $acc -Trigger @($t1, $t2) -Principal $pri -Settings $set -Force -ErrorAction Stop | Out-Null
+        Register-ScheduledTask -TaskName $DnsAutoTarea -Action $acc -Trigger @($t1, $t2, $t3) -Principal $pri -Settings $set -Force -ErrorAction Stop | Out-Null
     } catch { Log 'FALLO' ('no se pudo crear la tarea del DNS automatico: ' + $_.Exception.Message); return 1 }
     # Recien se eligio el DNS: se borran las marcas de una caida anterior
     Get-ChildItem -LiteralPath $dir -Filter 'dns_*.flag' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
-    if (Get-ScheduledTask -TaskName $DnsAutoTarea -ErrorAction SilentlyContinue) { Log 'OK' 'verificado: tarea BrioDNS creada (revisa el DNS solo cuando Windows avisa que cambio la red)'; return 0 }
+    if (Get-ScheduledTask -TaskName $DnsAutoTarea -ErrorAction SilentlyContinue) { Log 'OK' 'verificado: tarea BrioDNS creada (revisa el DNS cuando Windows avisa que cambio la red y una vez por hora)'; return 0 }
     Log 'FALLO' 'la tarea BrioDNS no quedo creada'; return 1
 }
 function Dns-Auto-Off {
@@ -214,6 +341,133 @@ function Dns-Auto-Off {
     if (Get-ScheduledTask -TaskName $DnsAutoTarea -ErrorAction SilentlyContinue) { Log 'FALLO' 'la tarea BrioDNS no se pudo borrar'; return 1 }
     if ($t) { Log 'OK' 'verificado: tarea BrioDNS borrada' }
     return 0
+}
+
+# ---------- Red automatica (opciones nag, nic y nim) ----------
+# Estas opciones tocan cada conexion o placa por separado, y al aplicarlas solo cuentan las conectadas en ese momento: si despues
+# conectabas el WiFi, otra placa o un adaptador USB, esa quedaba sin el ajuste. Una tarea de Windows (BrioRed, corre como SYSTEM,
+# sin ventana ni programa residente) ejecuta este script SOLO cuando Windows avisa que se conecto a una red y al arrancar, y le
+# pone a lo nuevo los ajustes que tenes aplicados (lista en red_auto.txt). No revisa cada tanto y no toca las placas que elegiste
+# no tocar (red_excluir.txt). Si un driver nuevo vuelve una placa a como venia, tambien se lo vuelve a poner.
+$RedAutoScript = @'
+# BrioRed v1 (la app mira esta linea: si cambia como funciona el script, subir el numero aca y en el chequeo de Brio.ps1)
+$ErrorActionPreference = 'SilentlyContinue'
+# Windows tarda unos segundos en terminar de acomodar la red despues del aviso
+Start-Sleep -Seconds 15
+$dir = Join-Path $env:ProgramData 'Brio'
+$log = Join-Path $dir 'autored.log'
+function Anotar([string]$t) {
+    try {
+        if ((Test-Path -LiteralPath $log) -and ((Get-Item -LiteralPath $log).Length -gt 100KB)) { Remove-Item -LiteralPath $log -Force }
+        Add-Content -LiteralPath $log -Value ((Get-Date).ToString('yyyy-MM-dd HH:mm:ss') + '  ' + $t)
+    } catch { }
+}
+function Leer-Lista([string]$n) {
+    $f = Join-Path $dir $n
+    if (-not (Test-Path -LiteralPath $f)) { return @() }
+    return @(Get-Content -LiteralPath $f | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ })
+}
+$quiero = @(Leer-Lista 'red_auto.txt')
+if ($quiero.Count -eq 0) { exit }
+$excl = @(Leer-Lista 'red_excluir.txt')
+$placas = @(Get-NetAdapter -Physical | Where-Object { ($_.Status -eq 'Up') -and ($excl -notcontains [string]$_.InterfaceGuid) })
+
+# Nagle: los mismos tres valores que pone la opcion, en cada conexion con IP que todavia no los tenga
+if ($quiero -contains 'nag') {
+    $vals = [ordered]@{ TcpAckFrequency = 1; TCPNoDelay = 1; TcpDelAckTicks = 0 }
+    foreach ($k in @(Get-ChildItem -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces')) {
+        $pp = Get-ItemProperty -Path $k.PSPath
+        $ips = @(@($pp.DhcpIPAddress) + @($pp.IPAddress) | Where-Object { ([string]$_) -match '^\d+\.\d+\.\d+\.\d+$' -and ([string]$_) -ne '0.0.0.0' })
+        if ($ips.Count -eq 0) { continue }
+        $falta = @($vals.Keys | Where-Object { ($null -eq $pp.$_) -or ([int]$pp.$_ -ne $vals[$_]) })
+        if ($falta.Count -eq 0) { continue }
+        foreach ($n in $falta) { New-ItemProperty -Path $k.PSPath -Name $n -Value $vals[$n] -PropertyType DWord -Force | Out-Null }
+        Anotar ('Nagle apagado en la conexion ' + (Split-Path -Leaf $k.Name) + ' (cuenta desde la proxima vez que se conecte)')
+    }
+}
+
+# Ahorro de energia de la placa (EEE y parecidas): a 0 donde la placa tenga la opcion
+if ($quiero -contains 'nic') {
+    foreach ($a in $placas) {
+        $todas = @($a | Get-NetAdapterAdvancedProperty -AllProperties)
+        foreach ($kw in '*EEE', 'EEE', 'AdvancedEEE', 'GreenEthernet', 'EnableGreenEthernet', 'PowerSavingMode') {
+            $pr = @($todas | Where-Object { ([string]$_.RegistryKeyword) -eq $kw }) | Select-Object -First 1
+            if ((-not $pr) -or ([string](@($pr.RegistryValue)[0]) -eq '0')) { continue }
+            $pr | Set-NetAdapterAdvancedProperty -RegistryValue '0' -NoRestart
+            $v = @($a | Get-NetAdapterAdvancedProperty -AllProperties | Where-Object { ([string]$_.RegistryKeyword) -eq $kw }) | Select-Object -First 1
+            if ($v -and ([string](@($v.RegistryValue)[0]) -eq '0')) { Anotar ($a.Name + ': ' + $kw + ' apagado (cuenta desde el proximo reinicio)') }
+            else { Anotar ($a.Name + ': el driver no dejo cambiar ' + $kw) }
+        }
+    }
+}
+
+# Moderacion de interrupciones: a 0, anotando lo que tenia cada placa (moderacion_red.txt) para que restaurar la deje como estaba
+if ($quiero -contains 'nim') {
+    $guarda = Join-Path $dir 'moderacion_red.txt'
+    $notas = @(Leer-Lista 'moderacion_red.txt')
+    $antes = $notas.Count
+    foreach ($a in $placas) {
+        $pr = @($a | Get-NetAdapterAdvancedProperty -AllProperties | Where-Object { ([string]$_.RegistryKeyword) -eq '*InterruptModeration' }) | Select-Object -First 1
+        if (-not $pr) { continue }
+        $g = [string]$a.InterfaceGuid
+        $act = [string](@($pr.RegistryValue)[0])
+        if ($act -eq '0') { continue }
+        if (-not @($notas | Where-Object { $_ -like ($g + '|*') })) { $notas += ($g + '|' + $act) }
+        $pr | Set-NetAdapterAdvancedProperty -RegistryValue '0' -NoRestart
+        $v = @($a | Get-NetAdapterAdvancedProperty -AllProperties | Where-Object { ([string]$_.RegistryKeyword) -eq '*InterruptModeration' }) | Select-Object -First 1
+        if ($v -and ([string](@($v.RegistryValue)[0]) -eq '0')) { Anotar ($a.Name + ': moderacion de interrupciones apagada (cuenta desde el proximo reinicio)') }
+        else { Anotar ($a.Name + ': el driver no dejo apagar la moderacion de interrupciones') }
+    }
+    if ($notas.Count -ne $antes) { Set-Content -LiteralPath $guarda -Value @($notas | Select-Object -Unique) -Encoding ASCII }
+}
+'@
+$RedAutoTarea = 'BrioRed'
+# Suma o saca una opcion de la lista que sigue BrioRed. Con la lista vacia se borran la tarea y su script.
+# Devuelve 0 si cambio algo, 5 si ya estaba asi y 1 si fallo (como Act).
+function Red-Auto([string]$pieza, [bool]$prender) {
+    $dir = Join-Path $env:ProgramData 'Brio'
+    if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+    $lista = Join-Path $dir 'red_auto.txt'
+    $ps1 = Join-Path $dir 'autored.ps1'
+    $antes = @(); if (Test-Path -LiteralPath $lista) { $antes = @(Get-Content -LiteralPath $lista -ErrorAction SilentlyContinue | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ }) }
+    $nueva = @($antes | Where-Object { $_ -ne $pieza })
+    if ($prender) { $nueva += $pieza }
+    $tarea = Get-ScheduledTask -TaskName $RedAutoTarea -ErrorAction SilentlyContinue
+    if ($nueva.Count -eq 0) {
+        if ((-not $tarea) -and (-not (Test-Path -LiteralPath $lista)) -and (-not (Test-Path -LiteralPath $ps1))) { return 5 }
+        if ($tarea) { Stop-ScheduledTask -TaskName $RedAutoTarea -ErrorAction SilentlyContinue; Unregister-ScheduledTask -TaskName $RedAutoTarea -Confirm:$false -ErrorAction SilentlyContinue }
+        Remove-Item -LiteralPath $lista, $ps1, (Join-Path $dir 'autored.log') -Force -ErrorAction SilentlyContinue
+        if (Get-ScheduledTask -TaskName $RedAutoTarea -ErrorAction SilentlyContinue) { Log 'FALLO' 'la tarea BrioRed no se pudo borrar'; return 1 }
+        Log 'OK' 'verificado: tarea BrioRed borrada (no queda ningun ajuste de red que seguir)'
+        return 0
+    }
+    $igual = $tarea -and ((@($antes | Sort-Object) -join ',') -eq (@($nueva | Sort-Object -Unique) -join ',')) -and ([string](Get-Content -LiteralPath $ps1 -TotalCount 1 -ErrorAction SilentlyContinue) -eq ([string](($RedAutoScript -split "`r?`n")[0])))
+    if ($igual) { Log 'OK' 'ya estaba: la tarea BrioRed ya sigue este ajuste'; return 5 }
+    Proteger-Carpeta $dir
+    try {
+        Set-Content -LiteralPath $lista -Value @($nueva | Select-Object -Unique) -Encoding ASCII -ErrorAction Stop
+        Set-Content -LiteralPath $ps1 -Value $RedAutoScript -Encoding ASCII -ErrorAction Stop
+    } catch { Log 'FALLO' ('no se pudo guardar el script de BrioRed: ' + $_.Exception.Message); return 1 }
+    # El script nuevo hereda los permisos de la carpeta: solo administradores y SYSTEM pueden cambiarlo
+    Proteger-Carpeta $dir
+    try {
+        $acc = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + $ps1 + '"')
+        $t1 = New-ScheduledTaskTrigger -AtStartup
+        # Solo cuando Windows avisa que se conecto a una red (NetworkProfile 10000)
+        $cls = Get-CimClass -ClassName MSFT_TaskEventTrigger -Namespace 'Root/Microsoft/Windows/TaskScheduler' -ErrorAction Stop
+        $t2 = New-CimInstance -CimClass $cls -ClientOnly
+        $t2.Enabled = $true
+        $t2.Subscription = '<QueryList><Query Id="0" Path="Microsoft-Windows-NetworkProfile/Operational">' +
+            '<Select Path="Microsoft-Windows-NetworkProfile/Operational">*[System[(EventID=10000)]]</Select></Query></QueryList>'
+        $pri = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+        $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 5)
+        Register-ScheduledTask -TaskName $RedAutoTarea -Action $acc -Trigger @($t1, $t2) -Principal $pri -Settings $set -Force -ErrorAction Stop | Out-Null
+    } catch { Log 'FALLO' ('no se pudo crear la tarea BrioRed: ' + $_.Exception.Message); return 1 }
+    if (Get-ScheduledTask -TaskName $RedAutoTarea -ErrorAction SilentlyContinue) {
+        Log 'OK' ('verificado: tarea BrioRed lista (cuando conectes otra red o placa le pone: ' + (($nueva | Select-Object -Unique) -join ', ') + ')')
+        return 0
+    }
+    Log 'FALLO' 'la tarea BrioRed no quedo creada'; return 1
 }
 
 # ---------- Afinidad de CPU (opcion afi) ----------
@@ -1805,7 +2059,7 @@ function Gaming-Act([string]$XAct, [string]$XDato) {
         $wifi = @($placas | Where-Object { $_.NdisPhysicalMedium -eq 9 })
         $lan = @($placas | Where-Object { $_.NdisPhysicalMedium -eq 14 })
         # Plan de energia: "Configuracion de adaptador inalambrico" (0 = Rendimiento maximo)
-        $subW = '19cad22e-06db-433b-a9f3-6a1d0b7c4b19'; $setW = '12bbebe6-58d6-4636-95bb-3217ef867c1a'
+        $subW = '19cbb8fa-5279-450e-9fac-8a3d5fedd0c1'; $setW = '12bbebe6-58d6-4636-95bb-3217ef867c1a'
 
         if ($XAct -eq 'WIFILAN_ON') {
             if (($wifi.Count -eq 0) -or ($lan.Count -eq 0)) { Log 'OMITIDO' 'esta PC no tiene placa WiFi y de cable a la vez'; $code = 2; break }
@@ -1876,6 +2130,280 @@ function Gaming-Act([string]$XAct, [string]$XDato) {
         }
     }
 
+    # usb: la casilla "Permitir que el equipo apague este dispositivo para ahorrar energia" de cada concentrador y aparato USB
+    # (Administrador de dispositivos, pestana Administracion de energia). Es MSPower_DeviceEnable de WMI.
+    # Los que apaga Brio se anotan en usb_energia.txt: R prende solo esos (los que ya tenias apagados quedan como estaban).
+    { $_ -eq 'USBPM_OFF' -or $_ -eq 'USBPM_ON' } {
+        $dir = Join-Path $env:ProgramData 'Brio'
+        if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+        $guarda = Join-Path $dir 'usb_energia.txt'
+        $hayNotas = Test-Path -LiteralPath $guarda
+        $notas = @(); if ($hayNotas) { $notas = @(Get-Content -LiteralPath $guarda | Where-Object { $_ }) }
+        $lista = @(Usb-Energia)
+        if ($lista.Count -eq 0) {
+            Log 'OMITIDO' 'no hay aparatos USB con ahorro de energia que se pueda cambiar'
+            Say '  Ningun aparato USB deja cambiar su ahorro de energia, no se cambio nada.' 'Yellow'
+            $code = 2
+        } else {
+            $hizo = $false
+            $excl = @(Excluidos 'usb')
+            foreach ($d in $lista) {
+                $nom = [string]$d.InstanceName
+                # Los que elegiste no tocar: si Brio los habia cambiado, vuelven a como estaban
+                if (($XAct -eq 'USBPM_OFF') -and ($excl -contains $nom)) {
+                    if ((-not $d.Enable) -and ($notas -contains $nom)) {
+                        try { Set-CimInstance -InputObject $d -Property @{ Enable = $true } -ErrorAction Stop } catch { Log 'INFO' ('MSPower_DeviceEnable ' + $nom + ': ' + ($_.Exception.Message -replace '\s+', ' ')) }
+                        $v = @(Usb-Energia | Where-Object { [string]$_.InstanceName -eq $nom }) | Select-Object -First 1
+                        if ($v -and $v.Enable) { $hizo = $true; $notas = @($notas | Where-Object { $_ -ne $nom }); Log 'OK' ('elegiste no tocarlo, vuelve a como estaba: ' + $nom) }
+                    } else { Log 'INFO' ('elegiste no tocarlo: ' + $nom) }
+                    continue
+                }
+                if ($XAct -eq 'USBPM_OFF') {
+                    if (-not $d.Enable) { Log 'OK' ('ya estaba apagado: ' + $nom); continue }
+                    $quiero = $false
+                } else {
+                    if ($d.Enable) { Log 'OK' ('ya estaba prendido: ' + $nom); continue }
+                    if ($hayNotas -and ($notas -notcontains $nom)) { Log 'INFO' ('no lo apago Brio, queda como estaba: ' + $nom); continue }
+                    $quiero = $true
+                }
+                try { Set-CimInstance -InputObject $d -Property @{ Enable = $quiero } -ErrorAction Stop } catch { Log 'INFO' ('MSPower_DeviceEnable ' + $nom + ': ' + ($_.Exception.Message -replace '\s+', ' ')) }
+                $v = @(Usb-Energia | Where-Object { [string]$_.InstanceName -eq $nom }) | Select-Object -First 1
+                if ($v -and ([bool]$v.Enable -eq $quiero)) {
+                    $hizo = $true
+                    if ((-not $quiero) -and ($notas -notcontains $nom)) { $notas += $nom }
+                    Log 'OK' ('verificado: ' + $nom + $(if ($quiero) { ' puede volver a apagarse para ahorrar energia' } else { ' ya no se apaga para ahorrar energia' }))
+                } else {
+                    Log 'OMITIDO' ('el driver de ' + $nom + ' no deja cambiar su ahorro de energia (no es un error del script)')
+                }
+            }
+            if ($XAct -eq 'USBPM_OFF') { if (($notas.Count -gt 0) -or $hayNotas) { Set-Content -LiteralPath $guarda -Value @($notas | Select-Object -Unique) -Encoding ASCII } }
+            else { Remove-Item -LiteralPath $guarda -Force -ErrorAction SilentlyContinue }
+            if ((-not $hizo) -and ($code -eq 0)) { $code = 5 }
+        }
+    }
+
+    # nim: moderacion de interrupciones de la placa de red (*InterruptModeration). Apagada, la placa avisa cada paquete
+    # al instante en vez de juntar varios. Lo que tenia cada placa se anota en moderacion_red.txt (guid|valor) para que R lo deje igual.
+    { $_ -eq 'NIM_OFF' -or $_ -eq 'NIM_R' } {
+        $dir = Join-Path $env:ProgramData 'Brio'
+        if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+        $guarda = Join-Path $dir 'moderacion_red.txt'
+        $notas = @(); if (Test-Path -LiteralPath $guarda) { $notas = @(Get-Content -LiteralPath $guarda | Where-Object { $_ }) }
+        $hay = 0
+        $hizo = $false
+        $excl = @(Excluidos 'red')
+        foreach ($a in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Up' })) {
+            # Por nombre exacto: con -RegistryKeyword Windows toma el * como comodin
+            $pr = @($a | Get-NetAdapterAdvancedProperty -AllProperties -ErrorAction SilentlyContinue | Where-Object { ([string]$_.RegistryKeyword) -eq '*InterruptModeration' }) | Select-Object -First 1
+            if (-not $pr) { continue }
+            $g = [string]$a.InterfaceGuid
+            $act = [string](@($pr.RegistryValue)[0])
+            $nota = @($notas | Where-Object { $_ -like ($g + '|*') }) | Select-Object -First 1
+            # Placa que elegiste no tocar: si Brio la habia cambiado, vuelve a como estaba
+            if (($XAct -eq 'NIM_OFF') -and ($excl -contains $g)) {
+                if ($nota -and ($act -ne ($nota -split '\|')[1])) {
+                    try { $pr | Set-NetAdapterAdvancedProperty -RegistryValue (($nota -split '\|')[1]) -NoRestart -ErrorAction Stop; $hizo = $true; Log 'OK' ('elegiste no tocarla, vuelve a como estaba: ' + $a.Name) }
+                    catch { Log 'INFO' ('Set-NetAdapterAdvancedProperty *InterruptModeration: ' + ($_.Exception.Message -replace '\s+', ' ')) }
+                } else { Log 'INFO' ('elegiste no tocarla: ' + $a.Name) }
+                $notas = @($notas | Where-Object { $_ -notlike ($g + '|*') })
+                continue
+            }
+            $hay++
+            if ($XAct -eq 'NIM_OFF') {
+                if ($act -eq '0') { Log 'OK' ('ya estaba: ' + $a.Name + ' sin moderacion de interrupciones'); continue }
+                if (-not $nota) { $notas += ($g + '|' + $act) }
+                $quiero = '0'
+            } else {
+                # Sin nota (la aplico otra cosa): queda en 1, el valor de fabrica de casi todas las placas
+                $quiero = $(if ($nota) { ($nota -split '\|')[1] } else { '1' })
+                if ($act -eq $quiero) { Log 'OK' ('ya estaba: ' + $a.Name + ' moderacion de interrupciones = ' + $quiero); continue }
+            }
+            try { $pr | Set-NetAdapterAdvancedProperty -RegistryValue $quiero -NoRestart -ErrorAction Stop }
+            catch { Log 'INFO' ('Set-NetAdapterAdvancedProperty *InterruptModeration: ' + ($_.Exception.Message -replace '\s+', ' ')) }
+            $v = @($a | Get-NetAdapterAdvancedProperty -AllProperties -ErrorAction SilentlyContinue | Where-Object { ([string]$_.RegistryKeyword) -eq '*InterruptModeration' }) | Select-Object -First 1
+            if ($v -and ([string](@($v.RegistryValue)[0]) -eq $quiero)) {
+                $hizo = $true
+                Log 'OK' ('verificado: ' + $a.Name + ' moderacion de interrupciones = ' + $quiero + ' (se aplica al reiniciar)')
+            } else { Log 'FALLO' ('no se pudo cambiar la moderacion de interrupciones de ' + $a.Name); $code = 1 }
+        }
+        if ($XAct -eq 'NIM_OFF') {
+            if ($notas.Count -gt 0) { Set-Content -LiteralPath $guarda -Value @($notas | Select-Object -Unique) -Encoding ASCII }
+            else { Remove-Item -LiteralPath $guarda -Force -ErrorAction SilentlyContinue }
+        }
+        elseif ($code -eq 0) { Remove-Item -LiteralPath $guarda -Force -ErrorAction SilentlyContinue }
+        if ($hay -eq 0) {
+            Log 'OMITIDO' 'ninguna placa de red conectada tiene la opcion de moderacion de interrupciones (depende del driver)'
+            Say '  Tu placa de red no tiene esa opcion (depende del driver), no se cambio nada.' 'Yellow'
+            $code = 2
+        } elseif ((-not $hizo) -and ($code -eq 0)) { $code = 5 }
+    }
+
+    # bcd: ajustes del reloj que guias viejas y otros optimizadores fuerzan en el arranque. Sin ellos decide Windows (lo normal).
+    # useplatformclock = HPET forzado (el reloj que usan los juegos se vuelve mas lento de leer). Lo que habia se anota en
+    # bcd_reloj.txt (nombre|valor) para que R lo vuelva a poner. Con BitLocker prendido se suspende un reinicio antes de tocar el arranque.
+    { $_ -eq 'BCD_LIMPIO' -or $_ -eq 'BCD_R' } {
+        $dir = Join-Path $env:ProgramData 'Brio'
+        if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+        $guarda = Join-Path $dir 'bcd_reloj.txt'
+        $txt = (& bcdedit.exe /enum '{current}' 2>$null | Out-String)
+        if (-not $txt.Trim()) { Log 'FALLO' 'no se pudo leer el arranque con bcdedit'; $code = 1 }
+        else {
+            $puestos = @()
+            foreach ($n in $BcdReloj) { if ($txt -match ('(?im)^' + $n + ' +(\S+)')) { $puestos += ($n + '|' + $Matches[1]) } }
+            if ($XAct -eq 'BCD_LIMPIO') { $cambiar = $puestos } else { $cambiar = @(); if (Test-Path -LiteralPath $guarda) { $cambiar = @(Get-Content -LiteralPath $guarda | Where-Object { $_ -match '^\w+\|\S+$' }) } }
+            if ($cambiar.Count -eq 0) {
+                Log 'OK' $(if ($XAct -eq 'BCD_LIMPIO') { 'el arranque no tiene forzado ningun ajuste del reloj' } else { 'no habia ajustes del reloj anotados para volver a poner' })
+                $code = 5
+            } else {
+                try {
+                    $bl = Get-BitLockerVolume -MountPoint $env:SystemDrive -ErrorAction Stop
+                    if ([string]$bl.ProtectionStatus -eq 'On') { Suspend-BitLocker -MountPoint $env:SystemDrive -RebootCount 1 -ErrorAction Stop | Out-Null; Log 'INFO' 'BitLocker suspendido hasta el proximo reinicio (para que no pida la clave por el cambio en el arranque)' }
+                } catch { }
+                if ($XAct -eq 'BCD_LIMPIO') {
+                    Set-Content -LiteralPath $guarda -Value $puestos -Encoding ASCII
+                    foreach ($p in $puestos) {
+                        $n = ($p -split '\|')[0]
+                        & bcdedit.exe /deletevalue '{current}' $n 2>&1 | Out-Null
+                        if ((& bcdedit.exe /enum '{current}' 2>$null | Out-String) -match ('(?im)^' + $n + ' ')) { Log 'FALLO' ('bcdedit ' + $n + ' sigue puesto'); $code = 1 }
+                        else { Log 'OK' ('quitado del arranque: ' + $p + ' (se aplica al reiniciar)') }
+                    }
+                } else {
+                    foreach ($p in $cambiar) {
+                        $n, $v = $p -split '\|'
+                        # bcdedit muestra Yes/No (o traducido); para escribir hace falta yes/no
+                        if ($v -match '^(?i)(yes|s[ií]|oui|ja|sim|on|true)$') { $v = 'yes' } elseif ($v -match '^(?i)(no|non|nein|nao|não|off|false)$') { $v = 'no' }
+                        & bcdedit.exe /set '{current}' $n $v 2>&1 | Out-Null
+                        if ((& bcdedit.exe /enum '{current}' 2>$null | Out-String) -match ('(?im)^' + $n + ' ')) { Log 'OK' ('vuelto a poner en el arranque: ' + $n + ' ' + $v + ' (se aplica al reiniciar)') }
+                        else { Log 'FALLO' ('no se pudo volver a poner ' + $n + ' ' + $v); $code = 1 }
+                    }
+                    if ($code -eq 0) { Remove-Item -LiteralPath $guarda -Force -ErrorAction SilentlyContinue }
+                }
+            }
+        }
+    }
+
+    # qos: una politica de QoS de Windows por juego marca sus paquetes con DSCP 46 (la prioridad mas alta: "Expedited Forwarding").
+    # El router o el WiFi (WMM) los atienden primero si respetan esa marca. No toca el juego: no es baneable.
+    { $_ -eq 'QOS_ON' -or $_ -eq 'QOS_R' } {
+        $viejas = @(Get-NetQosPolicy -PolicyStore localhost -ErrorAction SilentlyContinue | Where-Object { ([string]$_.Name) -like 'Brio *' })
+        foreach ($q in $viejas) { try { Remove-NetQosPolicy -Name $q.Name -PolicyStore localhost -Confirm:$false -ErrorAction Stop } catch { Log 'INFO' ('Remove-NetQosPolicy ' + $q.Name + ': ' + ($_.Exception.Message -replace '\s+', ' ')) } }
+        if ($XAct -eq 'QOS_R') {
+            $quedan = @(Get-NetQosPolicy -PolicyStore localhost -ErrorAction SilentlyContinue | Where-Object { ([string]$_.Name) -like 'Brio *' }).Count
+            if ($quedan -eq 0) { Log 'OK' ('verificado: sin politicas de QoS de Brio (' + $viejas.Count + ' borradas)') } else { Log 'FALLO' ('quedaron ' + $quedan + ' politicas de QoS de Brio'); $code = 1 }
+            if ($viejas.Count -eq 0) { $code = 5 }
+        } else {
+            $exes = @()
+            foreach ($e in (([string]$env:QOSJ) -split ',')) {
+                $txt = ($e.Trim().Trim('"').Trim()) -replace '(?i)\.exe$', ''
+                if ((-not $txt) -or ($txt -notmatch '^[^\\/:*?"<>|=;,\[\]]{1,100}$') -or ($txt -match '^[. ]+$')) { continue }
+                $exes += ($txt + '.exe')
+            }
+            $exes = @($exes | Sort-Object -Unique)
+            if ($exes.Count -eq 0) {
+                Log 'OMITIDO' 'no hay juegos en tu lista'
+                Say '  No hay juegos en tu lista: elegilos con "Editar mis juegos".' 'Yellow'
+                $code = 2
+            } else {
+                foreach ($x in $exes) {
+                    try { New-NetQosPolicy -Name ('Brio ' + $x) -AppPathNameMatchCondition $x -DSCPAction 46 -NetworkProfile All -IPProtocolMatchCondition Both -PolicyStore localhost -ErrorAction Stop | Out-Null }
+                    catch { Log 'INFO' ('New-NetQosPolicy ' + $x + ': ' + ($_.Exception.Message -replace '\s+', ' ')) }
+                }
+                $hay = @(Get-NetQosPolicy -PolicyStore localhost -ErrorAction SilentlyContinue | Where-Object { ([string]$_.Name) -like 'Brio *' }).Count
+                if ($hay -eq $exes.Count) { Log 'OK' ('verificado: ' + $hay + ' juegos con prioridad de red (DSCP 46): ' + ($exes -join ', ')) }
+                elseif ($hay -gt 0) { Log 'ATENCION' ('solo ' + $hay + ' de ' + $exes.Count + ' juegos quedaron con prioridad de red') }
+                else { Log 'FALLO' 'no se pudo crear ninguna politica de QoS'; $code = 1 }
+            }
+        }
+    }
+
+    # w5g / wro / wps: opciones avanzadas de la placa WiFi. Lo que tenia cada placa se anota en wifi_<que>.txt (guid|valor) y R lo deja igual.
+    { $_ -in 'WB5_ON', 'WB5_R', 'WRO_ON', 'WRO_R', 'WMI_ON', 'WMI_R' } {
+        $que = @{ WB5 = 'b5'; WRO = 'ro'; WMI = 'mi' }[($XAct -split '_')[0]]
+        $poner = ($XAct -like '*_ON')
+        $dir = Join-Path $env:ProgramData 'Brio'
+        if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+        $guarda = Join-Path $dir ('wifi_' + $que + '.txt')
+        $notas = @(); if (Test-Path -LiteralPath $guarda) { $notas = @(Get-Content -LiteralPath $guarda | Where-Object { $_ }) }
+        $hay = 0; $hizo = $false
+        foreach ($a in @(Wifi-Placas)) {
+            $pr = Wifi-Prop $a $que
+            if (-not $pr) { continue }
+            $g = [string]$a.InterfaceGuid
+            $act = [string](@($pr.RegistryValue)[0])
+            $nota = @($notas | Where-Object { $_ -like ($g + '|*') }) | Select-Object -First 1
+            if ($poner) {
+                $quiero = Wifi-Objetivo $que $pr
+                if ($null -eq $quiero) { Log 'OMITIDO' ('la placa ' + $a.Name + ' no tiene un valor para ' + $pr.DisplayName); continue }
+                $hay++
+                if ($act -eq $quiero) { Log 'OK' ('ya estaba: ' + $a.Name + ' ' + $pr.DisplayName + ' = ' + $pr.DisplayValue); continue }
+                if (-not $nota) { $notas += ($g + '|' + $act) }
+            } else {
+                $hay++
+                if (-not $nota) { Log 'INFO' ('no lo cambio Brio, queda como estaba: ' + $a.Name + ' ' + $pr.DisplayName); continue }
+                $quiero = ($nota -split '\|')[1]
+                if ($act -eq $quiero) { continue }
+            }
+            try { $pr | Set-NetAdapterAdvancedProperty -RegistryValue $quiero -NoRestart -ErrorAction Stop }
+            catch { Log 'INFO' ('Set-NetAdapterAdvancedProperty ' + $pr.DisplayName + ': ' + ($_.Exception.Message -replace '\s+', ' ')) }
+            $v = Wifi-Prop $a $que
+            if ($v -and ([string](@($v.RegistryValue)[0]) -eq $quiero)) {
+                $hizo = $true
+                Log 'OK' ('verificado: ' + $a.Name + ' ' + $v.DisplayName + ' = ' + $v.DisplayValue + ' (se aplica al reconectar el WiFi o al reiniciar)')
+            } else { Log 'FALLO' ('no se pudo cambiar ' + $pr.DisplayName + ' en ' + $a.Name); $code = 1 }
+        }
+        # El ahorro de energia del WiFi en los planes de energia (Maximo rendimiento = 0). Lo que tenia el plan activo queda en wifi_plan.txt
+        if ($que -eq 'mi') {
+            $gp = Join-Path $dir 'wifi_plan.txt'
+            $antes = Pc-Leer $PcWifi[0] $PcWifi[1]
+            if ($null -ne $antes) {
+                $hay++
+                if ($poner) {
+                    if (($antes[0] -eq 0) -and ($antes[1] -eq 0)) { Log 'OK' 'ya estaba: WiFi en maximo rendimiento en el plan de energia' }
+                    else {
+                        if (-not (Test-Path -LiteralPath $gp)) { Set-Content -LiteralPath $gp -Value ([string]$antes[0] + '|' + [string]$antes[1]) -Encoding ASCII }
+                        [void](Pc-Poner $PcWifi[0] $PcWifi[1] 0 0)
+                        $d = Pc-Leer $PcWifi[0] $PcWifi[1]
+                        if ($d -and ($d[0] -eq 0) -and ($d[1] -eq 0)) { $hizo = $true; Log 'OK' 'verificado: WiFi en maximo rendimiento en todos los planes de energia' } else { Log 'FALLO' 'no se pudo poner el WiFi en maximo rendimiento en el plan de energia'; $code = 1 }
+                    }
+                } elseif (-not (Test-Path -LiteralPath $gp)) {
+                    Log 'INFO' 'el ahorro de energia del WiFi en el plan no lo cambio Brio: queda como esta'
+                } else {
+                    $vv = @(0, 2)
+                    $t = ([string](Get-Content -LiteralPath $gp -TotalCount 1)) -split '\|'; if ($t.Count -eq 2) { $vv = @([int]$t[0], [int]$t[1]) }
+                    [void](Pc-Poner $PcWifi[0] $PcWifi[1] $vv[0] $vv[1])
+                    $d = Pc-Leer $PcWifi[0] $PcWifi[1]
+                    if ($d -and ($d[0] -eq $vv[0]) -and ($d[1] -eq $vv[1])) { $hizo = $true; Remove-Item -LiteralPath $gp -Force -ErrorAction SilentlyContinue; Log 'OK' 'verificado: ahorro de energia del WiFi como estaba' } else { Log 'FALLO' 'no se pudo devolver el ahorro de energia del WiFi'; $code = 1 }
+                }
+            }
+        }
+        if ($poner) { if ($notas.Count -gt 0) { Set-Content -LiteralPath $guarda -Value @($notas | Select-Object -Unique) -Encoding ASCII } }
+        elseif ($code -eq 0) { Remove-Item -LiteralPath $guarda -Force -ErrorAction SilentlyContinue }
+        if ($hay -eq 0) {
+            Log 'OMITIDO' 'la placa WiFi no tiene esa opcion (depende del driver)'
+            Say '  Tu placa WiFi no tiene esa opcion (depende del driver), no se cambio nada.' 'Yellow'
+            $code = 2
+        } elseif ((-not $hizo) -and ($code -eq 0)) { $code = 5 }
+    }
+
+    # lid / abr / slp: opciones de los planes de energia, en todos los planes. Devuelve 5 si ya estaba.
+    { $_ -in 'LID_ON', 'LID_R', 'ABR_ON', 'ABR_R', 'SLP_ON', 'SLP_R' } {
+        $def = @{ LID = @('SUB_BUTTONS', 'LIDACTION', 0, $null, 1, $null); ABR = @('SUB_VIDEO', 'ADAPTBRIGHT', 0, 0, 1, 1); SLP = @('SUB_SLEEP', 'STANDBYIDLE', 0, $null, 1800, $null) }[($XAct -split '_')[0]]
+        $ac = $(if ($XAct -like '*_ON') { $def[2] } else { $def[4] }); $dc = $(if ($XAct -like '*_ON') { $def[3] } else { $def[5] })
+        $antes = Pc-Leer $def[0] $def[1]
+        if ($null -eq $antes) {
+            Log 'OMITIDO' ('este Windows no tiene la opcion ' + $def[1])
+            $code = 2
+        } elseif (($antes[0] -eq $ac) -and (($null -eq $dc) -or ($antes[1] -eq $dc))) {
+            Log 'OK' ('ya estaba: ' + $def[1] + ' = ' + $ac)
+            $code = 5
+        } else {
+            [void](Pc-Poner $def[0] $def[1] $ac $dc)
+            $d = Pc-Leer $def[0] $def[1]
+            if ($d -and ($d[0] -eq $ac) -and (($null -eq $dc) -or ($d[1] -eq $dc))) { Log 'OK' ('verificado: ' + $def[1] + ' = ' + $ac + ' en todos los planes de energia') }
+            else { Log 'FALLO' ('no se pudo cambiar ' + $def[1]); $code = 1 }
+        }
+    }
+
     { $_ -eq 'NIC_OFF' -or $_ -eq 'NIC_ON' } {
         $val = 0
         if ($XAct -eq 'NIC_ON') { $val = 1 }
@@ -1887,7 +2415,9 @@ function Gaming-Act([string]$XAct, [string]$XDato) {
         # tambien EEE y AdvancedEEE juntas: la comparacion fallaba siempre y la app quedaba en "Sin aplicar".
         function Nic-Prop($ad, [string]$kw) { return (@($ad | Get-NetAdapterAdvancedProperty -AllProperties -ErrorAction SilentlyContinue | Where-Object { ([string]$_.RegistryKeyword) -eq $kw }) | Select-Object -First 1) }
         function Nic-Valor($p) { if (-not $p) { return $null }; return [string](@($p.RegistryValue)[0]) }
+        $excl = @(Excluidos 'red')
         foreach ($a in @(Get-NetAdapter -Physical | Where-Object { $_.Status -eq 'Up' })) {
+            if (($XAct -eq 'NIC_OFF') -and ($excl -contains [string]$a.InterfaceGuid)) { Log 'INFO' ('elegiste no tocarla: ' + $a.Name); continue }
             $clase = $null
             try {
                 $clase = Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Control\Class\{4d36e972-e325-11ce-bfc1-08002be10318}' -ErrorAction Stop |
@@ -2951,6 +3481,36 @@ $ListaOpciones = @(
         }
     },
     @{
+        # v1.0.16
+        Id = 'kbr'; Seccion = 'TECLADO'
+        Q = '- Desea que las teclas se repitan sin demora? (Al mantener una tecla apretada, se repite enseguida)'
+        Hace = 'deja al minimo la espera antes de que una tecla que mantenes apretada se empiece a repetir (el "Retraso de repeticion" del teclado en Windows) y la velocidad de repeticion al maximo.'
+        Favor = 'moverte con las flechas, borrar texto o escribir en el chat del juego responde mas rapido.'
+        Contra = 'si dejas una tecla apretada un poquito de mas, se repite. No cambia los FPS ni el ping.'
+        S = {
+            Opt-Ini 'Repeticion del teclado'
+            $k = 'HKCU\Control Panel\Keyboard'
+            if (-not ((Reg-Dif $k 'KeyboardDelay' '0' 'REG_SZ') -or (Reg-Dif $k 'KeyboardSpeed' '31' 'REG_SZ'))) { Ya-Estaba }
+            else {
+                Resps (Act 'SPI' 'U:0x0017:0;U:0x000B:31;')
+                Reg-Chk $k 'KeyboardDelay' '0'
+                Reg-Chk $k 'KeyboardSpeed' '31'
+            }
+            Opt-Fin 'Teclas que se repiten sin demora'
+        }
+        R = {
+            Opt-Ini 'Repeticion del teclado (restaurar)'
+            $k = 'HKCU\Control Panel\Keyboard'
+            if (-not ((Reg-Dif $k 'KeyboardDelay' '1' 'REG_SZ') -or (Reg-Dif $k 'KeyboardSpeed' '31' 'REG_SZ'))) { Ya-Estaba }
+            else {
+                Resps (Act 'SPI' 'U:0x0017:1;U:0x000B:31;')
+                Reg-Chk $k 'KeyboardDelay' '1'
+                Reg-Chk $k 'KeyboardSpeed' '31'
+            }
+            Opt-Fin 'Repeticion del teclado como viene en Windows'
+        }
+    },
+    @{
         Id = 'du'; Seccion = 'SONIDO'
         Q = '- Desea que Windows no baje el volumen en llamadas? (Sonido, Comunicaciones: No hacer nada)'
         Hace = 'Windows deja de bajar el volumen del juego cuando hay una llamada, por ejemplo en Discord.'
@@ -3119,6 +3679,74 @@ $ListaOpciones = @(
             Opt-Ini 'Bateria de la notebook (restaurar)'
             Resps (Act 'NB_OFF')
             Opt-Fin 'Bateria de la notebook: vuelven tus valores anteriores'
+        }
+    },
+    @{
+        Id = 'fst'; Seccion = 'PLAN DE ENERGIA'
+        Q = '- Desea apagar el Inicio rapido? (Fast Startup: cada apagado es un apagado completo; la hibernacion sigue andando)'
+        Hace = 'apaga el Inicio rapido de Windows (HiberbootEnabled = 0): al apagar ya no deja Windows medio hibernado para prender mas rapido. La hibernacion sigue disponible.'
+        Favor = 'cada apagado es completo: los drivers y Windows arrancan de cero, como en un reinicio, y se van errores raros que se arrastran de un dia al otro. Tambien evita problemas con el arranque dual y con el BIOS.'
+        Contra = 'prender la PC desde apagada tarda unos segundos mas.'
+        S = {
+            Opt-Ini 'Inicio rapido'
+            Reg-Set 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power' 'HiberbootEnabled' 'REG_DWORD' '0'
+            Opt-Fin 'Inicio rapido apagado'
+        }
+        R = {
+            Opt-Ini 'Inicio rapido (restaurar)'
+            Reg-Set 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power' 'HiberbootEnabled' 'REG_DWORD' '1'
+            Opt-Fin 'Inicio rapido restaurado'
+        }
+    },
+    @{
+        Id = 'lid'; Seccion = 'PLAN DE ENERGIA'
+        Q = '- Desea que la notebook siga andando al cerrar la tapa cuando esta enchufada? (Para jugar con un monitor externo)'
+        Hace = 'en todos tus planes de energia, cerrar la tapa con la notebook enchufada no hace nada (en vez de suspenderla). A bateria sigue suspendiendose como siempre.'
+        Favor = 'podes jugar con monitor, teclado y mouse externos con la tapa cerrada, y una descarga larga sigue aunque la cierres.'
+        Contra = 'si la cerras enchufada y la metes en la mochila, sigue prendida y se calienta: apagala o suspendela antes.'
+        S = {
+            Opt-Ini 'Tapa cerrada sin suspender'
+            Resps (Act 'LID_ON')
+            Opt-Fin 'Cerrar la tapa enchufada ya no suspende la notebook'
+        }
+        R = {
+            Opt-Ini 'Tapa cerrada sin suspender (restaurar)'
+            Resps (Act 'LID_R')
+            Opt-Fin 'Cerrar la tapa enchufada suspende otra vez'
+        }
+    },
+    @{
+        Id = 'abr'; Seccion = 'PLAN DE ENERGIA'
+        Q = '- Desea apagar el brillo adaptable de la notebook? (El brillo deja de cambiar solo con la luz o en escenas oscuras)'
+        Hace = 'apaga el brillo adaptable en todos tus planes de energia, enchufada y a bateria: la pantalla queda en el brillo que vos elegis. Solo importa si tu notebook tiene sensor de luz.'
+        Favor = 'la pantalla no se oscurece sola en escenas oscuras ni cuando cambia la luz del cuarto: ves igual en todo el juego.'
+        Contra = 'si la usas mucho a bateria, el brillo ya no baja solo para ahorrar: bajalo vos.'
+        S = {
+            Opt-Ini 'Brillo adaptable'
+            Resps (Act 'ABR_ON')
+            Opt-Fin 'Brillo adaptable apagado'
+        }
+        R = {
+            Opt-Ini 'Brillo adaptable (restaurar)'
+            Resps (Act 'ABR_R')
+            Opt-Fin 'Brillo adaptable restaurado'
+        }
+    },
+    @{
+        Id = 'slp'; Seccion = 'PLAN DE ENERGIA'
+        Q = '- Desea que la PC de escritorio no se suspenda sola? (Para descargas largas y servidores de juegos)'
+        Hace = 'en todos tus planes de energia, la PC enchufada ya no se suspende sola por estar un rato sin usarse. La pantalla se sigue apagando sola como siempre.'
+        Favor = 'una descarga larga de un juego, una actualizacion o un servidor de Minecraft no se cortan porque la PC se durmio.'
+        Contra = 'si te olvidas la PC prendida, queda prendida y gasta luz hasta que la apagues o la suspendas vos.'
+        S = {
+            Opt-Ini 'PC sin suspenderse sola'
+            Resps (Act 'SLP_ON')
+            Opt-Fin 'La PC ya no se suspende sola'
+        }
+        R = {
+            Opt-Ini 'PC sin suspenderse sola (restaurar)'
+            Resps (Act 'SLP_R')
+            Opt-Fin 'La PC se suspende sola otra vez a los 30 minutos'
         }
     },
     @{
@@ -3493,6 +4121,24 @@ $ListaOpciones = @(
         }
     },
     @{
+        # v1.0.16
+        Id = 'bcd'; Seccion = 'TEMPORIZADOR Y LATENCIA'
+        Q = '- Desea sacar los ajustes forzados del reloj del sistema? (HPET y otros que dejan guias viejas u otros optimizadores; pide reiniciar)'
+        Hace = 'revisa el arranque de Windows y saca los ajustes del reloj que guias viejas y otros optimizadores dejan forzados (useplatformclock, que obliga a usar el HPET, useplatformtick, disabledynamictick y tscsyncpolicy), asi Windows usa el reloj que corresponde a tu procesador. Si no hay ninguno, no cambia nada.'
+        Favor = 'con el HPET forzado los juegos pierden FPS y tienen mas tirones, porque leer la hora se vuelve lento; sacarlo deja la PC como viene de fabrica.'
+        Contra = 'si pusiste alguno a proposito, se pierde hasta que lo restablezcas. Si tenes BitLocker, se suspende hasta el proximo reinicio para que no te pida la clave.'
+        S = {
+            Opt-Ini 'Reloj del sistema sin ajustes forzados'
+            Resps (Act 'BCD_LIMPIO')
+            Opt-Fin 'Reloj del sistema como lo maneja Windows (se aplica al reiniciar)'
+        }
+        R = {
+            Opt-Ini 'Reloj del sistema (restaurar)'
+            Resps (Act 'BCD_R')
+            Opt-Fin 'Ajustes del reloj otra vez como estaban (se aplica al reiniciar)'
+        }
+    },
+    @{
         Id = 'ram'; Seccion = 'LIMPIEZA DE RAM (STANDBY LIST)'
         Q = '- Desea activar la limpieza automatica de la memoria en espera? (Vacia la cache de la RAM cuando quedan menos de 1024 MB libres)'
         Hace = 'un programa chico en segundo plano vacia la memoria en espera (archivos que Windows guarda en la RAM libre para volver a abrirlos rapido) cuando quedan menos de 1024 MB libres.'
@@ -3565,20 +4211,60 @@ $ListaOpciones = @(
         }
     },
     @{
+        # v1.0.16: aparte de pe (que es el plan de energia): esta es la casilla de cada aparato en el Administrador de dispositivos
+        Id = 'usb'; Seccion = 'ENERGIA Y RED'
+        Q = '- Desea que Windows no apague tus aparatos USB para ahorrar energia? (Mouse, teclado, auriculares y concentradores USB)'
+        Hace = 'en cada concentrador y aparato USB conectado (mouse, teclado, auriculares, joystick) desmarca "Permitir que el equipo apague este dispositivo para ahorrar energia", la casilla del Administrador de dispositivos. Es aparte del ahorro de USB del plan de energia.'
+        Favor = 'evita que el mouse, el teclado o los auriculares se corten un instante o tarden en responder despues de un rato sin usarlos.'
+        Contra = 'en reposo la PC gasta un poco mas y en notebook la bateria dura algo menos. Lo que conectes despues viene con el ahorro prendido: volve a aplicarla.'
+        S = {
+            Opt-Ini 'Ahorro de energia de cada aparato USB'
+            Resps (Act 'USBPM_OFF')
+            Opt-Fin 'Windows ya no apaga tus aparatos USB para ahorrar energia'
+        }
+        R = {
+            Opt-Ini 'Ahorro de energia de cada aparato USB (restaurar)'
+            Resps (Act 'USBPM_ON')
+            Opt-Fin 'Windows puede volver a apagar tus aparatos USB para ahorrar energia'
+        }
+    },
+    @{
         Id = 'nic'; Seccion = 'ENERGIA Y RED'
         Q = '- Desea desactivar el ahorro de energia de la red? (Menos picos de ping; no toca Wake-on-LAN; pide reiniciar)'
-        Hace = 'apaga en tus placas de red conectadas las opciones que bajan la potencia del enlace cuando hay poco trafico (Energy Efficient Ethernet, Green Ethernet y Power Saving Mode, segun la placa). Wake-on-LAN no se toca.'
+        Hace = 'apaga en tus placas de red conectadas las opciones que bajan la potencia del enlace cuando hay poco trafico (Energy Efficient Ethernet, Green Ethernet y Power Saving Mode, segun la placa). Wake-on-LAN no se toca. Si despues te conectas por otra placa (el WiFi, un adaptador USB), se lo pone sola apenas se conecta.'
         Favor = 'evita picos de ping y microcortes cuando la placa sale del modo de ahorro.'
-        Contra = 'la placa gasta un poco mas en reposo; en algunas placas puede causar cortes, y R lo vuelve atras.'
+        Contra = 'la placa gasta un poco mas en reposo; en algunas placas puede causar cortes, y R lo vuelve atras. Deja una tarea de Windows (BrioRed) que corre solo cuando te conectas a una red, y se borra al restaurar.'
         S = {
             Opt-Ini 'Ahorro de energia de la placa de red'
             Resps (Act 'NIC_OFF')
+            Resps (Red-Auto 'nic' $true)
             Opt-Fin 'Ahorro de energia de la placa de red desactivado (se aplica al reiniciar)'
         }
         R = {
             Opt-Ini 'Ahorro de energia de la placa de red (restaurar)'
             Resps (Act 'NIC_ON')
+            Resps (Red-Auto 'nic' $false)
             Opt-Fin 'Ahorro de energia de la placa de red restaurado (se aplica al reiniciar)'
+        }
+    },
+    @{
+        # v1.0.16
+        Id = 'nim'; Seccion = 'ENERGIA Y RED'
+        Q = '- Desea apagar la moderacion de interrupciones de la placa de red? (Cada paquete se procesa al instante; pide reiniciar)'
+        Hace = 'apaga "Interrupt Moderation" en tus placas de red conectadas: la placa avisa al procesador por cada paquete que llega, en vez de juntar varios y avisar cada tanto. Si despues te conectas por otra placa (el WiFi, un adaptador USB), se lo pone sola apenas se conecta.'
+        Favor = 'los paquetes del juego se procesan apenas llegan: puede bajar un poco la latencia y los picos de ping que se generan dentro de tu PC.'
+        Contra = 'el procesador recibe muchos mas avisos: con descargas grandes o internet de mas de 500 Mbps puede subir el uso de CPU. El efecto es chico y depende de la placa; R lo vuelve atras. Deja una tarea de Windows (BrioRed) que corre solo cuando te conectas a una red, y se borra al restaurar.'
+        S = {
+            Opt-Ini 'Moderacion de interrupciones de la placa de red'
+            Resps (Act 'NIM_OFF')
+            Resps (Red-Auto 'nim' $true)
+            Opt-Fin 'Moderacion de interrupciones apagada (se aplica al reiniciar)'
+        }
+        R = {
+            Opt-Ini 'Moderacion de interrupciones de la placa de red (restaurar)'
+            Resps (Act 'NIM_R')
+            Resps (Red-Auto 'nim' $false)
+            Opt-Fin 'Moderacion de interrupciones como estaba (se aplica al reiniciar)'
         }
     },
     @{
@@ -3620,28 +4306,100 @@ $ListaOpciones = @(
         }
     },
     @{
+        Id = 'w5g'; Seccion = 'WIFI'
+        Q = '- Desea que tu WiFi prefiera la banda de 5 GHz? (Solo si te conectas por WiFi; pide reiniciar)'
+        Hace = 'en las opciones avanzadas de tu placa WiFi pone la banda preferida en 5 GHz: si tu router tiene las dos redes con el mismo nombre, Windows se conecta a la de 5 GHz antes que a la de 2.4 GHz. No apaga la de 2.4 GHz.'
+        Favor = 'la de 5 GHz tiene menos interferencia de los vecinos, microondas y Bluetooth: ping mas parejo y mas velocidad cerca del router.'
+        Contra = 'la de 5 GHz atraviesa peor las paredes: si estas lejos del router o con varias paredes en el medio, puede andar peor que la de 2.4 GHz. Si tu router tiene dos redes con nombres distintos, elegi la de 5 GHz a mano: esta opcion no cambia de red.'
+        S = {
+            Opt-Ini 'WiFi en 5 GHz'
+            Resps (Act 'WB5_ON')
+            Opt-Fin 'WiFi prefiere 5 GHz (se aplica al reconectar el WiFi o al reiniciar)'
+        }
+        R = {
+            Opt-Ini 'WiFi en 5 GHz (restaurar)'
+            Resps (Act 'WB5_R')
+            Opt-Fin 'Banda preferida del WiFi como estaba'
+        }
+    },
+    @{
+        Id = 'wro'; Seccion = 'WIFI'
+        Q = '- Desea que tu WiFi no salte de antena mientras jugas? (Itinerancia al minimo; solo si te conectas por WiFi; pide reiniciar)'
+        Hace = 'baja al minimo la agresividad de itinerancia (roaming) de tu placa WiFi: deja de buscar todo el tiempo otra antena o repetidor con mejor senal.'
+        Favor = 'menos micro cortes y picos de ping de un segundo cuando la placa busca otra antena en plena partida. Sirve sobre todo con repetidores o redes mesh.'
+        Contra = 'si te moves por la casa con la notebook, se queda pegada mas tiempo a la antena lejana antes de pasar a una mas cerca. En una PC que no se mueve no perdes nada.'
+        S = {
+            Opt-Ini 'WiFi sin saltos de antena'
+            Resps (Act 'WRO_ON')
+            Opt-Fin 'Itinerancia del WiFi al minimo (se aplica al reconectar el WiFi o al reiniciar)'
+        }
+        R = {
+            Opt-Ini 'WiFi sin saltos de antena (restaurar)'
+            Resps (Act 'WRO_R')
+            Opt-Fin 'Itinerancia del WiFi como estaba'
+        }
+    },
+    @{
+        Id = 'wps'; Seccion = 'WIFI'
+        Q = '- Desea apagar el ahorro de energia del WiFi? (Solo si te conectas por WiFi; pide reiniciar)'
+        Hace = 'pone el WiFi en maximo rendimiento en todos tus planes de energia (enchufada y a bateria) y, si tu placa lo tiene, apaga el ahorro de energia MIMO (SMPS).'
+        Favor = 'la placa WiFi no se adormece entre paquete y paquete: menos picos de ping y respuesta mas pareja en juegos online.'
+        Contra = 'en una notebook la bateria dura algo menos cuando usas WiFi. Enchufada no se nota.'
+        S = {
+            Opt-Ini 'WiFi sin ahorro de energia'
+            Resps (Act 'WMI_ON')
+            Opt-Fin 'WiFi sin ahorro de energia (se aplica al reconectar el WiFi o al reiniciar)'
+        }
+        R = {
+            Opt-Ini 'WiFi sin ahorro de energia (restaurar)'
+            Resps (Act 'WMI_R')
+            Opt-Fin 'Ahorro de energia del WiFi como estaba'
+        }
+    },
+    @{
         Id = 'nag'; Seccion = 'ENERGIA Y RED'
         Q = '- Desea mandar los paquetes de red sin esperar? (Algoritmo de Nagle: menos ping en juegos que usan TCP; pide reiniciar)'
-        Hace = 'apaga el algoritmo de Nagle en tus conexiones de red: Windows manda cada paquete chico al instante en vez de juntarlos y esperar.'
+        Hace = 'apaga el algoritmo de Nagle en tus conexiones de red: Windows manda cada paquete chico al instante en vez de juntarlos y esperar. Si despues te conectas por otra conexion (el WiFi, un adaptador USB), se lo pone sola apenas se conecta.'
         Favor = 'puede bajar unos milisegundos el ping en juegos que usan TCP, como Minecraft o juegos de MMO y estrategia.'
-        Contra = 'la mayoria de los shooters modernos usan UDP y no notan cambio; con conexiones lentas puede subir un poco el uso de red.'
+        Contra = 'la mayoria de los shooters modernos usan UDP y no notan cambio; con conexiones lentas puede subir un poco el uso de red. Deja una tarea de Windows (BrioRed) que corre solo cuando te conectas a una red, y se borra al restaurar.'
         S = {
             Opt-Ini 'Algoritmo de Nagle'
             Resps (Act 'NAGLE_OFF')
+            Resps (Red-Auto 'nag' $true)
             Opt-Fin 'Algoritmo de Nagle desactivado (se aplica al reiniciar)'
         }
         R = {
             Opt-Ini 'Algoritmo de Nagle (restaurar)'
             Resps (Act 'NAGLE_ON')
+            Resps (Red-Auto 'nag' $false)
             Opt-Fin 'Algoritmo de Nagle restaurado a como viene en Windows (se aplica al reiniciar)'
+        }
+    },
+    @{
+        Id = 'qos'; Seccion = 'ENERGIA Y RED'
+        Q = '- Desea darle prioridad de red a tus juegos? (QoS: sus paquetes salen marcados como los mas urgentes; usa tu lista de juegos)'
+        Hace = 'crea una politica de QoS de Windows para cada juego de tu lista: sus paquetes salen marcados con DSCP 46, la marca de "lo mas urgente". Es lo mismo que hace un router gamer, pero desde Windows, y no toca el juego (no es baneable).'
+        Favor = 'si tu router o tu WiFi respetan esa marca (casi todos los WiFi la usan para ordenar el trafico), los paquetes del juego pasan antes que una descarga o un video en tu misma red: menos picos de ping cuando alguien mas usa internet.'
+        Contra = 'si tu router ignora la marca no cambia nada, y del router para afuera (tu proveedor de internet) la marca no cuenta. No baja el ping base: no es una VPN ni cambia la ruta hasta el servidor.'
+        S = {
+            Opt-Ini 'Prioridad de red para tus juegos'
+            Reg-Set 'HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\QoS' 'Do not use NLA' 'REG_SZ' '1'
+            Resps (Act 'QOS_ON')
+            Opt-Fin 'Prioridad de red para tus juegos activada (se aplica al reiniciar)'
+        }
+        R = {
+            Opt-Ini 'Prioridad de red para tus juegos (restaurar)'
+            Resps (Act 'QOS_R')
+            Reg-Del 'HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\QoS' 'Do not use NLA'
+            Opt-Fin 'Prioridad de red para tus juegos quitada'
         }
     },
     @{
         Id = 'dns'; Seccion = 'DNS'
         Q = '- Desea cambiar el DNS por el mas rapido para tu conexion, y que se cambie solo si deja de andar? (R vuelve al DNS que tenias)'
-        Hace = 'mide Cloudflare, Google, Quad9 y OpenDNS desde tu conexion y pone el mas rapido. Ademas deja una tarea de Windows que se ejecuta solo cuando la red cambia o Windows detecta que no hay internet (no revisa cada tanto): si el DNS se cayo, prueba los demas y cambia al mas rapido; si ninguno responde, vuelve a tu DNS de antes para descartar que sea la lista, y cuando la lista vuelve a andar la retoma.'
+        Hace = 'mide Cloudflare, Google, Quad9 y OpenDNS desde tu conexion y pone el mas rapido. Ademas deja una tarea de Windows que se ejecuta cuando la red cambia, cuando Windows detecta que no hay internet y una vez por hora: si el DNS se cayo, prueba los demas y cambia al mas rapido; si anda pero hay otro claramente mas rapido, se pasa a ese (nunca con un juego de tu lista abierto); si ninguno responde, vuelve a tu DNS de antes para descartar que sea la lista, y cuando la lista vuelve a andar la retoma.'
         Favor = 'logins, matchmaking y paginas web cargan mas rapido, y si tu DNS se cae no te quedas sin paginas aunque tengas internet.'
-        Contra = 'no baja el ping dentro de la partida. Deja una tarea programada de Windows (BrioDNS) que se borra al restaurar. Solo cuida las placas que cambio Brio: si despues pones otro DNS a mano, deja de tocarla.'
+        Contra = 'no baja el ping dentro de la partida. Deja una tarea programada de Windows (BrioDNS) que se borra al restaurar. Cuida las placas que cambio Brio y las que se conectan despues con el DNS automatico; si una tiene un DNS puesto a mano, no la toca.'
         S = {
             Opt-Ini 'DNS mas rapido'
             Resps (Act 'DNS_ON')

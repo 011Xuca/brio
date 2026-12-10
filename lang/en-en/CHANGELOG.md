@@ -2,6 +2,33 @@
 
 English changelog of **Brío** (the app shows the section of your version when the language is English).
 
+## v1.0.16
+
+### New
+- **Tools: Before and after.** Measure your PC before applying options and after, and it shows side by side what improved, what got worse and what stayed the same: RAM in use, processes, services, startup programs, processor usage, DNS response, free space and the stability from Windows' reliability history. If you want, it also measures 1 minute of play: average FPS, 1% low FPS, stutters per minute, latency to the screen and whether the game reaches the screen directly. For that it downloads Intel's PresentMon (free, 1 MB) the first time and checks it's identical to the original; it doesn't hook into the game, so anti-cheats don't flag it.
+- **Tools: Measure mouse and controller polling.** Move the mouse or the controller's sticks for a few seconds and it shows how many times per second each one reports to the PC (Hz), with the device's name and a tip: if your mouse is at 125 Hz, how to raise it. It works with PlayStation (Bluetooth too), Xbox and generic controllers, without installing anything. It only measures: each device decides its polling rate, and you change it in its brand's software.
+- **New, simpler interface.** A menu with **Home** to go back to the welcome screen whenever you want, and a welcome screen with shortcuts to each section. More compact cards: on top what it does, below tags like **Needs drivers**, **May cause problems**, **No way back** or **Affects Xbox**, and **Show details** to read what you gain and what you lose. New checkboxes and a new loading screen when Brío opens and when you apply. Brío's light blue is still the main color.
+- **Gamer zone: Network priority for your games (QoS).** It marks the packets of the games on your list as the most urgent (DSCP 46), like a gaming router does but from Windows. It helps if your router or WiFi honors that mark (almost every WiFi does). It doesn't touch the game, so it can't get you banned. It doesn't lower your base ping: it's not a VPN and doesn't change the route to the server.
+- **Gamer zone, new WiFi category:** **WiFi on 5 GHz**, **WiFi without antenna hopping (roaming)** and **WiFi without power saving**. Each one warns what you can lose. If you're connected by cable, your PC has no WiFi or your card doesn't have that option, they are grayed out.
+- **Gamer zone, power plan:** **Turn off Fast Startup**. For laptops, **Closed lid without sleeping** and **Turn off adaptive brightness**. For desktop PCs, **PC that doesn't sleep by itself**. The ones meant for the other type of PC are grayed out.
+- **Gamer zone:** **Keys repeat without delay**, **Remove forced HPET and clocks (BCD)** (removes the clock settings that old guides and other optimizers leave), **Disable power saving on each USB device** and **Disable interrupt moderation (network)**.
+- **Choose devices.** In **Disable power saving on each USB device** you choose which devices to touch, and in the network card options, which cards. Each one shows its name and type (mouse, keyboard, wireless receiver, hub, WiFi, cable...). If the option was already applied, what you take out goes back to how it was right away.
+- **Debloat, security: Turn off LLMNR and NetBIOS**, two old protocols used on public WiFi to steal passwords.
+- **The network adapts on its own.** **Disable Nagle's algorithm**, **Disable network power saving (EEE)** and **Disable interrupt moderation (network)** used to touch only what was connected when you applied them: if you later switched to WiFi or plugged in a USB adapter, that connection was left without the setting. Now a Windows task (BrioRed) applies it on its own when you connect to a network, and also if a driver update puts it back to default. It only runs when Windows reports you connected (it doesn't check on a timer), respects the adapters you chose not to touch and is removed when you restore. If you already had one applied, it shows **Outdated**: apply it again to get this.
+- **Fastest DNS** now also switches to a better one: once an hour it checks whether another one on the list is clearly faster (at least 15 ms and 25% less) and switches to it, but never while a game from your list is open. If the DNS goes down, it switches anyway. It also looks after new connections: if you connect through another adapter and it uses the router's automatic DNS, it switches to the fastest on the list. If it has a DNS set by hand (Pi-hole, your work's), it isn't touched. If you already had it applied, it shows **Outdated** until you apply it again.
+- **Delete parts of Windows (no way back):** **Delete turned-off features** (deletes from disk the Windows features you don't use, like tiny11 does) and **Delete virtual machines** (Hyper-V, Windows Sandbox and WSL).
+- **What has no way back is now locked.** To select the first option of that section you have to accept 3 prompts: sure, very sure and totally sure. It lasts until you close Brío. **Select all** doesn't select them while it's locked, and if they come with a profile, the 3 prompts show up before applying.
+
+### Changes
+- **Theme, language and socials, top right.** They are now three small buttons next to each page's title. The left menu is cleaner and the socials button no longer gets cut off.
+- **Names that are easier to recognize**, with the term people search for: **Disable selective suspend (USB, PCIe and disks)**, **Disable Nagle's algorithm**, **Timer resolution**, **Cores always awake (Disable Idle)**, **Automatic RAM cleanup (Standby List)**, **Competitive mouse (no acceleration)** and **Disable network power saving (EEE)**.
+- **Your games** list is now also used by **Network priority**: when you edit the list, it updates itself if it's already applied.
+
+### Fixed
+- **Fastest DNS:** if one connection went back to its original DNS after an outage while another kept working with the list, the task also switched the working one to another DNS and logged that it had stopped answering.
+- When opening Brío, if the intro was still leaving when it was time to read Windows in the background, that read was skipped and the menu **!** marks didn't show until you entered a page. Now it waits and does it.
+- **WiFi and cable at the same time** didn't put WiFi on maximum performance in the power plan: it used a setting that doesn't exist, so that part was never applied.
+
 ## v1.0.15
 
 ### New
