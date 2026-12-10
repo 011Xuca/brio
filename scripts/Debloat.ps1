@@ -3570,7 +3570,8 @@ $ListaOpciones = @(
         S = {
             Opt-Ini 'Servicios de usuario'
             # La Defensa web (webthreatdefsvc y webthreatdefusersvc) es parte de SmartScreen: Brio ya no la apaga. R la sigue devolviendo.
-            foreach ($n in 'CDPUserSvc', 'DevicesFlowUserSvc', 'PimIndexMaintenanceSvc', 'UnistoreSvc', 'UserDataSvc', 'OneSyncSvc', 'MessagingService', 'PrintWorkflowUserSvc') {
+            # DevicesFlowUserSvc ya no se apaga: es el que empareja dispositivos Bluetooth (Reparar-Emparejar lo prende si quedo apagado)
+            foreach ($n in 'CDPUserSvc', 'PimIndexMaintenanceSvc', 'UnistoreSvc', 'UserDataSvc', 'OneSyncSvc', 'MessagingService', 'PrintWorkflowUserSvc') {
                 Svc $n 'disabled' '4'
             }
             # Hasta v1.0.13 esta opcion apagaba el portapapeles (cbdhsvc) y con eso Recortes y Win+Shift+S dejaban de andar sin avisar

@@ -1155,7 +1155,12 @@ $Chequeos = @{
     'Debloat|wer'   = { (Leer-Reg 'HKLM:\SOFTWARE\Microsoft\Windows\Windows Error Reporting' 'Disabled') -eq 1 }
     'Debloat|old'   = { Test-Path -LiteralPath (Join-Path $env:ProgramData 'Brio\old_apagado.txt') }
     'Debloat|msx'   = { -not (HasAppx 'Microsoft.WindowsStore') }
-    'Debloat|usv'   = { ((Leer-Svc 'UserDataSvc') -eq 4) -and ((Leer-Svc 'OneSyncSvc') -eq 4) }
+    # Hasta v1.0.16 tambien apagaba DevicesFlowUserSvc (emparejar Bluetooth): si sigue apagado, "Desactualizada" para que la vuelvas a aplicar
+    'Debloat|usv'   = {
+        if (-not (((Leer-Svc 'UserDataSvc') -eq 4) -and ((Leer-Svc 'OneSyncSvc') -eq 4))) { return $false }
+        if ((Leer-Svc 'DevicesFlowUserSvc') -eq 4) { return 'vieja' }
+        $true
+    }
     'Debloat|dold' = { Test-Path -LiteralPath (Join-Path $env:ProgramData 'Brio\sv_dold.txt') }
     'Debloat|dball' = { Test-Path -LiteralPath (Join-Path $env:ProgramData 'Brio\sv_dball.txt') }
     'Debloat|rbs' = { Test-Path -LiteralPath (Join-Path $env:ProgramData 'Brio\sv_rbs.txt') }

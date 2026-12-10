@@ -25,6 +25,7 @@ English changelog of **Brío** (the app shows the section of your version when t
 - **Your games** list is now also used by **Network priority**: when you edit the list, it updates itself if it's already applied.
 
 ### Fixed
+- **Bluetooth: you couldn't pair anything new.** **Turn off per-user services** also turned off the service Windows uses to pair Bluetooth devices and connect wireless displays, so Settings couldn't connect any new headset, controller or mouse. Now it leaves that service alone, and Brío turns it back on by itself the next time you apply or reset any option; it works again after a restart. If you had the option applied, it shows as **Outdated** until you apply it again.
 - **Fastest DNS:** if one connection went back to its original DNS after an outage while another kept working with the list, the task also switched the working one to another DNS and logged that it had stopped answering.
 - When opening Brío, if the intro was still leaving when it was time to read Windows in the background, that read was skipped and the menu **!** marks didn't show until you entered a page. Now it waits and does it.
 - **WiFi and cable at the same time** didn't put WiFi on maximum performance in the power plan: it used a setting that doesn't exist, so that part was never applied.
