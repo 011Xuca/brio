@@ -2,6 +2,33 @@
 
 Todo lo que cambió en cada versión de **Brío**. La más nueva va arriba.
 
+## v1.0.16
+
+### Nuevo
+- **Herramientas: Antes y después.** Medís tu PC antes de aplicar opciones y después, y te muestra lado a lado qué mejoró, qué empeoró y qué quedó igual: RAM usada, procesos, servicios, programas de inicio, uso del procesador, respuesta del DNS, espacio libre y la estabilidad del historial de confiabilidad de Windows. Si querés, también mide 1 minuto jugando: FPS promedio, FPS del 1 % más lento, tirones por minuto, retraso hasta la pantalla y si el juego llega directo a la pantalla. Para eso baja PresentMon de Intel (gratis, 1 MB) la primera vez y revisa que sea idéntico al original; no se mete en el juego, así que los antitrampas no lo marcan.
+- **Herramientas: Medir el polling de mouse y joystick.** Movés el mouse o las palancas del joystick unos segundos y te muestra cuántas veces por segundo le avisa cada uno a la PC (Hz), con el nombre del aparato y un consejo: si tu mouse está en 125 Hz, cómo subirlo. Anda con joysticks de PlayStation (también por Bluetooth), de Xbox y genéricos, sin instalar nada. Solo mide: el polling lo decide cada aparato y se cambia en el programa de su marca.
+- **Interfaz nueva, más simple.** Menú con **Inicio** para volver a la bienvenida cuando quieras, y una bienvenida con accesos directos a cada sección. Tarjetas más compactas: arriba lo que hace, abajo etiquetas como **Necesita drivers**, **Puede dar problemas**, **Sin vuelta atrás** o **Afecta a Xbox**, y **Ver detalles** para leer lo que ganás y lo que perdés. Casillas nuevas y pantalla de carga nueva al abrir Brío y al aplicar. El celeste de Brío sigue siendo el color principal.
+- **Zona gamer: Prioridad de red para tus juegos (QoS).** Marca los paquetes de los juegos de tu lista como los más urgentes (DSCP 46), como hace un router gamer pero desde Windows. Sirve si tu router o tu WiFi respetan esa marca (casi todos los WiFi lo hacen). No toca el juego, así que no es baneable. No baja el ping base: no es una VPN ni cambia la ruta hasta el servidor.
+- **Zona gamer, nueva categoría WiFi:** **WiFi en 5 GHz**, **WiFi sin saltos de antena (roaming)** y **WiFi sin ahorro de energía**. Cada una avisa qué podés perder. Si estás conectado por cable, si tu PC no tiene WiFi o si tu placa no tiene esa opción, quedan en gris.
+- **Zona gamer, plan de energía:** **Apagar el Inicio rápido (Fast Startup)**. Para notebooks, **Tapa cerrada sin suspender** y **Apagar el brillo adaptable**. Para PCs de escritorio, **PC sin suspenderse sola**. Las que son para otro tipo de PC quedan en gris.
+- **Zona gamer:** **Teclas que se repiten sin demora**, **Quitar HPET y relojes forzados (BCD)** (saca los ajustes del reloj que dejan guías viejas y otros optimizadores), **Apagar el ahorro de energía de cada USB** y **Desactivar moderación de interrupciones (red)**.
+- **Elegir dispositivos.** En **Apagar el ahorro de energía de cada USB** elegís qué aparatos tocar, y en las opciones de la placa de red, qué placas. Cada uno sale con su nombre y su tipo (mouse, teclado, receptor inalámbrico, concentrador, WiFi, cable...). Si la opción ya estaba aplicada, lo que sacás vuelve a como estaba en el momento.
+- **Debloat, seguridad: Apagar LLMNR y NetBIOS**, dos protocolos viejos que en un WiFi público se usan para robar contraseñas.
+- **La red se adapta sola.** **Desactivar el algoritmo de Nagle**, **Desactivar ahorro de energía de la red (EEE)** y **Desactivar moderación de interrupciones (red)** antes tocaban solo lo que estaba conectado al aplicar: si después pasabas al WiFi o enchufabas un adaptador USB, esa conexión quedaba sin el ajuste. Ahora una tarea de Windows (BrioRed) se lo pone sola cuando te conectás a una red, y también si una actualización del driver lo vuelve a como venía. Solo corre cuando Windows avisa que te conectaste (no revisa cada tanto), respeta las placas que elegiste no tocar y se borra al restaurar. Si ya tenías aplicada alguna, sale **Desactualizada**: aplicala de nuevo para sumarle esto.
+- **DNS más rápido** ahora también cambia a uno mejor: una vez por hora mira si otro de la lista es claramente más rápido (por lo menos 15 ms y un 25 % menos) y se pasa a ese, pero nunca con un juego de tu lista abierto. Si el DNS se cae, se cambia igual. Además cuida las conexiones nuevas: si te conectás por otra placa y usa el DNS automático del router, pasa al más rápido de la lista. Si tiene un DNS puesto a mano (Pi-hole, el del trabajo), no se toca. Si ya la tenías aplicada, sale **Desactualizada** hasta que la apliques de nuevo.
+- **Borrar partes de Windows (sin vuelta atrás):** **Borrar características apagadas** (borra del disco las características de Windows que no usás, como hace tiny11) y **Borrar máquinas virtuales** (Hyper-V, Windows Sandbox y WSL).
+- **Lo que no tiene vuelta atrás, cerrado con llave.** Para marcar la primera opción de esa sección tenés que aceptar 3 carteles: seguro, muy seguro y totalmente seguro. Vale hasta que cerrás Brío. **Marcar todo** no las marca mientras siga cerrado, y si te llegan con un perfil, los 3 carteles salen antes de aplicar.
+
+### Cambios
+- **Tema, idioma y redes, arriba a la derecha.** Ahora son tres botones chicos al lado del título de cada página. El menú de la izquierda queda más limpio y el botón de redes ya no se corta.
+- **Nombres más fáciles de reconocer**, con el término que se busca en internet: **Apagar suspensión selectiva (USB, PCIe y discos)**, **Desactivar el algoritmo de Nagle**, **Resolución del temporizador**, **Núcleos siempre despiertos (Disable Idle)**, **Limpieza automática de RAM (Standby List)**, **Mouse competitivo (sin aceleración)** y **Desactivar ahorro de energía de la red (EEE)**.
+- **Tus juegos** ahora también los usa **Prioridad de red**: al editar la lista, se actualiza sola si ya está aplicada.
+
+### Arreglado
+- **DNS más rápido:** si una conexión volvía a su DNS original por una caída mientras otra seguía andando con la lista, la tarea también cambiaba de DNS a la que andaba bien y anotaba que había dejado de responder.
+- Al abrir Brío, si la intro todavía se estaba yendo cuando tocaba leer Windows de fondo, esa lectura no se hacía y los **!** del menú no salían hasta entrar a una página. Ahora espera y la hace.
+- **WiFi y cable a la vez** no ponía el WiFi en rendimiento máximo en el plan de energía: usaba una configuración que no existe y esa parte nunca se aplicaba.
+
 ## v1.0.15
 
 ### Nuevo

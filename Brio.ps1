@@ -36,6 +36,62 @@ try { Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force -ErrorAc
 
 Add-Type -AssemblyName PresentationFramework, PresentationCore, WindowsBase
 
+# Grilla de tarjetas: hasta Columns columnas (menos si la ventana es angosta: cada una mide AnchoMin o mas) y cada fila tan alta
+# como su tarjeta mas alta (la UniformGrid de WPF hace todas las filas iguales a la mas alta de todas). Es una UniformGrid,
+# asi la busqueda y lo demas que pregunta "-is [UniformGrid]" la sigue tratando igual.
+if (-not ('XucaWin.Grilla' -as [type])) {
+    try {
+        Add-Type -ReferencedAssemblies PresentationFramework, PresentationCore, WindowsBase, System.Xaml -TypeDefinition @'
+using System; using System.Collections.Generic; using System.Windows; using System.Windows.Controls.Primitives;
+namespace XucaWin {
+    public class Grilla : UniformGrid {
+        public double AnchoMin = 340;
+        int Cols(double w) {
+            int max = Math.Max(1, Columns);
+            if (double.IsInfinity(w) || double.IsNaN(w) || w <= 0) return max;
+            return Math.Max(1, Math.Min(max, (int)Math.Floor(w / AnchoMin)));
+        }
+        List<UIElement> Visibles() {
+            var l = new List<UIElement>();
+            foreach (UIElement h in InternalChildren) if (h != null && h.Visibility != Visibility.Collapsed) l.Add(h);
+            return l;
+        }
+        protected override Size MeasureOverride(Size disp) {
+            int c = Cols(disp.Width);
+            double cw = double.IsInfinity(disp.Width) ? double.PositiveInfinity : disp.Width / c;
+            var v = Visibles(); double alto = 0, ancho = 0;
+            foreach (UIElement h in InternalChildren) if (h != null && h.Visibility == Visibility.Collapsed) h.Measure(new Size(0, 0));
+            for (int i = 0; i < v.Count; i += c) {
+                double fila = 0;
+                for (int j = i; j < Math.Min(i + c, v.Count); j++) { v[j].Measure(new Size(cw, double.PositiveInfinity)); fila = Math.Max(fila, v[j].DesiredSize.Height); ancho = Math.Max(ancho, v[j].DesiredSize.Width); }
+                alto += fila;
+            }
+            return new Size(double.IsInfinity(disp.Width) ? ancho * Math.Min(c, Math.Max(1, v.Count)) : disp.Width, alto);
+        }
+        protected override Size ArrangeOverride(Size fin) {
+            int c = Cols(fin.Width); double cw = fin.Width / c;
+            var v = Visibles(); double y = 0;
+            foreach (UIElement h in InternalChildren) if (h != null && h.Visibility == Visibility.Collapsed) h.Arrange(new Rect(0, 0, 0, 0));
+            for (int i = 0; i < v.Count; i += c) {
+                double fila = 0;
+                for (int j = i; j < Math.Min(i + c, v.Count); j++) fila = Math.Max(fila, v[j].DesiredSize.Height);
+                for (int j = i; j < Math.Min(i + c, v.Count); j++) v[j].Arrange(new Rect((j - i) * cw, y, cw, fila));
+                y += fila;
+            }
+            return fin;
+        }
+    }
+}
+'@
+    } catch { }
+}
+# Si por algo no compila, se usa la UniformGrid de siempre
+function Nueva-Grilla([int]$cols, [double]$anchoMin = 340) {
+    if ('XucaWin.Grilla' -as [type]) { $g = New-Object XucaWin.Grilla; $g.AnchoMin = $anchoMin } else { $g = New-Object Windows.Controls.Primitives.UniformGrid; if ($cols -gt 2) { $cols = 2 } }
+    $g.Columns = $cols
+    return $g
+}
+
 # Si a la PC le falta System32 en el PATH, icacls, reg, sc y los demas no se encontrarian
 $s32 = Join-Path $env:SystemRoot 'System32'
 if ((';' + $env:Path + ';') -notlike ('*;' + $s32 + ';*')) { $env:Path = $s32 + ';' + $env:Path }
@@ -157,7 +213,7 @@ $script:Claro = ($script:TemaCfg -eq 'claro') -or (($script:TemaCfg -eq 'sistema
 $MapaClaro = @{
     '#14161B' = '#F2F4F7'; '#111318' = '#FFFFFF'; '#2B2B31' = '#FFFFFF'; '#181B21' = '#F6F7F9'; '#303037' = '#E3E6EC'
     '#35353C' = '#E8EAEE'; '#3B3B43' = '#D5D9E0'; '#46464F' = '#C2C8D1'
-    '#1E2129' = '#E1E4EA'; '#26262C' = '#F6F7F9'; '#223454' = '#DBEAFE'; '#18243A' = '#EFF6FF'
+    '#3A4052' = '#C2C8D1'; '#1E2129' = '#E1E4EA'; '#26262C' = '#F6F7F9'; '#223454' = '#DBEAFE'; '#18243A' = '#EFF6FF'
     '#0F2119' = '#E3F7EF'; '#163A2B' = '#C9EFDD'
     '#1E3A2C' = '#DDF3E6'; '#1E3A2B' = '#DDF3E6'; '#3A1E1E' = '#FBE3E3'; '#3A1F1F' = '#FBE3E3'
     '#16291F' = '#E5F6EC'; '#2F5A40' = '#A9DCBC'; '#2A1F17' = '#FFF4EA'
@@ -540,13 +596,21 @@ $TitulosCortos = @{
     'Debloat|acc' = 'Borrar accesibilidad y voz'; 'Debloat|svh' = 'Juntar procesos de servicios'
     'Debloat|su' = 'Frenar actualizaciones de la Store'; 'Debloat|cam' = 'Camara compartida'
     'Debloat|edge' = 'Quitar Edge y Bing'; 'Debloat|et' = 'Finalizar tarea en la barra'; 'Debloat|cmc' = 'Clic derecho clasico'
-    'Gaming|pe' = 'Sin ahorro de energia en USB, PCI Express y discos'; 'Gaming|avl' = 'Antivirus con menos CPU'; 'Gaming|cpu' = 'Modo Nitro'; 'Gaming|tr' = 'Temporizador del sistema'; 'Gaming|mi' = 'Desactivar integridad de memoria'
+    'Gaming|pe' = 'Apagar suspension selectiva (USB, PCIe y discos)'; 'Gaming|avl' = 'Antivirus con menos CPU'; 'Gaming|cpu' = 'Modo Nitro'; 'Gaming|tr' = 'Resolucion del temporizador'; 'Gaming|mi' = 'Desactivar integridad de memoria'
     'Gaming|pj' = 'Prioridad para juegos (efecto chico)'; 'Gaming|afi' = 'Afinidad de CPU'
-    'Gaming|idle' = 'Nucleos siempre despiertos'; 'Gaming|fso' = 'Juegos en pantalla completa y en ventana'; 'Gaming|msi' = 'Modo MSI'
-    'Gaming|pca' = 'Apagar el Asistente de compatibilidad'; 'Gaming|ram' = 'Limpieza automatica de RAM'; 'Gaming|dsk' = 'Discos siempre encendidos'
-    'Gaming|nag' = 'Paquetes sin espera (Nagle)'; 'Gaming|dns' = 'DNS mas rapido'
+    'Gaming|idle' = 'Nucleos siempre despiertos (Disable Idle)'; 'Gaming|fso' = 'Juegos en pantalla completa y en ventana'; 'Gaming|msi' = 'Modo MSI'
+    'Gaming|pca' = 'Apagar el Asistente de compatibilidad'; 'Gaming|ram' = 'Limpieza automatica de RAM (Standby List)'; 'Gaming|dsk' = 'Discos siempre encendidos'
+    'Gaming|nag' = 'Desactivar el algoritmo de Nagle'; 'Gaming|dns' = 'DNS mas rapido'
     'Gaming|spc' = 'Desactivar Spectre y Meltdown'; 'Gaming|wsr' = 'Apagar el indice de busqueda (Windows Search)'; 'Gaming|sm' = 'Apagar la precarga de programas (SysMain)'; 'Gaming|stg' = 'Apagar el Sensor de almacenamiento'; 'Gaming|du' = 'Volumen fijo en llamadas'; 'Gaming|mae' = 'Mejoras de audio del microfono'; 'Gaming|tk' = 'Sin atajos de accesibilidad'
     'Gaming|md' = 'Submenus sin retraso'; 'Gaming|dtk' = 'Destrabar teclado'; 'Gaming|foc' = 'Modo foco'; 'Gaming|vpf' = 'Velocidad del puntero fija'
+    'Gaming|kbr' = 'Teclas que se repiten sin demora'; 'Gaming|bcd' = 'Quitar HPET y relojes forzados (BCD)'
+    'Gaming|usb' = 'Apagar el ahorro de energia de cada USB'; 'Gaming|nim' = 'Desactivar moderacion de interrupciones (red)'
+    'Debloat|llm' = 'Apagar LLMNR y NetBIOS'
+    'Gaming|ms' = 'Mouse competitivo (sin aceleracion)'; 'Gaming|nic' = 'Desactivar ahorro de energia de la red (EEE)'
+    'Gaming|qos' = 'Prioridad de red para tus juegos (QoS)'; 'Gaming|w5g' = 'WiFi en 5 GHz'; 'Gaming|wro' = 'WiFi sin saltos de antena (roaming)'
+    'Gaming|wps' = 'WiFi sin ahorro de energia'; 'Gaming|fst' = 'Apagar el Inicio rapido (Fast Startup)'; 'Gaming|lid' = 'Tapa cerrada sin suspender'
+    'Gaming|abr' = 'Apagar el brillo adaptable'; 'Gaming|slp' = 'PC sin suspenderse sola'
+    'Debloat|dfe' = 'Borrar caracteristicas apagadas'; 'Debloat|dvm' = 'Borrar maquinas virtuales'
 }
 # Favoritas de la comunidad: llevan una estrella y el nombre con el que se las conoce
 $Favoritas = @{
@@ -630,20 +694,95 @@ function Prio-Actuales {
         Where-Object { (Leer-Reg ($_.PSPath + '\PerfOptions') 'BrioPrioridad') -eq 1 } |
         ForEach-Object { $_.PSChildName -replace '(?i)\.exe$', '' })
 }
+# Opciones de red que sigue la tarea BrioRed (para las conexiones que aparecen despues de aplicar). $true si esa opcion esta en la
+# lista, la tarea existe y su script es el de esta version. Si la aplico una version anterior (sin la tarea), la opcion sale "Desactualizada".
+function Red-Auto-Ok([string]$pieza) {
+    if ($null -eq $global:XRedAuto) {
+        $d = Join-Path $env:ProgramData 'Brio'
+        $l = @(Get-Content -LiteralPath (Join-Path $d 'red_auto.txt') -ErrorAction SilentlyContinue | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ })
+        $v = ([string](Get-Content -LiteralPath (Join-Path $d 'autored.ps1') -TotalCount 1 -ErrorAction SilentlyContinue)) -like '# BrioRed v1*'
+        $t = [bool](Get-ScheduledTask -TaskName 'BrioRed' -ErrorAction SilentlyContinue)
+        $global:XRedAuto = @{ Lista = $l; Ok = ($v -and $t) }
+    }
+    return ($global:XRedAuto.Ok -and ($global:XRedAuto.Lista -contains $pieza))
+}
+# Aparatos USB y placas de red que elegiste no tocar ("Elegir dispositivos"; igual que en Gaming.ps1)
+function Excluidos([string]$que) {
+    $f = Join-Path $env:ProgramData ('Brio\' + $que + '_excluir.txt')
+    if (-not (Test-Path -LiteralPath $f)) { return @() }
+    return @(Get-Content -LiteralPath $f -ErrorAction SilentlyContinue | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ })
+}
 # Ahorro de energia de la placa de red. Se busca cada opcion por nombre exacto: con -RegistryKeyword '*EEE'
 # Windows toma el * como comodin, junta varias opciones y la comparacion nunca daba "Ya aplicado".
 function Leer-Nic {
     if ($global:XNicLeido) { return $global:XNic }
     $claves = '*EEE', 'EEE', 'AdvancedEEE', 'GreenEthernet', 'EnableGreenEthernet', 'PowerSavingMode'
-    $r = @{ Placas = 0; Vals = @() }
-    foreach ($ad in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Up' })) {
+    # Mod = la moderacion de interrupciones de cada placa (opcion nim), leida en la misma pasada
+    $r = @{ Placas = 0; Vals = @(); Mod = @() }
+    $excl = @(Excluidos 'red')
+    foreach ($ad in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { ($_.Status -eq 'Up') -and ($excl -notcontains [string]$_.InterfaceGuid) })) {
         $r.Placas++
         foreach ($p in @($ad | Get-NetAdapterAdvancedProperty -AllProperties -ErrorAction SilentlyContinue)) {
             if ($claves -contains ([string]$p.RegistryKeyword)) { $r.Vals += [string](@($p.RegistryValue)[0]) }
+            elseif (([string]$p.RegistryKeyword) -eq '*InterruptModeration') { $r.Mod += [string](@($p.RegistryValue)[0]) }
         }
     }
     $global:XNic = $r; $global:XNicLeido = $true
     return $r
+}
+
+# Placas WiFi (opciones w5g, wro y wps; igual que en Gaming.ps1): cada marca llama distinto a sus opciones, se buscan por nombre.
+# Por cada opcion: Hay = placas que la tienen con un valor que sirve, Ok = las que ya estan en ese valor
+$WifiOpc = @{
+    b5 = '(?i)preferred band|band preference|banda preferida|preferencia de banda'
+    ro = '(?i)roaming aggressiveness|roaming sensitivity|agresividad de (la )?itinerancia|sensibilidad de (la )?itinerancia'
+    mi = '(?i)mimo power save|smps'
+}
+function Wifi-Objetivo([string]$que, $pr) {
+    $vd = @($pr.ValidDisplayValues); $vr = @($pr.ValidRegistryValues)
+    if (($vd.Count -eq 0) -or ($vd.Count -ne $vr.Count)) {
+        if ($que -ne 'ro') { return $null }
+    }
+    if ($que -eq 'b5') {
+        $c = @(); for ($k = 0; $k -lt $vd.Count; $k++) { if (([string]$vd[$k] -match '(?i)(?<![\d.])5\s*G') -and ([string]$vd[$k] -notmatch '(?i)only|solo|unicamente')) { $c += $k } }
+        if ($c.Count -eq 0) { return $null }
+        $p = @($c | Where-Object { [string]$vd[$_] -match '(?i)prefer' })
+        return [string]$vr[$(if ($p.Count -gt 0) { $p[0] } else { $c[0] })]
+    }
+    if ($que -eq 'ro') {
+        $n = @($vr | Where-Object { ([string]$_) -match '^\d+$' } | ForEach-Object { [int]$_ } | Sort-Object)
+        if ($n.Count -eq 0) { return $null }
+        return [string]$n[0]
+    }
+    for ($k = 0; $k -lt $vd.Count; $k++) { if ([string]$vd[$k] -match '(?i)no smps|sin smps|^disabled$|desactivad') { return [string]$vr[$k] } }
+    return $null
+}
+function Leer-Wifi {
+    if ($global:XWifiLeido) { return $global:XWifi }
+    $r = @{ b5 = @{ Hay = 0; Ok = 0 }; ro = @{ Hay = 0; Ok = 0 }; mi = @{ Hay = 0; Ok = 0 } }
+    foreach ($ad in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { ($_.NdisPhysicalMedium -eq 9) -and ([string]$_.Status -ne 'Disabled') })) {
+        $props = @($ad | Get-NetAdapterAdvancedProperty -AllProperties -ErrorAction SilentlyContinue)
+        foreach ($q in 'b5', 'ro', 'mi') {
+            $pr = @($props | Where-Object { ([string]$_.DisplayName) -match $WifiOpc[$q] }) | Select-Object -First 1
+            if (-not $pr) { continue }
+            $obj = Wifi-Objetivo $q $pr
+            if ($null -eq $obj) { continue }
+            $r[$q].Hay++
+            if ([string](@($pr.RegistryValue)[0]) -eq $obj) { $r[$q].Ok++ }
+        }
+    }
+    $global:XWifi = $r; $global:XWifiLeido = $true
+    return $r
+}
+# Un valor del plan de energia activo (lo que guarda powercfg); $null si nunca se cambio (queda el de fabrica)
+function Plan-Valor([string]$sub, [string]$set, [string]$cual) {
+    if (-not $global:XPlan) { return $null }
+    return (Leer-Reg ('HKLM:\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes\' + $global:XPlan + '\' + $sub + '\' + $set) $cual)
+}
+
+# Concentradores y aparatos USB que Windows puede apagar para ahorrar energia (opcion usb; igual que en Gaming.ps1)
+function Usb-Energia {
+    return @(Get-CimInstance -Namespace 'root\wmi' -ClassName MSPower_DeviceEnable -ErrorAction SilentlyContinue | Where-Object { ([string]$_.InstanceName) -match '^(USB\\|HID\\VID_)' })
 }
 
 # Placas de cable de 2.5 Gbps o mas: su "Speed & Duplex" y cual de sus valores es 1 Gbps Full Duplex
@@ -1024,6 +1163,8 @@ $Chequeos = @{
     'Debloat|wre' = { Test-Path -LiteralPath (Join-Path $env:ProgramData 'Brio\sv_wre.txt') }
     'Debloat|lang' = { Test-Path -LiteralPath (Join-Path $env:ProgramData 'Brio\sv_lang.txt') }
     'Debloat|acc'  = { Test-Path -LiteralPath (Join-Path $env:ProgramData 'Brio\sv_acc.txt') }
+    'Debloat|dfe'  = { Test-Path -LiteralPath (Join-Path $env:ProgramData 'Brio\sv_dfe.txt') }
+    'Debloat|dvm'  = { Test-Path -LiteralPath (Join-Path $env:ProgramData 'Brio\sv_dvm.txt') }
     # Junta nvl (contenedor) y tpn (telemetria): sin NVIDIA no hay nada que apagar. Con una sola parte (la opcion vieja) sale "Desactualizada"
     'Debloat|nvx'   = {
         $v = Leer-Svc 'NvContainerLocalSystem'
@@ -1135,6 +1276,10 @@ $Chequeos = @{
     }
     'Gaming|nb'     = { if (-not $global:XPlan) { return $null }; Test-Path -LiteralPath (Join-Path $env:ProgramData ('Brio\nb_' + $global:XPlan + '.txt')) }
     'Gaming|ll'     = { (Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\FeatureManagement\Overrides\8\1213986446' 'EnabledState') -eq 2 }
+    'Gaming|fst'    = { (Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' 'HiberbootEnabled') -eq 0 }
+    'Gaming|lid'    = { (Plan-Valor '4f971e89-eebd-4455-a8de-9e59040e7347' '5ca83367-6e45-459f-a27b-476b1d01c936' 'ACSettingIndex') -eq 0 }
+    'Gaming|abr'    = { ((Plan-Valor '7516b95f-f776-4464-8c53-06167f40cc99' 'fbd9aa66-9553-4097-ba44-ed6e9d65eab8' 'ACSettingIndex') -eq 0) -and ((Plan-Valor '7516b95f-f776-4464-8c53-06167f40cc99' 'fbd9aa66-9553-4097-ba44-ed6e9d65eab8' 'DCSettingIndex') -eq 0) }
+    'Gaming|slp'    = { (Plan-Valor '238c9fa8-0aad-41ed-83f4-97be242c8f20' '29f6c1db-86da-48c5-9fdb-f2b67b1f44da' 'ACSettingIndex') -eq 0 }
     'Gaming|idle'   = { if (-not $global:XPlan) { return $null }; (Leer-Reg ('HKLM:\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes\' + $global:XPlan + '\54533251-82be-4824-96c1-47b60b740d00\5d76a2ca-e8c0-402f-a133-2158492d58ad') 'ACSettingIndex') -eq 1 }
     'Gaming|dvr'    = { ((Leer-Reg 'HKCU:\System\GameConfigStore' 'GameDVR_Enabled') -eq 0) -and ((Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR' 'AppCaptureEnabled') -eq 0) }
     'Gaming|gm'     = { ((Leer-Reg 'HKCU:\Software\Microsoft\GameBar' 'AutoGameModeEnabled') -eq 1) -and ((Leer-Reg 'HKCU:\Software\Microsoft\GameBar' 'AllowAutoGameMode') -eq 1) }
@@ -1188,7 +1333,9 @@ $Chequeos = @{
     'Gaming|nic'    = {
         $n = Leer-Nic
         if (@($n.Vals).Count -eq 0) { return $null }
-        @($n.Vals | Where-Object { $_ -ne '0' }).Count -eq 0
+        if (@($n.Vals | Where-Object { $_ -ne '0' }).Count -gt 0) { return $false }
+        if (-not (Red-Auto-Ok 'nic')) { return 'vieja' }
+        $true
     }
     'Gaming|dup'    = {
         $d = @(Leer-Dup)
@@ -1203,7 +1350,9 @@ $Chequeos = @{
             if ($ips.Count -gt 0) { $vals += (($pp.TcpAckFrequency -eq 1) -and ($pp.TCPNoDelay -eq 1)) }
         }
         if ($vals.Count -eq 0) { return $null }
-        @($vals | Where-Object { -not $_ }).Count -eq 0
+        if (@($vals | Where-Object { -not $_ }).Count -gt 0) { return $false }
+        if (-not (Red-Auto-Ok 'nag')) { return 'vieja' }
+        $true
     }
     # 'vieja' = lo aplico una version anterior de Brio: sin la tarea del cambio automatico, o con un script anterior
     'Gaming|dns'    = {
@@ -1211,7 +1360,7 @@ $Chequeos = @{
         if (@(Get-ChildItem -LiteralPath $d -Filter 'dns_*.txt' -ErrorAction SilentlyContinue).Count -eq 0) { return $false }
         if (-not (Get-ScheduledTask -TaskName 'BrioDNS' -ErrorAction SilentlyContinue)) { return 'vieja' }
         $l = [string](Get-Content -LiteralPath (Join-Path $d 'autodns.ps1') -TotalCount 1 -ErrorAction SilentlyContinue)
-        if ($l -notlike '# BrioDNS v3*') { return 'vieja' }
+        if ($l -notlike '# BrioDNS v5*') { return 'vieja' }
         return $true
     }
     # Ademas del registro se mira lo que Windows tiene corriendo: si ya se reinicio y sigue activo, no esta aplicado
@@ -1223,6 +1372,28 @@ $Chequeos = @{
     'Gaming|ext'    = { (Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'HideFileExt') -eq 0 }
     'Gaming|hid'    = { (Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'Hidden') -eq 1 }
     'Gaming|md'     = { (Leer-Reg 'HKCU:\Control Panel\Desktop' 'MenuShowDelay') -eq '0' }
+    'Gaming|kbr'    = { ((Leer-Reg 'HKCU:\Control Panel\Keyboard' 'KeyboardDelay') -eq '0') -and ((Leer-Reg 'HKCU:\Control Panel\Keyboard' 'KeyboardSpeed') -eq '31') }
+    # Aplicado = el arranque no tiene forzado ninguno de los ajustes del reloj (los nombres no se traducen en bcdedit)
+    'Gaming|bcd'    = {
+        $t = (& bcdedit.exe /enum '{current}' 2>$null | Out-String)
+        if (-not $t.Trim()) { return $null }
+        -not ($t -match '(?im)^(useplatformclock|useplatformtick|disabledynamictick|tscsyncpolicy) ')
+    }
+    'Gaming|usb'    = { $ex = @(Excluidos 'usb'); $l = @(Usb-Energia | Where-Object { $ex -notcontains [string]$_.InstanceName }); if ($l.Count -eq 0) { return $null }; @($l | Where-Object { $_.Enable }).Count -eq 0 }
+    'Gaming|nim'    = { $m = @((Leer-Nic).Mod); if ($m.Count -eq 0) { return $null }; if (@($m | Where-Object { $_ -ne '0' }).Count -gt 0) { return $false }; if (-not (Red-Auto-Ok 'nim')) { return 'vieja' }; $true }
+    'Gaming|qos'    = { @(Get-NetQosPolicy -PolicyStore localhost -ErrorAction SilentlyContinue | Where-Object { ([string]$_.Name) -like 'Brio *' }).Count -gt 0 }
+    'Gaming|w5g'    = { $w = (Leer-Wifi).b5; if ($w.Hay -eq 0) { return $null }; $w.Ok -eq $w.Hay }
+    'Gaming|wro'    = { $w = (Leer-Wifi).ro; if ($w.Hay -eq 0) { return $null }; $w.Ok -eq $w.Hay }
+    'Gaming|wps'    = {
+        $w = (Leer-Wifi).mi
+        $pl = ((Plan-Valor '19cbb8fa-5279-450e-9fac-8a3d5fedd0c1' '12bbebe6-58d6-4636-95bb-3217ef867c1a' 'ACSettingIndex') -eq 0) -and ((Plan-Valor '19cbb8fa-5279-450e-9fac-8a3d5fedd0c1' '12bbebe6-58d6-4636-95bb-3217ef867c1a' 'DCSettingIndex') -eq 0)
+        $pl -and ($w.Ok -eq $w.Hay)
+    }
+    'Debloat|llm'   = {
+        if ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient' 'EnableMulticast') -ne 0) { return $false }
+        $v = @(Get-ChildItem -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\NetBT\Parameters\Interfaces' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -like 'Tcpip_*' } | ForEach-Object { Leer-Reg $_.PSPath 'NetbiosOptions' })
+        @($v | Where-Object { $_ -ne 2 }).Count -eq 0
+    }
 }
 # Contador "N/M apagados" de "Servicios del Sistema": sale de los servicios que existen en esta PC (lista de Debloat.ps1)
 # Contador de "Apps del Sistema": las apps basura + las extras del submenu (Paint, Camara, protegidas opcionales...): lista y contador salen de lo mismo
@@ -1325,6 +1496,9 @@ $Compat = {
             $wfs = @($fis | Where-Object { $_.NdisPhysicalMedium -eq 9 })
             $i.Wifi = $wfs.Count
             $i.Lan = @($fis | Where-Object { $_.NdisPhysicalMedium -eq 14 }).Count
+            # Conectadas ahora: con el cable conectado, Windows usa el cable y las opciones de WiFi no hacen nada
+            $i.WifiUp = @($wfs | Where-Object { [string]$_.Status -eq 'Up' }).Count
+            $i.LanUp = @($fis | Where-Object { ($_.NdisPhysicalMedium -eq 14) -and ([string]$_.Status -eq 'Up') }).Count
             if (($wfs.Count -gt 0) -and (@($wfs | Where-Object { [string]$_.Status -eq 'Up' }).Count -eq 0)) {
                 $o = (& netsh.exe wlan show networks 2>$null | Out-String)
                 $m = [regex]::Match($o, '(\d+)\s+(networks?|redes)')
@@ -1336,11 +1510,14 @@ $Compat = {
         try { $i.DupPlacas = @(Leer-Dup).Count } catch { }
         Lap 'Compat: Leer-Dup'
         $i.NicPlacas = 0; $i.NicOpc = 0
-        try { $nn = Leer-Nic; $i.NicPlacas = [int]$nn.Placas; $i.NicOpc = @($nn.Vals).Count } catch { }
+        $i.NicMod = 0
+        try { $nn = Leer-Nic; $i.NicPlacas = [int]$nn.Placas; $i.NicOpc = @($nn.Vals).Count; $i.NicMod = @($nn.Mod).Count } catch { }
         Lap 'Compat: Leer-Nic'
         # Los chequeos de la placa de red usan esto mismo (asi no vuelven a cargar el modulo de red en otro hilo)
         if ($global:XNicLeido) { $i.NicRaw = $global:XNic }
         if ($global:XDupLeido) { $i.DupRaw = @($global:XDup) }
+        if ([int]$i.Wifi -gt 0) { try { $i.WifiRaw = Leer-Wifi } catch { } }
+        Lap 'Compat: Leer-Wifi'
         # Opciones que necesitan un driver que no tenes instalado (la app te manda a instalarlo antes de aplicarlas)
         $i.DrvFalta = @{}
         try {
@@ -1478,8 +1655,8 @@ try {
     $Sync.Tiempos['Principal: plan de energia'] = $swM.ElapsedMilliseconds; $swM.Restart()
     # Los chequeos que usan las apps instaladas o el procesador esperan a que esten; el resto arranca ya, repartido en 3 hilos
     # Los de la placa de red esperan a lo que ya leyo "datos de la PC"
-    $red = @($Lista | Where-Object { $_.Codigo -match 'Leer-Nic|Leer-Dup' })
-    $resto = @($Lista | Where-Object { $_.Codigo -notmatch 'Leer-Nic|Leer-Dup' })
+    $red = @($Lista | Where-Object { $_.Codigo -match 'Leer-Nic|Leer-Dup|Leer-Wifi|NetQosPolicy' })
+    $resto = @($Lista | Where-Object { $_.Codigo -notmatch 'Leer-Nic|Leer-Dup|Leer-Wifi|NetQosPolicy' })
     $tarde = @($resto | Where-Object { $_.Codigo -match 'HasAppx|XAppx|Apps-Conteo|XCpuClase' })
     $ya = @($resto | Where-Object { $_.Codigo -notmatch 'HasAppx|XAppx|Apps-Conteo|XCpuClase' })
     $pool = [runspacefactory]::CreateRunspacePool(1, 8)
@@ -1551,6 +1728,7 @@ try {
     if (($red.Count -gt 0) -and (-not $hCompat.Colgado)) {
         if (($i -is [hashtable]) -and $i.ContainsKey('NicRaw')) { $global:XNic = $i.NicRaw; $global:XNicLeido = $true }
         if (($i -is [hashtable]) -and $i.ContainsKey('DupRaw')) { $global:XDup = @($i.DupRaw); $global:XDupLeido = $true }
+        if (($i -is [hashtable]) -and $i.ContainsKey('WifiRaw')) { $global:XWifi = $i.WifiRaw; $global:XWifiLeido = $true }
         $r3 = & $Chequear $red
         foreach ($c in $r3.Keys) { $res[$c] = $r3[$c] }
         $Sync.Tiempos['Principal: chequeos de la placa de red'] = $swM.ElapsedMilliseconds; $swM.Restart()
@@ -1600,9 +1778,11 @@ $XamlTexto = @'
           <ControlTemplate TargetType="Button">
             <Grid x:Name="g" RenderTransformOrigin="0.5,0.5">
               <Grid.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1"/></Grid.RenderTransform>
-              <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6"/>
+              <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8"/>
+              <!-- Rayita celeste a la izquierda: la pagina en la que estas -->
+              <Border x:Name="marca" Width="3" Height="18" CornerRadius="1.5" Background="#60A5FA" HorizontalAlignment="Left" VerticalAlignment="Center" Opacity="0"/>
               <!-- Brillo que aparece suave al pasar el mouse -->
-              <Border x:Name="luz" Background="#14FFFFFF" CornerRadius="6" Opacity="0"/>
+              <Border x:Name="luz" Background="#14FFFFFF" CornerRadius="8" Opacity="0"/>
               <!-- Relleno blanco que se abre desde el centro al tocar (como en Android) -->
               <Border x:Name="onda" Background="White" CornerRadius="6" Opacity="0" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
                 <Border.RenderTransform><ScaleTransform ScaleX="0.3" ScaleY="0.3"/></Border.RenderTransform>
@@ -1610,6 +1790,7 @@ $XamlTexto = @'
               <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Left" VerticalAlignment="Center"/>
             </Grid>
             <ControlTemplate.Triggers>
+              <Trigger Property="Tag" Value="sel"><Setter TargetName="marca" Property="Opacity" Value="1"/></Trigger>
               <Trigger Property="IsMouseOver" Value="True">
                 <Trigger.EnterActions><BeginStoryboard><Storyboard>
                   <DoubleAnimation Storyboard.TargetName="luz" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/>
@@ -1754,7 +1935,7 @@ $XamlTexto = @'
   <Border x:Name="Marco">
   <Grid x:Name="Raiz">
     <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="252"/>
+      <ColumnDefinition Width="268"/>
       <ColumnDefinition Width="*"/>
     </Grid.ColumnDefinitions>
 
@@ -1763,109 +1944,99 @@ $XamlTexto = @'
       <Border.RenderTransform><TranslateTransform/></Border.RenderTransform>
       <DockPanel LastChildFill="False">
         <StackPanel DockPanel.Dock="Top">
-          <!-- Recuadro del nombre -->
-          <Border CornerRadius="8" BorderThickness="1" BorderBrush="#3B3B43" Background="#1E2129" Padding="14,12" Margin="0,0,0,18">
-            <StackPanel>
-              <TextBlock Foreground="#FFFFFF" FontSize="20" FontWeight="SemiBold"><Run Text="Br&#237;o"/></TextBlock>
-              <TextBlock Text="Optimizador para Windows" Foreground="#9AA6C4" FontSize="11.5" Margin="0,2,0,0"/>
+          <!-- Logo (el icono de la app) y el nombre -->
+          <DockPanel Margin="6,2,0,22">
+            <Image x:Name="Logo" DockPanel.Dock="Left" Width="40" Height="40" Margin="0,0,12,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Foreground="#FFFFFF" FontSize="21" FontWeight="Bold"><Run Text="Br&#237;o"/></TextBlock>
+              <TextBlock Text="Optimizador para Windows" Foreground="#9AA6C4" FontSize="11.5" Margin="0,0,0,0"/>
             </StackPanel>
-          </Border>
-          <!-- Circulito en la esquina, igual que el de Configs: cuantos items tiene la pagina (lo calcula Actualizar-Insignias) -->
+          </DockPanel>
+          <!-- Inicio: la bienvenida, para volver cuando quieras -->
+          <Button x:Name="NavInicio" Style="{StaticResource Nav}">
+            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE80F;" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="0,0,12,0"/><TextBlock Text="Inicio" VerticalAlignment="Center"/></StackPanel>
+          </Button>
+          <!-- A la derecha: cuantas opciones tiene la pagina (lo calcula Actualizar-Insignias) -->
           <Grid>
             <Button x:Name="NavPerfiles" Style="{StaticResource Nav}">
               <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE77B;" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="0,0,12,0"/><TextBlock Text="Perfiles" VerticalAlignment="Center"/></StackPanel>
             </Button>
-            <Border x:Name="InsPerfiles" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-7,-5,0,0" MinWidth="21" Height="21" CornerRadius="10.5" Padding="5,0"
-                    Background="#60A5FA" BorderBrush="#111318" BorderThickness="2" IsHitTestVisible="False" Visibility="Collapsed">
-              <TextBlock x:Name="InsPerfilesTxt" Text="0" Foreground="#0B1B33" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <Border x:Name="InsPerfiles" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,6" MinWidth="26" Height="20" CornerRadius="10" Padding="7,0"
+                    Background="#26262C" BorderThickness="0" IsHitTestVisible="False" Visibility="Collapsed">
+              <TextBlock x:Name="InsPerfilesTxt" Text="0" Foreground="#9AA0A6" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
           </Grid>
-          <!-- Circulito en la esquina, igual que el de Configs: cuantos items tiene la pagina (lo calcula Actualizar-Insignias) -->
+          <!-- A la derecha: cuantas opciones tiene la pagina (lo calcula Actualizar-Insignias) -->
           <Grid>
             <Button x:Name="NavDebloat" Style="{StaticResource Nav}">
               <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72E;" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="0,0,12,0"/><TextBlock Text="Debloat y privacidad" VerticalAlignment="Center"/><Border x:Name="VieDebloat" Visibility="Collapsed" Width="19" Height="19" CornerRadius="9.5" Background="#3A3320" BorderBrush="#E5B567" BorderThickness="1.5" Margin="9,0,0,0" VerticalAlignment="Center" Cursor="Hand"><TextBlock Text="!" Foreground="#E5B567" FontSize="12" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0"/></Border></StackPanel>
             </Button>
-            <Border x:Name="InsDebloat" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-7,-5,0,0" MinWidth="21" Height="21" CornerRadius="10.5" Padding="5,0"
-                    Background="#60A5FA" BorderBrush="#111318" BorderThickness="2" IsHitTestVisible="False" Visibility="Collapsed">
-              <TextBlock x:Name="InsDebloatTxt" Text="0" Foreground="#0B1B33" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <Border x:Name="InsDebloat" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,6" MinWidth="26" Height="20" CornerRadius="10" Padding="7,0"
+                    Background="#26262C" BorderThickness="0" IsHitTestVisible="False" Visibility="Collapsed">
+              <TextBlock x:Name="InsDebloatTxt" Text="0" Foreground="#9AA0A6" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
           </Grid>
-          <!-- Circulito en la esquina, igual que el de Configs: cuantos items tiene la pagina (lo calcula Actualizar-Insignias) -->
+          <!-- A la derecha: cuantas opciones tiene la pagina (lo calcula Actualizar-Insignias) -->
           <Grid>
             <Button x:Name="NavGaming" Style="{StaticResource Nav}">
               <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7FC;" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="0,0,12,0"/><TextBlock Text="Zona gamer" VerticalAlignment="Center"/><Border x:Name="VieGaming" Visibility="Collapsed" Width="19" Height="19" CornerRadius="9.5" Background="#3A3320" BorderBrush="#E5B567" BorderThickness="1.5" Margin="9,0,0,0" VerticalAlignment="Center" Cursor="Hand"><TextBlock Text="!" Foreground="#E5B567" FontSize="12" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0"/></Border></StackPanel>
             </Button>
-            <Border x:Name="InsGaming" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-7,-5,0,0" MinWidth="21" Height="21" CornerRadius="10.5" Padding="5,0"
-                    Background="#60A5FA" BorderBrush="#111318" BorderThickness="2" IsHitTestVisible="False" Visibility="Collapsed">
-              <TextBlock x:Name="InsGamingTxt" Text="0" Foreground="#0B1B33" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <Border x:Name="InsGaming" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,6" MinWidth="26" Height="20" CornerRadius="10" Padding="7,0"
+                    Background="#26262C" BorderThickness="0" IsHitTestVisible="False" Visibility="Collapsed">
+              <TextBlock x:Name="InsGamingTxt" Text="0" Foreground="#9AA0A6" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
           </Grid>
-          <!-- Circulito en la esquina, igual que el de Configs: cuantos items tiene la pagina (lo calcula Actualizar-Insignias) -->
+          <!-- A la derecha: cuantas opciones tiene la pagina (lo calcula Actualizar-Insignias) -->
           <Grid>
             <Button x:Name="NavLimpieza" Style="{StaticResource Nav}">
               <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74D;" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="0,0,12,0"/><TextBlock Text="Limpiar cache" VerticalAlignment="Center"/></StackPanel>
             </Button>
-            <Border x:Name="InsLimpieza" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-7,-5,0,0" MinWidth="21" Height="21" CornerRadius="10.5" Padding="5,0"
-                    Background="#60A5FA" BorderBrush="#111318" BorderThickness="2" IsHitTestVisible="False" Visibility="Collapsed">
-              <TextBlock x:Name="InsLimpiezaTxt" Text="0" Foreground="#0B1B33" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <Border x:Name="InsLimpieza" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,6" MinWidth="26" Height="20" CornerRadius="10" Padding="7,0"
+                    Background="#26262C" BorderThickness="0" IsHitTestVisible="False" Visibility="Collapsed">
+              <TextBlock x:Name="InsLimpiezaTxt" Text="0" Foreground="#9AA0A6" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
           </Grid>
-          <!-- Circulito en la esquina, igual que el de Configs: cuantos items tiene la pagina (lo calcula Actualizar-Insignias) -->
+          <!-- A la derecha: cuantas opciones tiene la pagina (lo calcula Actualizar-Insignias) -->
           <Grid>
             <Button x:Name="NavHerr" Style="{StaticResource Nav}">
               <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE90F;" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="0,0,12,0"/><TextBlock Text="Herramientas" VerticalAlignment="Center"/><Border x:Name="VieHerr" Visibility="Collapsed" Width="19" Height="19" CornerRadius="9.5" Background="#3B2414" BorderBrush="#FB923C" BorderThickness="1.5" Margin="9,0,0,0" VerticalAlignment="Center" Cursor="Hand"><TextBlock Text="&#xE81C;" FontFamily="Segoe MDL2 Assets" Foreground="#FB923C" FontSize="10" HorizontalAlignment="Center" VerticalAlignment="Center"/></Border></StackPanel>
             </Button>
-            <Border x:Name="InsHerr" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-7,-5,0,0" MinWidth="21" Height="21" CornerRadius="10.5" Padding="5,0"
-                    Background="#60A5FA" BorderBrush="#111318" BorderThickness="2" IsHitTestVisible="False" Visibility="Collapsed">
-              <TextBlock x:Name="InsHerrTxt" Text="0" Foreground="#0B1B33" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <Border x:Name="InsHerr" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,6" MinWidth="26" Height="20" CornerRadius="10" Padding="7,0"
+                    Background="#26262C" BorderThickness="0" IsHitTestVisible="False" Visibility="Collapsed">
+              <TextBlock x:Name="InsHerrTxt" Text="0" Foreground="#9AA0A6" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
           </Grid>
           <!-- Apps recomendadas: programas gratis que se descargan de su pagina oficial -->
-          <Grid Margin="0,6,0,0">
-            <Button x:Name="NavApps" Style="{StaticResource Nav}" Foreground="#60A5FA" FontWeight="SemiBold" Background="#18243A" BorderBrush="#60A5FA" BorderThickness="1">
+          <TextBlock Text="EXTRAS" Foreground="#7D8590" FontSize="11" FontWeight="SemiBold" Margin="16,14,0,8"/>
+          <Grid>
+            <Button x:Name="NavApps" Style="{StaticResource Nav}">
               <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7B8;" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="0,0,12,0"/><TextBlock Text="Apps recomendadas" VerticalAlignment="Center"/></StackPanel>
             </Button>
-            <Border x:Name="InsApps" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-7,-7,0,0" MinWidth="21" Height="21" CornerRadius="10.5" Padding="5,0"
-                    Background="#60A5FA" BorderBrush="#111318" BorderThickness="2" IsHitTestVisible="False" Visibility="Collapsed">
-              <TextBlock x:Name="InsAppsTxt" Text="0" Foreground="#0B1B33" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+            <Border x:Name="InsApps" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,6" MinWidth="26" Height="20" CornerRadius="10" Padding="7,0"
+                    Background="#26262C" BorderThickness="0" IsHitTestVisible="False" Visibility="Collapsed">
+              <TextBlock x:Name="InsAppsTxt" Text="0" Foreground="#9AA0A6" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
           </Grid>
           <!-- Configs: configs de juegos y apps que se bajan de GitHub -->
-          <Grid Margin="0,6,0,0">
-            <Button x:Name="NavAdicional" Style="{StaticResource Nav}" Foreground="#60A5FA" FontWeight="SemiBold" Background="#18243A" BorderBrush="#60A5FA" BorderThickness="1">
+          <Grid>
+            <Button x:Name="NavAdicional" Style="{StaticResource Nav}">
               <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="0,0,12,0"/><TextBlock Text="Configs recomendadas" VerticalAlignment="Center"/></StackPanel>
             </Button>
-            <!-- Circulito celeste en la esquina con cuantas configs hay subidas (no aparece si no hay ninguna) -->
-            <Border x:Name="CfgInsignia" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-7,-7,0,0" MinWidth="21" Height="21" CornerRadius="10.5" Padding="5,0"
-                    Background="#60A5FA" BorderBrush="#111318" BorderThickness="2" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
+            <!-- A la derecha: cuantas configs hay subidas (no aparece si no hay ninguna) -->
+            <Border x:Name="CfgInsignia" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,10,6" MinWidth="26" Height="20" CornerRadius="10" Padding="7,0"
+                    Background="#26262C" BorderThickness="0" IsHitTestVisible="False" RenderTransformOrigin="0.5,0.5">
               <Border.RenderTransform><ScaleTransform ScaleX="1" ScaleY="1"/></Border.RenderTransform>
-              <TextBlock x:Name="CfgInsigniaTxt" Text="0" Foreground="#0B1B33" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <TextBlock x:Name="CfgInsigniaTxt" Text="0" Foreground="#9AA0A6" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
           </Grid>
         </StackPanel>
         <StackPanel DockPanel.Dock="Bottom">
           <Border Height="1" Background="#1E2129" Margin="6,0,6,12"/>
-          <Button x:Name="BtnTema" Style="{StaticResource Nav}">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Text="&#xE706;" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="0,0,12,0"/>
-              <TextBlock x:Name="TemaTxt" VerticalAlignment="Center"/>
-            </StackPanel>
-          </Button>
-          <Button x:Name="BtnIdioma" Style="{StaticResource Nav}">
-            <StackPanel Orientation="Horizontal">
-              <TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="0,0,12,0"/>
-              <TextBlock x:Name="IdiomaTxt" VerticalAlignment="Center"/>
-            </StackPanel>
-          </Button>
-          <Button x:Name="BtnRefrescar" Style="{StaticResource Nav}">
+          <Button x:Name="BtnRefrescar" Style="{StaticResource Nav}" FontSize="13" Padding="16,8" Margin="0,0,0,2" Foreground="#9AA0A6">
             <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="0,0,12,0"/><TextBlock Text="Volver a leer los ajustes" VerticalAlignment="Center"/></StackPanel>
           </Button>
-          <Button x:Name="BtnLogs" Style="{StaticResource Nav}">
+          <Button x:Name="BtnLogs" Style="{StaticResource Nav}" FontSize="13" Padding="16,8" Margin="0,0,0,2" Foreground="#9AA0A6">
             <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE838;" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="0,0,12,0"/><TextBlock Text="Abrir carpeta de logs" VerticalAlignment="Center"/></StackPanel>
-          </Button>
-          <!-- Redes en celeste clarito, con su borde -->
-          <Button x:Name="BtnRedes" Style="{StaticResource Nav}" Foreground="#60A5FB" FontWeight="SemiBold" Background="#18243A" BorderBrush="#60A5FA" BorderThickness="1" Margin="0,4,0,0">
-            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xEB51;" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center" Margin="0,0,12,0"/><TextBlock Text="Visita mis redes sociales!" VerticalAlignment="Center"/></StackPanel>
           </Button>
         </StackPanel>
       </DockPanel>
@@ -1895,19 +2066,44 @@ $XamlTexto = @'
             </StackPanel>
           </DockPanel>
         </Border>
-        <!-- Titulo de la pagina en un recuadro como el de la barra de la izquierda, con el icono de la categoria -->
-        <Border x:Name="TituloCaja" CornerRadius="8" BorderThickness="1" BorderBrush="#3B3B43" Background="#2B2B31" Padding="16,12" RenderTransformOrigin="0.5,0.5">
+        <!-- Arriba a la derecha: tema, idioma y redes en botones chicos (antes estaban abajo en el menu y lo llenaban) -->
+        <DockPanel>
+        <StackPanel x:Name="BarraArriba" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Top" Margin="16,4,0,0">
+          <Button x:Name="BtnTema" Style="{StaticResource Nav}" FontSize="12.5" Padding="11,6" Margin="0,0,6,0" Foreground="#C9CDD4" Background="#1E2129" BorderBrush="#2B2B31" BorderThickness="1">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE706;" FontFamily="Segoe MDL2 Assets" FontSize="13" VerticalAlignment="Center" Margin="0,0,7,0"/>
+              <TextBlock x:Name="TemaTxt" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="BtnIdioma" Style="{StaticResource Nav}" FontSize="12.5" Padding="11,6" Margin="0,0,6,0" Foreground="#C9CDD4" Background="#1E2129" BorderBrush="#2B2B31" BorderThickness="1">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE774;" FontFamily="Segoe MDL2 Assets" FontSize="13" VerticalAlignment="Center" Margin="0,0,7,0"/>
+              <TextBlock x:Name="IdiomaTxt" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+          <!-- Redes en celeste, sobre un fondo celeste muy suave -->
+          <Button x:Name="BtnRedes" Style="{StaticResource Nav}" FontSize="12.5" Padding="11,6" Margin="0" Foreground="#60A5FB" FontWeight="SemiBold" Background="#18243A" BorderThickness="0">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xEB51;" FontFamily="Segoe MDL2 Assets" FontSize="13" VerticalAlignment="Center" Margin="0,0,7,0"/>
+              <TextBlock Text="Mis redes" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+        </StackPanel>
+        <!-- Titulo de la pagina con el icono de la categoria (sin recuadro: va directo sobre el fondo) -->
+        <Border x:Name="TituloCaja" CornerRadius="8" BorderThickness="0" Background="Transparent" Padding="2,2,2,2" RenderTransformOrigin="0.5,0.5">
           <Border.RenderTransform><TranslateTransform X="0" Y="0"/></Border.RenderTransform>
           <DockPanel>
-            <Border DockPanel.Dock="Left" Width="44" Height="44" CornerRadius="8" Background="#60A5FA" Margin="0,0,14,0" VerticalAlignment="Center">
+            <Border DockPanel.Dock="Left" Width="46" Height="46" CornerRadius="12" Background="#60A5FA" Margin="0,0,16,0" VerticalAlignment="Center">
+              <Border.Effect><DropShadowEffect BlurRadius="18" ShadowDepth="0" Opacity="0.35" Color="#60A5FA"/></Border.Effect>
               <TextBlock x:Name="TituloIcono" FontFamily="Segoe MDL2 Assets" FontSize="20" Foreground="#0B1B33" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
             <StackPanel VerticalAlignment="Center">
-              <TextBlock x:Name="Titulo" Foreground="#FFFFFF" FontSize="22" FontWeight="SemiBold"/>
+              <TextBlock x:Name="Titulo" Foreground="#FFFFFF" FontSize="24" FontWeight="SemiBold"/>
               <TextBlock x:Name="Descripcion" Foreground="#A9B0BD" FontSize="13" TextWrapping="Wrap" Margin="0,3,0,0"/>
             </StackPanel>
           </DockPanel>
         </Border>
+        </DockPanel>
         <!-- Barra de busqueda: en Debloat y Gaming busca en las dos; en Apps y Configs, solo en esa seccion -->
         <Border x:Name="BuscarCaja" Background="#2B2B31" BorderBrush="#3B3B43" BorderThickness="1" CornerRadius="10" Height="34" Margin="0,12,0,0" Padding="12,0" Cursor="IBeam" Visibility="Collapsed">
           <DockPanel>
@@ -1936,24 +2132,57 @@ $XamlTexto = @'
 
     <!-- Pantalla de carga: tapa todo mientras lee Windows o aplica cambios -->
     <Grid x:Name="Carga" Grid.ColumnSpan="2" Background="#14161B" Panel.ZIndex="10">
-      <!-- Tarjeta con bordes redondos y borde celeste -->
-      <Border x:Name="CargaCaja" VerticalAlignment="Center" HorizontalAlignment="Center" CornerRadius="20" BorderThickness="1.5" Padding="32,28" RenderTransformOrigin="0.5,0.5" Opacity="0">
+      <!-- Resplandor celeste suave detras de la tarjeta -->
+      <Ellipse Width="620" Height="420" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False" Opacity="0.55">
+        <Ellipse.Fill>
+          <RadialGradientBrush>
+            <GradientStop Color="#3360A5FA" Offset="0"/>
+            <GradientStop Color="#0060A5FA" Offset="1"/>
+          </RadialGradientBrush>
+        </Ellipse.Fill>
+      </Ellipse>
+      <!-- Tarjeta de vidrio oscuro con el logo, un aro que gira y la barra de progreso -->
+      <Border x:Name="CargaCaja" VerticalAlignment="Center" HorizontalAlignment="Center" CornerRadius="24" BorderThickness="1" Padding="36,30,36,28" RenderTransformOrigin="0.5,0.5" Opacity="0">
         <Border.RenderTransform><ScaleTransform ScaleX="0.6" ScaleY="0.6"/></Border.RenderTransform>
         <Border.BorderBrush>
           <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-            <GradientStop Color="#60A5FA" Offset="0"/>
-            <GradientStop Color="#60A5FA" Offset="1"/>
+            <GradientStop Color="#8060A5FA" Offset="0"/>
+            <GradientStop Color="#1060A5FA" Offset="0.55"/>
+            <GradientStop Color="#3060A5FA" Offset="1"/>
           </LinearGradientBrush>
         </Border.BorderBrush>
         <Border.Background>
-          <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-            <GradientStop Color="#2B2B31" Offset="0"/>
-            <GradientStop Color="#26262C" Offset="1"/>
+          <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#26262C" Offset="0"/>
+            <GradientStop Color="#1E2129" Offset="1"/>
           </LinearGradientBrush>
         </Border.Background>
-        <Border.Effect><DropShadowEffect BlurRadius="40" ShadowDepth="0" Opacity="0.55" Color="#000000"/></Border.Effect>
+        <Border.Effect><DropShadowEffect BlurRadius="50" ShadowDepth="0" Opacity="0.6" Color="#000000"/></Border.Effect>
       <StackPanel Width="440">
-        <TextBlock x:Name="CargaMarca" Foreground="#FFFFFF" FontSize="30" FontWeight="SemiBold" HorizontalAlignment="Center"><Run Text="Br&#237;o"/></TextBlock>
+        <!-- Logo con un aro celeste que gira alrededor -->
+        <Grid Width="92" Height="92" HorizontalAlignment="Center" Margin="0,0,0,14">
+          <Ellipse Stroke="#303037" StrokeThickness="3"/>
+          <Ellipse StrokeThickness="3" StrokeDashArray="9 22" StrokeDashCap="Round" RenderTransformOrigin="0.5,0.5">
+            <Ellipse.Stroke>
+              <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Color="#60A5FA" Offset="0"/>
+                <GradientStop Color="#38BDF8" Offset="1"/>
+              </LinearGradientBrush>
+            </Ellipse.Stroke>
+            <Ellipse.RenderTransform><RotateTransform Angle="0"/></Ellipse.RenderTransform>
+            <Ellipse.Triggers>
+              <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+                <BeginStoryboard><Storyboard>
+                  <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)" From="0" To="360" Duration="0:0:2.4" RepeatBehavior="Forever"/>
+                </Storyboard></BeginStoryboard>
+              </EventTrigger>
+            </Ellipse.Triggers>
+          </Ellipse>
+          <Image x:Name="CargaLogo" Width="58" Height="58" HorizontalAlignment="Center" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality">
+            <Image.Effect><DropShadowEffect BlurRadius="22" ShadowDepth="0" Opacity="0.55" Color="#60A5FA"/></Image.Effect>
+          </Image>
+        </Grid>
+        <TextBlock x:Name="CargaMarca" Foreground="#FFFFFF" FontSize="30" FontWeight="Bold" HorizontalAlignment="Center"><Run Text="Br&#237;o"/></TextBlock>
         <StackPanel x:Name="CargaSplash" Orientation="Horizontal" HorizontalAlignment="Center" Margin="18,8,0,0" Visibility="Collapsed">
           <TextBlock x:Name="CargaSplashTxt" Text="Cargando" Foreground="#7D8590" FontSize="14"/>
           <TextBlock x:Name="CargaSplashPts" Foreground="#7D8590" FontSize="14" Width="18"/>
@@ -1964,21 +2193,22 @@ $XamlTexto = @'
             <Border.Background>
               <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                 <GradientStop Color="#60A5FA" Offset="0"/>
-                <GradientStop Color="#60A5FA" Offset="1"/>
+                <GradientStop Color="#38BDF8" Offset="1"/>
               </LinearGradientBrush>
             </Border.Background>
           </Border>
         </Grid>
         <TextBlock x:Name="CargaTitulo" Text="Leyendo como esta tu Windows" Foreground="#C3C8D0" FontSize="15" HorizontalAlignment="Center" Margin="0,10,0,0"/>
-        <Grid x:Name="CargaZona" Margin="0,24,0,0" Height="8">
-          <Border Background="#303037" CornerRadius="4"/>
-          <Border x:Name="CargaBarra" HorizontalAlignment="Left" Width="0" CornerRadius="4">
+        <Grid x:Name="CargaZona" Margin="0,22,0,0" Height="6">
+          <Border Background="#303037" CornerRadius="3"/>
+          <Border x:Name="CargaBarra" HorizontalAlignment="Left" Width="0" CornerRadius="3">
             <Border.Background>
               <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
                 <GradientStop Color="#60A5FA" Offset="0"/>
-                <GradientStop Color="#60A5FA" Offset="1"/>
+                <GradientStop Color="#38BDF8" Offset="1"/>
               </LinearGradientBrush>
             </Border.Background>
+            <Border.Effect><DropShadowEffect BlurRadius="10" ShadowDepth="0" Opacity="0.6" Color="#60A5FA"/></Border.Effect>
           </Border>
         </Grid>
         <DockPanel x:Name="CargaInfo" Margin="0,10,0,0">
@@ -2098,6 +2328,82 @@ $EstilosXaml = @'
     </Setter>
   </Style>
 
+  <!-- Interruptor de las tarjetas de opciones: el titulo a la izquierda y el interruptor a la derecha -->
+  <!-- Casilla de las tarjetas: un cuadrado redondeado que se llena de celeste con un tilde (marcada = se aplica al tocar Aplicar) -->
+  <Style x:Key="Interruptor" TargetType="CheckBox">
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="CheckBox">
+          <Grid Background="Transparent">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <ContentPresenter Margin="0,0,12,0" VerticalAlignment="Center" RecognizesAccessKey="False"/>
+            <Grid x:Name="sw" Grid.Column="1" Width="24" Height="24" VerticalAlignment="Top">
+              <Border x:Name="pista" CornerRadius="7" Background="#26262C" BorderBrush="#5A5A63" BorderThickness="1.5"/>
+              <Border x:Name="lleno" CornerRadius="7" Opacity="0">
+                <Border.Background>
+                  <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                    <GradientStop Color="#60A5FA" Offset="0"/>
+                    <GradientStop Color="#38BDF8" Offset="1"/>
+                  </LinearGradientBrush>
+                </Border.Background>
+                <Border.Effect><DropShadowEffect BlurRadius="12" ShadowDepth="0" Opacity="0.5" Color="#60A5FA"/></Border.Effect>
+              </Border>
+              <Path x:Name="tilde" Data="M 6.5,12.5 L 10.5,16.5 L 17.5,8.5" Stroke="#0B1B33" StrokeThickness="2.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" Opacity="0" RenderTransformOrigin="0.5,0.5">
+                <Path.RenderTransform><ScaleTransform ScaleX="0.5" ScaleY="0.5"/></Path.RenderTransform>
+              </Path>
+            </Grid>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsChecked" Value="True">
+              <Trigger.EnterActions><BeginStoryboard><Storyboard>
+                <DoubleAnimation Storyboard.TargetName="lleno" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.15"/>
+                <DoubleAnimation Storyboard.TargetName="tilde" Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.12"/>
+                <DoubleAnimation Storyboard.TargetName="tilde" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.22"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+                <DoubleAnimation Storyboard.TargetName="tilde" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.22"><DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction></DoubleAnimation>
+              </Storyboard></BeginStoryboard></Trigger.EnterActions>
+              <Trigger.ExitActions><BeginStoryboard><Storyboard>
+                <DoubleAnimation Storyboard.TargetName="lleno" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.15"/>
+                <DoubleAnimation Storyboard.TargetName="tilde" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.1"/>
+                <DoubleAnimation Storyboard.TargetName="tilde" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="0.5" Duration="0:0:0.15"/>
+                <DoubleAnimation Storyboard.TargetName="tilde" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="0.5" Duration="0:0:0.15"/>
+              </Storyboard></BeginStoryboard></Trigger.ExitActions>
+              <Setter TargetName="pista" Property="BorderBrush" Value="#00000000"/>
+            </Trigger>
+            <Trigger Property="IsMouseOver" Value="True">
+              <Setter TargetName="pista" Property="BorderBrush" Value="#60A5FA"/>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False">
+              <Setter Property="Opacity" Value="0.45"/>
+            </Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <!-- Boton que parece un enlace (Ver detalles) -->
+  <Style x:Key="Enlace" TargetType="Button">
+    <Setter Property="Cursor" Value="Hand"/>
+    <Setter Property="Foreground" Value="#60A5FB"/>
+    <Setter Property="FontSize" Value="12"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="Button">
+          <Border x:Name="b" Background="Transparent" CornerRadius="6" Padding="6,2">
+            <ContentPresenter VerticalAlignment="Center"/>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="b" Property="Background" Value="#14FFFFFF"/></Trigger>
+            <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="b" Property="Background" Value="#14FFFFFF"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <Style x:Key="BarraVacia" TargetType="RepeatButton">
     <Setter Property="Focusable" Value="False"/>
     <Setter Property="IsTabStop" Value="False"/>
@@ -2185,7 +2491,17 @@ if ($quiero) {
 }
 
 $ui = @{}
-foreach ($n in 'NavPerfiles', 'NavDebloat', 'NavGaming', 'NavLimpieza', 'NavHerr', 'NavApps', 'NavAdicional', 'CfgInsignia', 'CfgInsigniaTxt', 'InsPerfiles', 'InsPerfilesTxt', 'InsDebloat', 'InsDebloatTxt', 'InsGaming', 'InsGamingTxt', 'InsLimpieza', 'InsLimpiezaTxt', 'InsHerr', 'InsHerrTxt', 'InsApps', 'InsAppsTxt', 'VieDebloat', 'VieGaming', 'VieHerr', 'BtnRefrescar', 'BtnLogs', 'BtnRedes', 'Titulo', 'Descripcion', 'TituloCaja', 'TituloIcono', 'Scroll', 'BtnSeguras', 'BtnTodo', 'BtnNada', 'BtnRestablecer', 'BtnAplicar', 'Estado', 'Carga', 'CargaTitulo', 'CargaBarra', 'CargaPct', 'CargaDetalle', 'CargaZona', 'CargaInfo', 'UpdCarga', 'BtnUpd', 'BtnUpdNo', 'BtnUpdGit','UpdTitulo', 'UpdTexto', 'BtnUpdBarra', 'UpdBarraTexto', 'VersionTxt', 'OrigBarra', 'OrigTexto', 'BtnIdioma', 'IdiomaTxt', 'BtnTema', 'TemaTxt', 'Marco', 'Raiz', 'Barra', 'Contenido', 'CargaDns', 'CargaDnsTitulo', 'CargaDnsLista', 'CargaCaja', 'CargaMarca', 'CargaSplash', 'CargaSplashTxt', 'CargaSplashPts', 'CargaSplashZona', 'CargaSplashBarra', 'BuscarCaja', 'BuscarLupa', 'BuscarBorrar', 'BuscarPista', 'Buscar', 'BuscarInfo') { $ui[$n] = $win.FindName($n) }
+foreach ($n in 'NavPerfiles', 'NavDebloat', 'NavGaming', 'NavLimpieza', 'NavHerr', 'NavApps', 'NavAdicional', 'CfgInsignia', 'CfgInsigniaTxt', 'InsPerfiles', 'InsPerfilesTxt', 'InsDebloat', 'InsDebloatTxt', 'InsGaming', 'InsGamingTxt', 'InsLimpieza', 'InsLimpiezaTxt', 'InsHerr', 'InsHerrTxt', 'InsApps', 'InsAppsTxt', 'VieDebloat', 'VieGaming', 'VieHerr', 'BtnRefrescar', 'BtnLogs', 'BtnRedes', 'Titulo', 'Descripcion', 'TituloCaja', 'TituloIcono', 'Scroll', 'BtnSeguras', 'BtnTodo', 'BtnNada', 'BtnRestablecer', 'BtnAplicar', 'Estado', 'Carga', 'CargaTitulo', 'CargaBarra', 'CargaPct', 'CargaDetalle', 'CargaZona', 'CargaInfo', 'UpdCarga', 'BtnUpd', 'BtnUpdNo', 'BtnUpdGit','UpdTitulo', 'UpdTexto', 'BtnUpdBarra', 'UpdBarraTexto', 'VersionTxt', 'OrigBarra', 'OrigTexto', 'BtnIdioma', 'IdiomaTxt', 'BtnTema', 'TemaTxt', 'Marco', 'Raiz', 'Barra', 'Contenido', 'CargaDns', 'CargaDnsTitulo', 'CargaDnsLista', 'CargaCaja', 'CargaMarca', 'CargaSplash', 'CargaSplashTxt', 'CargaSplashPts', 'CargaSplashZona', 'CargaSplashBarra', 'BuscarCaja', 'BuscarLupa', 'BuscarBorrar', 'BuscarPista', 'Buscar', 'BuscarInfo', 'Logo', 'CargaLogo', 'NavInicio') { $ui[$n] = $win.FindName($n) }
+# Logo de arriba a la izquierda: el mismo icono de la app, en el tamano del .ico que mejor se achica a 40 px
+try {
+    if (Test-Path -LiteralPath $IconoArchivo) {
+        $decIco = New-Object Windows.Media.Imaging.IconBitmapDecoder((New-Object IO.MemoryStream(, [IO.File]::ReadAllBytes($IconoArchivo))), [Windows.Media.Imaging.BitmapCreateOptions]::None, [Windows.Media.Imaging.BitmapCacheOption]::OnLoad)
+        $frIco = @($decIco.Frames | Where-Object { $_.PixelWidth -ge 80 } | Sort-Object PixelWidth)
+        if ($frIco.Count -eq 0) { $frIco = @($decIco.Frames | Sort-Object PixelWidth -Descending) }
+        if ($frIco.Count -gt 0) { $ui.Logo.Source = $frIco[0]; $ui.CargaLogo.Source = $frIco[0] }
+    }
+} catch { }
+if (-not $ui.Logo.Source) { $ui.Logo.Visibility = 'Collapsed'; $ui.CargaLogo.Visibility = 'Collapsed' }
 
 # Numero de version (sale del version.txt de tu PC)
 function Poner-Version([bool]$vieja, [bool]$distinta) {
@@ -2856,7 +3172,7 @@ function Lista-AgregarTexto {
 # Con $aplicar, si la prioridad alta o la afinidad ya estan activas, se vuelven a aplicar solas con la lista nueva.
 function Editar-Juegos([bool]$aplicar) {
     $L = Leer-Listas
-    $r = Elegir-Lista 'Tus juegos' ('Esta lista la usan "Prioridad alta" y "Afinidad de CPU": lo que marques aca vale para las dos.' + "`n" + 'Al guardar, si alguna de las dos ya esta activa, se actualiza sola con la lista nueva.' + "`n" + 'La lista se arma sola con los juegos que tenes instalados en cualquier disco: Steam, Epic, EA, Battle.net, Ubisoft, Riot, Xbox, GOG, Rockstar y Minecraft.') (Items-De (Cat-Juegos) $L.juegos) 'Agregar otros juegos: escribi su proceso sin .exe (separados por comas) y toca Agregar. Lo ves con el juego abierto: Administrador de tareas, pestana Detalles.' (Items-De (Cat-Juegos) $null)
+    $r = Elegir-Lista 'Tus juegos' ('Esta lista la usan "Prioridad alta", "Afinidad de CPU" y "Prioridad de red": lo que marques aca vale para las tres.' + "`n" + 'Al guardar, las que ya esten activas se actualizan solas con la lista nueva.' + "`n" + 'La lista se arma sola con los juegos que tenes instalados en cualquier disco: Steam, Epic, EA, Battle.net, Ubisoft, Riot, Xbox, GOG, Rockstar y Minecraft.') (Items-De (Cat-Juegos) $L.juegos) 'Agregar otros juegos: escribi su proceso sin .exe (separados por comas) y toca Agregar. Lo ves con el juego abierto: Administrador de tareas, pestana Detalles.' (Items-De (Cat-Juegos) $null)
     if ($null -eq $r) { return $false }
     Guardar-Listas @(Normalizar-Procesos $r) $L.fondo
     Actualizar-Resumenes
@@ -2909,12 +3225,177 @@ function Editar-Fso {
     Correr @([pscustomobject]@{ Nombre = 'Juegos en pantalla completa'; Ruta = $Rutas.Gaming; Vars = @{ XR_fso = 'S'; FSOSEL = '1'; FSOJ = ($sel -join ',') }; Cambios = 1; Visible = $false; Tipo = 'lista' }) $false 'Aplicando tu lista de juegos'
 }
 
+# ------------------------------------------------------------
+# Elegir dispositivos: que aparatos USB y que placas de red tocan las opciones usb, nic y nim.
+# Lo que desmarcas queda en usb_excluir.txt o red_excluir.txt; si la opcion ya estaba aplicada, se vuelve a aplicar
+# en el momento y lo que sacaste vuelve a como estaba.
+# ------------------------------------------------------------
+function Tipo-Usb([string]$clase, [string]$nombres) {
+    if ($nombres -match '(?i)mouse|raton') { return 'Mouse' }
+    if ($nombres -match '(?i)keyboard|teclado') { return 'Teclado' }
+    if ($nombres -match '(?i)headset|auricular|headphone|audio|sound|sonido|microphone|microfono|\bmic\b|speaker|parlante') { return 'Audio' }
+    if ($nombres -match '(?i)controller|gamepad|joystick|xbox|dualsense|dualshock|mando') { return 'Joystick' }
+    if ($nombres -match '(?i)bluetooth') { return 'Bluetooth' }
+    if ($nombres -match '(?i)receiver|receptor|dongle|unifying|lightspeed|wireless|inalambric|2\.4\s*g') { return 'Receptor inalambrico' }
+    if ($nombres -match '(?i)camera|camara|webcam') { return 'Camara' }
+    if ($nombres -match '(?i)fingerprint|huella') { return 'Lector de huellas' }
+    if ($nombres -match '(?i)hub|concentrador') { return 'Concentrador USB' }
+    switch ($clase) {
+        'Mouse' { return 'Mouse' }
+        'Keyboard' { return 'Teclado' }
+        'HIDClass' { return 'Mouse, teclado o joystick' }
+        'MEDIA' { return 'Audio' }
+        'AudioEndpoint' { return 'Audio' }
+        'Bluetooth' { return 'Bluetooth' }
+        'Net' { return 'Red' }
+        'Image' { return 'Camara' }
+        'Camera' { return 'Camara' }
+        'Biometric' { return 'Lector de huellas' }
+        'WPD' { return 'Celular o memoria' }
+        'DiskDrive' { return 'Disco o pendrive' }
+    }
+    return 'Aparato USB'
+}
+function Dispositivos-De([string]$tipo) {
+    $r = @()
+    if ($tipo -eq 'usb') {
+        $l = @(Usb-Energia)
+        if ($l.Count -eq 0) { return @() }
+        $ids = @($l | ForEach-Object { ([string]$_.InstanceName) -replace '_\d+$', '' })
+        $pnp = @{}; $bus = @{}
+        try { foreach ($d in @(Get-PnpDevice -PresentOnly -ErrorAction Stop)) { $pnp[([string]$d.InstanceId).ToUpper()] = $d } } catch { }
+        try { foreach ($p in @(Get-PnpDeviceProperty -InstanceId $ids -KeyName 'DEVPKEY_Device_BusReportedDeviceDesc' -ErrorAction SilentlyContinue)) { if ($p.Data) { $bus[([string]$p.InstanceId).ToUpper()] = ([string]$p.Data).Trim() } } } catch { }
+        # Nombre que reporta el aparato por cada ID (VID:PID): sirve para las partes que Windows llama "Dispositivo de entrada USB"
+        $porId = @{}
+        foreach ($k in $bus.Keys) { $m0 = [regex]::Match($k, 'VID_([0-9A-F]{4})&PID_([0-9A-F]{4})'); if ($m0.Success -and (-not $porId.ContainsKey($m0.Value))) { $porId[$m0.Value] = $bus[$k] } }
+        $generico = '(?i)^(usb input device|dispositivo de entrada usb|hid-compliant|dispositivo compatible con hid|usb composite device|dispositivo compuesto usb)'
+        foreach ($d in $l) {
+            $iid = ([string]$d.InstanceName) -replace '_\d+$', ''
+            $pd = $pnp[$iid.ToUpper()]
+            $fn = $(if ($pd -and $pd.FriendlyName) { ([string]$pd.FriendlyName).Trim() } else { '' })
+            $bd = [string]$bus[$iid.ToUpper()]
+            $m = [regex]::Match($iid.ToUpper(), 'VID_([0-9A-F]{4})&PID_([0-9A-F]{4})')
+            if (((-not $bd) -or ($bd -match $generico)) -and $m.Success -and $porId[$m.Value] -and ($porId[$m.Value] -notmatch $generico)) { $bd = $porId[$m.Value] }
+            $nom = $(if ($bd -and ($bd -ne $fn)) { $bd } elseif ($fn) { $fn } else { $iid })
+            $det = @()
+            if ($fn -and ($fn -ne $nom)) { $det += $fn }
+            $mi = [regex]::Match($iid, '(?i)&MI_([0-9A-F]{2})')
+            if ($mi.Success) { $det += ('#' + ([Convert]::ToInt32($mi.Groups[1].Value, 16) + 1)) }
+            if ($m.Success) { $det += ('ID ' + $m.Groups[1].Value + ':' + $m.Groups[2].Value) }
+            $det += $(if ($d.Enable) { 'Windows lo puede apagar para ahorrar energia' } else { 'Windows ya no lo apaga' })
+            $r += [pscustomobject]@{ Id = [string]$d.InstanceName; Nombre = $nom; Detalle = ($det -join '  -  '); Tipo = (Tipo-Usb $(if ($pd) { [string]$pd.Class } else { '' }) ($nom + ' ' + $fn)) }
+        }
+        return @($r | Sort-Object Tipo, Nombre)
+    }
+    foreach ($a in @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { [string]$_.Status -ne 'Disabled' })) {
+        $t = $(switch ([int]$a.NdisPhysicalMedium) { 9 { 'WiFi' } 14 { 'Cable' } default { 'Red' } })
+        $est = $(if ([string]$a.Status -eq 'Up') { 'conectada' + $(if ($a.LinkSpeed) { ' a ' + [string]$a.LinkSpeed } else { '' }) } else { 'desconectada (si aplicaste estas opciones, se las pone cuando se conecte)' })
+        $r += [pscustomobject]@{ Id = [string]$a.InterfaceGuid; Nombre = [string]$a.InterfaceDescription; Detalle = ([string]$a.Name + '  -  ' + $est); Tipo = $t }
+    }
+    return @($r | Sort-Object Tipo, Nombre)
+}
+$script:NotasDisp = @{ usb = (New-Object System.Collections.Generic.List[object]); red = (New-Object System.Collections.Generic.List[object]) }
+function Actualizar-NotasDisp {
+    foreach ($q in 'usb', 'red') {
+        $n = @(Excluidos $q).Count
+        $t = $(if ($n -eq 0) { $(if ($q -eq 'usb') { 'Toca todos los aparatos USB. Con "Elegir dispositivos" podes dejar alguno sin tocar.' } else { 'Toca todas las placas de red conectadas. Con "Elegir placas de red" podes dejar alguna sin tocar.' }) }
+            elseif ($q -eq 'usb') { 'Elegiste dejar sin tocar: ' + $n + $(if ($n -eq 1) { ' aparato USB.' } else { ' aparatos USB.' }) }
+            else { 'Elegiste dejar sin tocar: ' + $n + $(if ($n -eq 1) { ' placa de red.' } else { ' placas de red.' }) })
+        foreach ($tb in $script:NotasDisp[$q]) { $tb.Text = (Con-Enie $t) }
+    }
+}
+function Elegir-Dispositivos([string]$tipo) {
+    $items = @(Dispositivos-De $tipo)
+    if ($items.Count -eq 0) {
+        Avisar 'Elegir dispositivos' $(if ($tipo -eq 'usb') { 'Ningun aparato USB deja cambiar su ahorro de energia en esta PC.' } else { 'Esta PC no tiene placas de red prendidas.' })
+        return
+    }
+    $excl = @(Excluidos $tipo)
+    $w = Nuevo-Dialogo 640
+    $w.SizeToContent = 'Manual'; $w.Height = [math]::Min(640, 250 + 72 * $items.Count)
+    $dock = New-Object Windows.Controls.DockPanel
+    $cab = New-Object Windows.Controls.StackPanel
+    [Windows.Controls.DockPanel]::SetDock($cab, 'Top')
+    $cab.Children.Add((Nuevo-Texto $(if ($tipo -eq 'usb') { 'Elegir aparatos USB' } else { 'Elegir placas de red' }) 17 '#FFFFFF' $true)) | Out-Null
+    $msg = Nuevo-Texto $(if ($tipo -eq 'usb') { 'Los marcados dejan de apagarse para ahorrar energia. Desmarca los que quieras dejar como estan (por ejemplo, un mouse inalambrico para que dure mas su bateria). Si la opcion ya esta aplicada, al guardar los que desmarques vuelven a como estaban.' } else { 'Las marcadas reciben "Desactivar ahorro de energia de la red (EEE)" y "Desactivar moderacion de interrupciones (red)". Desmarca las que quieras dejar como estan. Si ya estan aplicadas, al guardar las que desmarques vuelven a como estaban.' }) 12.5 '#C3C8D0' $false
+    $msg.Margin = '0,6,0,12'; $msg.LineHeight = 19
+    $cab.Children.Add($msg) | Out-Null
+    $dock.Children.Add($cab) | Out-Null
+    $bTodo = Nuevo-Boton 'Marcar todo'; $bNada = Nuevo-Boton 'Desmarcar todo'
+    $bc1 = Nuevo-Boton 'Cancelar'; $bc1.IsCancel = $true
+    $bok = Nuevo-Boton 'Guardar' '#60A5FA'; $bok.IsDefault = $true
+    $fila = Fila-Botones @($bTodo, $bNada) @($bc1, $bok)
+    [Windows.Controls.DockPanel]::SetDock($fila, 'Bottom')
+    $dock.Children.Add($fila) | Out-Null
+    $lista = New-Object Windows.Controls.StackPanel
+    $sv = New-Object Windows.Controls.ScrollViewer
+    $sv.VerticalScrollBarVisibility = 'Auto'
+    Scroll-Suave $sv
+    $sv.Content = $lista
+    $dock.Children.Add($sv) | Out-Null
+    $cass = New-Object System.Collections.Generic.List[object]
+    foreach ($it in $items) {
+        $b = New-Object Windows.Controls.Border
+        $b.CornerRadius = 10; $b.Background = (Pincel '#1E2129'); $b.Padding = '14,10'; $b.Margin = '0,0,8,6'; $b.Cursor = 'Hand'
+        $g = New-Object Windows.Controls.DockPanel
+        $cb = New-Object Windows.Controls.CheckBox
+        $cb.Style = $win.FindResource('Interruptor'); $cb.VerticalAlignment = 'Center'; $cb.Margin = '12,0,0,0'
+        $cb.IsChecked = ($excl -notcontains $it.Id); $cb.Tag = $it.Id
+        [Windows.Controls.DockPanel]::SetDock($cb, 'Right')
+        $g.Children.Add($cb) | Out-Null
+        $tx = New-Object Windows.Controls.StackPanel
+        $l1 = New-Object Windows.Controls.WrapPanel
+        $n1 = Nuevo-Texto $it.Nombre 13.5 '#FFFFFF' $true
+        $n1.Margin = '0,0,8,2'; $n1.TextWrapping = 'NoWrap'; $n1.TextTrimming = 'CharacterEllipsis'; $n1.MaxWidth = 380
+        $l1.Children.Add($n1) | Out-Null
+        $col = $(switch ($it.Tipo) { 'WiFi' { '#38BDF8' } 'Cable' { '#81C995' } 'Concentrador USB' { '#9AA0A6' } default { '#60A5FA' } })
+        $ch = Nuevo-Chip $it.Tipo $col '' ''
+        $ch.Margin = '0,0,0,2'
+        $l1.Children.Add($ch) | Out-Null
+        $tx.Children.Add($l1) | Out-Null
+        $d1 = Nuevo-Texto $it.Detalle 12 '#9AA0A6' $false
+        $tx.Children.Add($d1) | Out-Null
+        $g.Children.Add($tx) | Out-Null
+        $b.Child = $g
+        $b.Tag = $cb
+        $b.Add_MouseLeftButtonUp({ if ($_.OriginalSource -is [Windows.Controls.CheckBox]) { return }; $c = $this.Tag; $c.IsChecked = (-not ($c.IsChecked -eq $true)) })
+        $lista.Children.Add($b) | Out-Null
+        $cass.Add($cb)
+    }
+    $script:DispCasillas = $cass
+    $bTodo.Add_Click({ foreach ($c in $script:DispCasillas) { $c.IsChecked = $true } })
+    $bNada.Add_Click({ foreach ($c in $script:DispCasillas) { $c.IsChecked = $false } })
+    $bok.Add_Click({ [Windows.Window]::GetWindow($this).DialogResult = $true })
+    $w.Content.Child = $dock
+    $ok = $w.ShowDialog()
+    $script:DispCasillas = $null
+    if (-not $ok) { return }
+    # Lo desmarcado de esta lista, mas lo que ya estaba excluido y hoy no esta conectado (asi no se pierde)
+    $ahora = @($items | ForEach-Object { $_.Id })
+    $nuevo = @(@($excl | Where-Object { $ahora -notcontains $_ }) + @($cass | Where-Object { $_.IsChecked -ne $true } | ForEach-Object { [string]$_.Tag }) | Select-Object -Unique)
+    if ((@($nuevo | Sort-Object) -join '|') -eq (@($excl | Sort-Object) -join '|')) { return }
+    $f = Join-Path $BrioDir ($tipo + '_excluir.txt')
+    try {
+        if (-not (Test-Path -LiteralPath $BrioDir)) { New-Item -ItemType Directory -Path $BrioDir -Force | Out-Null }
+        if ($nuevo.Count -gt 0) { Set-Content -LiteralPath $f -Value $nuevo -Encoding ASCII } else { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue }
+    } catch { Avisar 'Elegir dispositivos' ('No se pudo guardar la lista: ' + $_.Exception.Message); return }
+    Actualizar-NotasDisp
+    # Si la opcion ya esta aplicada, se aplica de nuevo con la lista nueva (lo que sacaste vuelve a como estaba)
+    $v = @{}; $n = 0
+    $ids = $(if ($tipo -eq 'usb') { @('usb') } else { @('nic', 'nim') })
+    foreach ($x in $ids) { if (($script:Estados['Gaming|' + $x] -eq $true) -or ($script:Estados['Gaming|' + $x] -eq 'vieja')) { $v['XR_' + $x] = 'S'; $n++ } }
+    if ($n -eq 0) { $ui.Estado.Text = (Con-Enie 'Lista guardada. Se usa cuando apliques la opcion.'); return }
+    Correr @([pscustomobject]@{ Nombre = 'Tus dispositivos'; Ruta = $Rutas.Gaming; Vars = $v; Cambios = $n; Visible = $false; Tipo = 'lista' }) $false 'Aplicando tu lista nueva'
+}
+
 # Vuelve a aplicar la prioridad alta y/o la afinidad con la lista guardada, solo si ya estaban activas.
 # Si dejaste la lista de juegos vacia, se quitan (la lista manda).
 function Aplicar-ListaActiva([bool]$pri, [bool]$afi) {
+    # La prioridad de red usa la misma lista de juegos: si ya esta aplicada, se rehace con la lista nueva
+    $qos = $pri -and ($script:Estados['Gaming|qos'] -eq $true)
     $pri = $pri -and (@(Prio-Actuales).Count -gt 0)
     $afi = $afi -and (Hay-Tarea 'BrioAfinidad')
-    if (-not ($pri -or $afi)) { $ui.Estado.Text = (Con-Enie 'Lista guardada. Se usa cuando apliques "Prioridad alta" o "Afinidad".'); return }
+    if (-not ($pri -or $afi -or $qos)) { $ui.Estado.Text = (Con-Enie 'Lista guardada. Se usa cuando apliques "Prioridad alta", "Afinidad" o "Prioridad de red".'); return }
     $L = Leer-Listas
     $jug = @(Procesos-De (Cat-Juegos) $L.juegos)
     $fon = @(Procesos-De $AfiFondoCat $L.fondo)
@@ -2922,6 +3403,10 @@ function Aplicar-ListaActiva([bool]$pri, [bool]$afi) {
     if ($pri) {
         $n++
         if ($jug.Count -gt 0) { $v['XR_pri'] = 'S'; $v['PRIOJ'] = ($jug -join ','); $v['PRIOSYNC'] = '1' } else { $v['XR_pri'] = 'R' }
+    }
+    if ($qos) {
+        $n++
+        if ($jug.Count -gt 0) { $v['XR_qos'] = 'S'; $v['QOSJ'] = ($jug -join ',') } else { $v['XR_qos'] = 'R' }
     }
     if ($afi) {
         $n++
@@ -2998,6 +3483,10 @@ $Aviso = [string][char]0x26A0
 
 # Opciones que se sabe que en algunas PCs pueden dar problemas: llevan el icono de advertencia
 $Advertencias = @{
+    'Gaming|w5g' = 'Lejos del router o con paredes en el medio, la de 5 GHz puede andar peor que la de 2.4 GHz. Si pasa, restablecela.'
+    'Gaming|wro' = 'Si te moves por la casa con la notebook, tarda mas en pasar a la antena mas cercana.'
+    'Gaming|wps' = 'En una notebook la bateria dura algo menos cuando usas WiFi.'
+    'Gaming|lid' = 'Si cerras la notebook enchufada y la guardas en la mochila, sigue prendida y se calienta.'
     'Debloat|tim' = 'Puede que no puedas escribir en el Inicio, Configuracion ni apps de la Store, ni usar emojis, Win+V o IME. Proba Win+L antes de reiniciar.'
     'Debloat|tkb' = 'No podes iniciar sesion con cuenta de Microsoft en Store, Office, OneDrive ni Xbox.'
     'Debloat|cdps' = 'Sin Vincular con el telefono ni Compartir cerca.'
@@ -3038,6 +3527,8 @@ $Advertencias = @{
     'Gaming|pci'   = 'La placa de video y los SSD NVMe pueden calentar un poco mas en reposo. En notebooks la bateria baja mas rapido, incluso suspendida.'
     'Gaming|dsk'   = 'Los discos HDD quedan girando mientras la PC esta prendida: un poco mas de ruido y consumo.'
     'Gaming|nic'   = 'En placas madre de baja calidad puede cortar el internet.'
+    'Gaming|nim'   = 'Con descargas grandes o internet muy rapido puede subir el uso de CPU. En algunas placas no cambia nada.'
+    'Debloat|llm'  = 'Una impresora, un NAS o una PC muy vieja que encontrabas por nombre puede dejar de aparecer: entra con su IP.'
     'Gaming|dup'   = 'Si tu internet es de mas de 1 Gbps vas a tener menos velocidad. Con 1 Gbps o menos (casi todos los planes) no cambia nada.'
     'Gaming|mi'    = 'Si cambia algo, borra Riot Vanguard y cierra Riot (lo reinstalas abriendo el cliente de Riot). REINICIA LA PC SIN FALTA antes de volver a instalar Vanguard (o abrir VALORANT o LoL): si lo instalas sin reiniciar pueden salir errores y bucles de instalacion.'
     'Gaming|vbs'   = 'Deja de andar WSL, Docker, Hyper-V y las maquinas virtuales. Puede que tengas que configurar de nuevo el PIN, la huella o la cara: asegurate de saber tu contrasena. Si cambia algo, borra Riot Vanguard. REINICIA LA PC SIN FALTA antes de volver a instalar Vanguard (o abrir VALORANT o LoL): si lo instalas sin reiniciar pueden salir errores y bucles de instalacion.'
@@ -3063,6 +3554,8 @@ $SinVuelta = [ordered]@{
     'Debloat|wre'   = 'sin el entorno de recuperacion, si Windows no arranca la unica salida es reinstalar Windows.'
     'Debloat|lang'  = 'quita los paquetes de idioma que no usas. Lo borrado no vuelve solo.'
     'Debloat|acc'   = 'quita voz, dictado, escritura a mano, OCR y Braille de Windows. Lo borrado no vuelve solo.'
+    'Debloat|dfe'   = 'borra del disco las caracteristicas de Windows que estan apagadas. Para volver a activarlas, Windows las baja de internet.'
+    'Debloat|dvm'   = 'borra Hyper-V, Windows Sandbox y WSL: dejan de andar Docker, las maquinas virtuales y los emuladores que los usan.'
 }
 
 $AvisosXbox = [ordered]@{
@@ -3089,10 +3582,28 @@ $Drivers = @{
 }
 
 # Al marcar una casilla: si a esa opcion le falta el driver, no se marca y te manda a instalarlo
+# Las opciones "Sin vuelta atras" estan cerradas con llave: para marcar la primera hay que aceptar 3 carteles, cada uno mas serio.
+# Vale hasta cerrar la app. Igual, antes de aplicarlas la app vuelve a mostrar lo que borra cada una.
+$script:SvDesbloqueado = $false
+function Desbloquear-SinVuelta {
+    if ($script:SvDesbloqueado) { return $true }
+    $rojo = '#B3412F'
+    $pasos = @(
+        @('Sin vuelta atras (1 de 3)', 'Estas por habilitar opciones que BORRAN partes de Windows. Lo que borran no se puede restablecer desde la app. Seguro que queres habilitarlas?', 'Si, seguro'),
+        @('Sin vuelta atras (2 de 3)', 'Muy seguro? Si algo deja de andar despues, la unica salida puede ser reinstalar Windows desde un pendrive. Antes conviene guardar una copia de tus archivos.', 'Si, muy seguro'),
+        @('Sin vuelta atras (3 de 3)', 'Totalmente seguro? Es la ultima pregunta: hasta que cierres la app vas a poder marcar las opciones de esta seccion. Antes de aplicarlas, la app te vuelve a mostrar lo que borra cada una.', 'Si, totalmente seguro')
+    )
+    foreach ($q in $pasos) {
+        if (-not (Confirmar ($Aviso + ' ' + (Con-Enie $q[0])) (Con-Enie $q[1]) $q[2] $rojo 'Cancelar' '' $true)) { return $false }
+    }
+    $script:SvDesbloqueado = $true
+    return $true
+}
 function Casilla-Click($cb0) {
     if ($cb0.IsChecked -eq $true) {
         $k = @($script:Tarjetas.Keys | Where-Object { $script:Tarjetas[$_].Cb -eq $cb0 })[0]
         if ($k -and $script:DrvFalta.ContainsKey($k)) { $cb0.IsChecked = $false; Actualizar-Contador; Pedir-Drivers @($k); return }
+        if ($k -and $SinVuelta.Contains($k) -and (-not (Desbloquear-SinVuelta))) { $cb0.IsChecked = $false; Actualizar-Contador; return }
         if ($k) { Revisar-Conflictos $k }
     }
     Actualizar-Contador
@@ -3112,43 +3623,56 @@ function Icono-Pegado($tb, [string]$glifo, [string]$fuente, [string]$color, [str
     $tb.Inlines.Add($r)
 }
 
+# Etiqueta chica de color para el pie de las tarjetas (puede dar problemas, drivers, Xbox, sin vuelta atras...)
+function Nuevo-Chip([string]$texto, [string]$color, [string]$tip, [string]$glifo, [string]$fuente = 'Segoe UI Symbol') {
+    $col = Color-Tema $color
+    $b = New-Object Windows.Controls.Border
+    $b.CornerRadius = 9; $b.Padding = '8,2,9,2'; $b.Margin = '0,0,6,6'; $b.BorderThickness = 1; $b.VerticalAlignment = 'Center'
+    $b.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromArgb(28, $col.R, $col.G, $col.B))
+    $b.BorderBrush = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromArgb(85, $col.R, $col.G, $col.B))
+    $t = New-Object Windows.Controls.TextBlock
+    $t.FontSize = 11; $t.FontWeight = 'SemiBold'; $t.Foreground = $script:bc.ConvertFromString((Tema-Letra $color)); $t.VerticalAlignment = 'Center'
+    if ($glifo) {
+        $g = New-Object Windows.Documents.Run($glifo); $g.FontFamily = $fuente; $g.BaselineAlignment = 'Center'
+        $t.Inlines.Add($g); $t.Inlines.Add((New-Object Windows.Documents.Run(' ')))
+    }
+    $t.Inlines.Add((New-Object Windows.Documents.Run((Con-Enie $texto))))
+    $b.Child = $t
+    if ($tip) { $b.ToolTip = (Con-Enie $tip); [Windows.Controls.ToolTipService]::SetInitialShowDelay($b, 150) }
+    return $b
+}
+
+# Tarjeta de una opcion, compacta: titulo con el interruptor a la derecha, lo que hace en dos renglones y abajo las etiquetas
+# (estado y avisos). "Ver detalles" despliega lo que ganas, lo que perdes y el detalle de cada aviso.
 function Nueva-Tarjeta($it, $casillas, [bool]$marcada, [string]$pagina) {
     $clave = $pagina + '|' + $it.Id
     $adv = $Advertencias[$clave]
     if (-not $adv) { $adv = $AdvDisp[$clave] }
     $drv = $Drivers[$clave]
     $card = Nueva-Caja
+    $card.Padding = '16,14,14,10'
     $sp = New-Object Windows.Controls.StackPanel
-    $head = New-Object Windows.Controls.DockPanel
     $pb = Nueva-Pill
-    # La etiqueta de estado arriba a la derecha y separada: el titulo usa el resto del ancho y baja de renglon, nunca queda abajo de ella
-    $pb.VerticalAlignment = 'Top'; $pb.Margin = '10,1,0,0'
-    [Windows.Controls.DockPanel]::SetDock($pb, 'Right')
-    $head.Children.Add($pb) | Out-Null
+    $pb.Margin = '0,0,6,6'
     $cb = New-Object Windows.Controls.CheckBox
-    # El titulo es un solo texto que baja de renglon; los iconos van al final del texto (antes iban en una fila horizontal,
-    # que le da ancho infinito al titulo y lo cortaba cuando la ventana estaba achicada)
-    $tit = Nuevo-Texto $it.Titulo 15 '#FFFFFF' $true
+    $cb.Style = $win.FindResource('Interruptor')
+    # El titulo es un solo texto que baja de renglon; los iconos van al final del texto
+    $tit = Nuevo-Texto $it.Titulo 14.5 '#FFFFFF' $true
+    $tit.LineHeight = 20
     # Favoritas: estrella antes del nombre (aparte, asi el nombre se sigue traduciendo entero)
     if ($Favoritas.ContainsKey($clave) -and $tit.Inlines.FirstInline) {
         $st = New-Object Windows.Documents.Run(($Estrella + ' ')); $st.FontFamily = 'Segoe UI Emoji'
         $tit.Inlines.InsertBefore($tit.Inlines.FirstInline, $st)
     }
     if ((-not $adv) -and ($pagina -eq 'Gaming') -and ($it.Id -eq 'xb')) {
-        $script:XbIcono = Nuevo-Texto $Aviso 15 '#E5B567' $true
+        $script:XbIcono = Nuevo-Texto $Aviso 14 '#E5B567' $true
         $script:XbIcono.FontFamily = 'Segoe UI Symbol'; $script:XbIcono.Margin = '8,0,0,0'; $script:XbIcono.Visibility = 'Collapsed'
         Icono-EnTitulo $tit $script:XbIcono
     }
-    if ($adv) {
-        Icono-Pegado $tit $Aviso 'Segoe UI Symbol' '#E5B567' (Con-Enie $adv)
-    }
-    if ($drv) {
-        Icono-Pegado $tit ([string][char]0xE896) 'Segoe MDL2 Assets' $ColorDrv (Con-Enie $drv)
-    }
-    $cb.Content = $tit; $cb.VerticalContentAlignment = 'Center'; $cb.IsChecked = $marcada
+    $cb.Content = $tit; $cb.IsChecked = $marcada
     $cb.Tag = $it.Id
     $cb.Add_Click({ Casilla-Click $this })
-    # Tocar en cualquier parte de la tarjeta marca o desmarca la casilla (menos en sus botones)
+    # Tocar en cualquier parte de la tarjeta marca o desmarca la opcion (menos en sus botones)
     $card.Cursor = 'Hand'
     $card.Tag.Cb = $cb
     $card.Add_MouseLeftButtonUp({
@@ -3164,51 +3688,81 @@ function Nueva-Tarjeta($it, $casillas, [bool]$marcada, [string]$pagina) {
         Casilla-Click $c
         $e.Handled = $true
     })
-    $head.Children.Add($cb) | Out-Null
-    $sp.Children.Add($head) | Out-Null
+    $sp.Children.Add($cb) | Out-Null
+
+    # Lo que hace, en dos renglones (entero al abrir los detalles)
+    $res = New-Object Windows.Controls.TextBlock
+    # Primero se traduce (la traduccion se busca por el texto tal cual) y despues va la mayuscula del principio
+    $hc = [string](Con-Enie ([string]$it.Hace))
+    if ($hc) { $hc = $hc.Substring(0, 1).ToUpper() + $hc.Substring(1) }
+    $res.Text = $hc
+    $res.TextWrapping = 'Wrap'; $res.TextTrimming = 'WordEllipsis'; $res.FontSize = 12.5; $res.LineHeight = 18; $res.MaxHeight = 36
+    $res.Foreground = (Pincel '#9AA0A6'); $res.Margin = '0,6,0,0'
+    $sp.Children.Add($res) | Out-Null
+
+    # Detalles (cerrados): avisos con su explicacion, a favor y en contra
     $d = New-Object Windows.Controls.TextBlock
-    $d.TextWrapping = 'Wrap'; $d.FontSize = 12.5; $d.Foreground = (Pincel '#C3C8D0'); $d.Margin = '24,6,0,0'; $d.LineHeight = 19
-    # Primero los avisos (drivers y problemas), un renglon libre y despues la descripcion
+    $d.TextWrapping = 'Wrap'; $d.FontSize = 12.5; $d.Foreground = (Pincel '#C3C8D0'); $d.LineHeight = 19
     if ($drv) {
         $ri = New-Object Windows.Documents.Run(([string][char]0xE896)); $ri.FontFamily = 'Segoe MDL2 Assets'; $ri.Foreground = (Pincel $ColorDrv); $ri.BaselineAlignment = 'Center'
         $r1 = New-Object Windows.Documents.Run((' ' + (Con-Enie 'Necesita drivers: '))); $r1.Foreground = (Pincel $ColorDrv); $r1.FontWeight = 'SemiBold'
         $d.Inlines.Add($ri); $d.Inlines.Add($r1); $d.Inlines.Add((New-Object Windows.Documents.Run((Con-Enie $drv))))
     }
     if ($adv) { Agregar-Linea $d 'Puede dar problemas: ' '#E5B567' $adv }
-    # Si el titulo ya lleva el icono de alerta, las lineas de aviso no lo repiten
-    $ia = $(if ($adv -or (($pagina -eq 'Gaming') -and ($it.Id -eq 'xb'))) { '' } else { $Aviso + ' ' })
-    if ($SinVuelta.Contains($clave)) { Agregar-Linea $d ($ia + 'SIN VUELTA ATRAS: ') '#F28B82' ($SinVuelta[$clave] + ' ' + 'Antes de aplicarla, la app te pregunta.') }
-    if ($AvisosXbox.Contains($clave)) { Agregar-Linea $d ($ia + 'Xbox, Game Pass y Minecraft: ') '#E5B567' ($AvisosXbox[$clave] + ' ' + 'Antes de aplicarla, la app te pregunta.') }
+    if ($SinVuelta.Contains($clave)) { Agregar-Linea $d 'SIN VUELTA ATRAS: ' '#F28B82' ($SinVuelta[$clave] + ' ' + 'Antes de aplicarla, la app te pregunta.') }
+    if ($AvisosXbox.Contains($clave)) { Agregar-Linea $d 'Xbox, Game Pass y Minecraft: ' '#E5B567' ($AvisosXbox[$clave] + ' ' + 'Antes de aplicarla, la app te pregunta.') }
+    if (-not $it.ConR) { Agregar-Linea $d 'No tiene restablecimiento: ' '#E5B567' 'lo que haga no se puede volver atras desde la app.' }
     if ($d.Inlines.Count -gt 0) { $d.Inlines.Add((New-Object Windows.Documents.LineBreak)) }
-    Agregar-Linea $d 'Que hace: ' '#60A5FA' $it.Hace
     Agregar-Linea $d 'A favor: ' '#81C995' $it.Favor
     Agregar-Linea $d 'En contra: ' '#F28B82' $it.Contra
-    $sp.Children.Add($d) | Out-Null
+    $det = New-Object Windows.Controls.Border
+    $det.Margin = '0,10,0,2'; $det.Padding = '12,9'; $det.CornerRadius = 8; $det.Background = (Pincel '#1E2129'); $det.Visibility = 'Collapsed'
+    $det.Child = $d
+    $sp.Children.Add($det) | Out-Null
+
     if ($pagina -eq 'Gaming' -and $it.Id -in 'afi', 'xb') {
         $ct = New-Object Windows.Controls.TextBlock
-        $ct.TextWrapping = 'Wrap'; $ct.FontSize = 12.5; $ct.Foreground = (Pincel '#C3C8D0'); $ct.Margin = '24,8,0,0'; $ct.LineHeight = 19; $ct.Visibility = 'Collapsed'
+        $ct.TextWrapping = 'Wrap'; $ct.FontSize = 12.5; $ct.Foreground = (Pincel '#C3C8D0'); $ct.Margin = '0,8,0,0'; $ct.LineHeight = 19; $ct.Visibility = 'Collapsed'
         $script:CpuTxt[$it.Id] = $ct
         $sp.Children.Add($ct) | Out-Null
     }
-    if (-not $it.ConR) { $sp.Children.Add((Nota 'No tiene restablecimiento: lo que haga no se puede volver atras desde la app.' '#E5B567' '24,6,0,0')) | Out-Null }
 
     # Aviso de "no disponible" (version de Windows, edicion, hardware o el punto de restauracion)
-    $nb = Nota '' '#E5B567' '24,6,0,0'
+    $nb = Nota '' '#E5B567' '0,6,0,0'
     $nb.Visibility = 'Collapsed'
     $sp.Children.Add($nb) | Out-Null
 
+    if ($pagina -eq 'Gaming' -and $it.Id -in 'usb', 'nic', 'nim') {
+        $qd = $(if ($it.Id -eq 'usb') { 'usb' } else { 'red' })
+        $tn = Nota '' '#C3C8D0' '0,8,0,0'
+        $script:NotasDisp[$qd].Add($tn)
+        $sp.Children.Add($tn) | Out-Null
+        $bD = Nuevo-Boton $(if ($qd -eq 'usb') { 'Elegir dispositivos' } else { 'Elegir placas de red' })
+        $bD.HorizontalAlignment = 'Left'; $bD.Tag = $qd
+        $bD.Add_Click({ Elegir-Dispositivos ([string]$this.Tag) })
+        $sp.Children.Add($bD) | Out-Null
+    }
+    if ($pagina -eq 'Gaming' -and $it.Id -eq 'qos') {
+        $sp.Children.Add((Nota 'Usa tu lista de juegos, la misma que la prioridad alta y la afinidad. Para que sirva, tu router o tu WiFi tienen que respetar la marca de prioridad (casi todos los WiFi lo hacen con WMM).' '#60A5FA' '0,8,0,0')) | Out-Null
+        $tj = Nota '' '#C3C8D0' '0,4,0,0'
+        $script:TxtJuegos.Add($tj)
+        $sp.Children.Add($tj) | Out-Null
+        $bJ = Nuevo-Boton 'Editar mis juegos'
+        $bJ.HorizontalAlignment = 'Left'
+        $bJ.Add_Click({ Editar-Juegos $true | Out-Null })
+        $sp.Children.Add($bJ) | Out-Null
+    }
     if ($pagina -eq 'Gaming' -and $it.Id -in 'pri', 'afi') {
         $txtNota = $(if ($it.Id -eq 'pri') { 'Usa tu lista de juegos, la misma que la afinidad de CPU.' } else { 'Usa tu lista de juegos, la misma que la prioridad alta. Tu procesador se detecta solo.' })
-        $sp.Children.Add((Nota $txtNota '#60A5FA' '24,8,0,0')) | Out-Null
-        $tj = Nota '' '#C3C8D0' '24,4,0,0'
+        $sp.Children.Add((Nota $txtNota '#60A5FA' '0,8,0,0')) | Out-Null
+        $tj = Nota '' '#C3C8D0' '0,4,0,0'
         $script:TxtJuegos.Add($tj)
         $sp.Children.Add($tj) | Out-Null
         if ($it.Id -eq 'afi') {
-            $script:TxtFondo = Nota '' '#C3C8D0' '24,2,0,0'
+            $script:TxtFondo = Nota '' '#C3C8D0' '0,2,0,0'
             $sp.Children.Add($script:TxtFondo) | Out-Null
         }
         $fila = New-Object Windows.Controls.WrapPanel
-        $fila.Margin = '24,0,0,0'
         $bJ = Nuevo-Boton 'Editar mis juegos'
         $bJ.Add_Click({ Editar-Juegos $true | Out-Null })
         $fila.Children.Add($bJ) | Out-Null
@@ -3218,16 +3772,15 @@ function Nueva-Tarjeta($it, $casillas, [bool]$marcada, [string]$pagina) {
             $fila.Children.Add($bF) | Out-Null
         }
         $sp.Children.Add($fila) | Out-Null
-        $estadoTxt = Nota '' '#81C995' '24,8,0,0'
+        $estadoTxt = Nota '' '#81C995' '0,8,0,0'
         if ($it.Id -eq 'pri') { $script:PrioTexto = $estadoTxt } else { $script:AfiTexto = $estadoTxt }
         $sp.Children.Add($estadoTxt) | Out-Null
     }
 
     if ($pagina -eq 'Gaming' -and $it.Id -eq 'fso') {
-        $script:TxtFso = Nota '' '#C3C8D0' '24,8,0,0'
+        $script:TxtFso = Nota '' '#C3C8D0' '0,8,0,0'
         $sp.Children.Add($script:TxtFso) | Out-Null
         $fila = New-Object Windows.Controls.WrapPanel
-        $fila.Margin = '24,0,0,0'
         $bE = Nuevo-Boton 'Elegir juegos'
         $bE.Add_Click({ Editar-Fso })
         $fila.Children.Add($bE) | Out-Null
@@ -3235,15 +3788,41 @@ function Nueva-Tarjeta($it, $casillas, [bool]$marcada, [string]$pagina) {
     }
 
     if ($pagina -eq 'Gaming' -and $it.Id -eq 'foc') {
-        $script:TxtFoco = Nota '' '#C3C8D0' '24,8,0,0'
+        $script:TxtFoco = Nota '' '#C3C8D0' '0,8,0,0'
         $sp.Children.Add($script:TxtFoco) | Out-Null
         $fila = New-Object Windows.Controls.WrapPanel
-        $fila.Margin = '24,0,0,0'
         $bM = Nuevo-Boton 'Editar juegos del Modo foco'
         $bM.Add_Click({ Editar-Foco })
         $fila.Children.Add($bM) | Out-Null
         $sp.Children.Add($fila) | Out-Null
     }
+
+    # Pie: estado y avisos a la izquierda, "Ver detalles" a la derecha
+    $pie = New-Object Windows.Controls.DockPanel
+    $pie.Margin = '0,10,0,0'; $pie.LastChildFill = $true
+    $bd = New-Object Windows.Controls.Button
+    $bd.Style = $win.FindResource('Enlace'); $bd.VerticalAlignment = 'Top'; $bd.Margin = '6,0,-4,0'
+    $bd.Content = (Con-Enie 'Ver detalles')
+    $bd.Tag = @{ Det = $det; Res = $res }
+    $bd.Add_Click({
+        $t = $this.Tag
+        $abrir = ($t.Det.Visibility -ne 'Visible')
+        $t.Det.Visibility = $(if ($abrir) { 'Visible' } else { 'Collapsed' })
+        $t.Res.MaxHeight = $(if ($abrir) { [double]::PositiveInfinity } else { 36 })
+        $this.Content = (Con-Enie $(if ($abrir) { 'Ocultar detalles' } else { 'Ver detalles' }))
+    })
+    [Windows.Controls.DockPanel]::SetDock($bd, 'Right')
+    $pie.Children.Add($bd) | Out-Null
+    $chips = New-Object Windows.Controls.WrapPanel
+    $chips.Children.Add($pb) | Out-Null
+    if ($drv) { $chips.Children.Add((Nuevo-Chip 'Necesita drivers' $ColorDrv $drv ([string][char]0xE896) 'Segoe MDL2 Assets')) | Out-Null }
+    if ($adv) { $chips.Children.Add((Nuevo-Chip 'Puede dar problemas' '#E5B567' $adv $Aviso)) | Out-Null }
+    if ($SinVuelta.Contains($clave)) { $chips.Children.Add((Nuevo-Chip 'Sin vuelta atras' '#F28B82' $SinVuelta[$clave] $Aviso)) | Out-Null }
+    if ($AvisosXbox.Contains($clave)) { $chips.Children.Add((Nuevo-Chip 'Afecta a Xbox' '#E5B567' $AvisosXbox[$clave] '')) | Out-Null }
+    if ((-not $it.ConR) -and (-not $SinVuelta.Contains($clave))) { $chips.Children.Add((Nuevo-Chip 'Sin restablecer' '#E5B567' 'Lo que haga no se puede volver atras desde la app.' '')) | Out-Null }
+    if ($Favoritas.ContainsKey($clave)) { $chips.Children.Add((Nuevo-Chip $Favoritas[$clave] '#60A5FA' '' '')) | Out-Null }
+    $pie.Children.Add($chips) | Out-Null
+    $sp.Children.Add($pie) | Out-Null
 
     # Si tiene las dos cosas gana el color de drivers (es lo mas importante)
     if ($drv) { Caja-Borde $card $ColorDrv } elseif ($adv) { Caja-Borde $card '#E5B567' }
@@ -3261,6 +3840,7 @@ function Nueva-Tarjeta($it, $casillas, [bool]$marcada, [string]$pagina) {
 }
 
 function Actualizar-Resumenes {
+    try { Actualizar-NotasDisp } catch { }
     $L = Leer-Listas
     $tj = Resumen-De (Cat-Juegos) $L.juegos 'Tus juegos'
     foreach ($t in $script:TxtJuegos) { $t.Text = (Con-Enie $tj) }
@@ -3303,8 +3883,8 @@ function Nuevo-Marco([string]$color) {
     $m = New-Object Windows.Controls.Border
     $m.CornerRadius = 8; $m.BorderThickness = 1; $m.Padding = '10,4,2,4'; $m.Margin = '0,0,8,10'; $m.Tag = 'Marco'
     $mez = { param($a, $b) [byte][math]::Round($a * 0.93 + $b * 0.07) }
-    $m.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromRgb((& $mez $f.R $c.R), (& $mez $f.G $c.G), (& $mez $f.B $c.B)))
-    $m.BorderBrush = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromArgb(110, $c.R, $c.G, $c.B))
+    $m.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromArgb(10, $c.R, $c.G, $c.B))
+    $m.BorderBrush = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromArgb(45, $c.R, $c.G, $c.B))
     return $m
 }
 
@@ -3459,6 +4039,7 @@ $OrdenSec = @{
         @('SEGURIDAD (MAS RENDIMIENTO)', '#F28B82'),       # 1 con riesgo: VBS e integridad de memoria
         @('TEMPORIZADOR Y LATENCIA', '#60A5FA'),           # 2
         @('ENERGIA Y RED', '#60A5FA'),                     # 2: microcortes y ping
+        @('WIFI', '#60A5FA'),                              # 2: ping parejo por WiFi (sin cable)
         @('MOUSE', '#60A5FA'),                             # 2: punteria, no FPS
         @('DNS', '#60A5FA'),                               # 2: no baja el ping en partida
         @('TECLADO', '#9AA0A6'), @('SONIDO', '#9AA0A6'),   # 3: comodidad en partida
@@ -3479,8 +4060,8 @@ $OrdenOpc = @{
         'do', 'su', 'wud', 'wup', 'wus', 'str', 'msx',
         # Servicios y funciones: lo comun y seguro primero, los extremos al final
         'sv', 'rsv', 'old', 'xbs', 'rmin', 'bt', 'leg', 'apl', 'ter', 'usv', 'cdps', 'tkb', 'tim',
-        # Seguridad
-        'bl',
+        # Seguridad: LLMNR y NetBIOS suman proteccion; BitLocker la quita
+        'llm', 'bl',
         # Apps, navegadores e IA: borrar apps basura es lo que mas libera
         'db', 'eb', 'ia', 'iap', 'iao', 'rc', 'edge', 'chr',
         # Privacidad y telemetria: primero lo que ademas corre en segundo plano (servicios y tareas)
@@ -3488,7 +4069,7 @@ $OrdenOpc = @{
         # Interfaz y comodidad
         'ad', 'bng', 'wg', 'tvb', 'et', 'cmc', 'cal', 'sch', 'cam',
         # Puntos de restauracion y lo que borra partes de Windows (de mas a menos espacio liberado; el entorno de recuperacion al final)
-        'rpo', 'rbs', 'drs', 'lang', 'acc', 'dold', 'dball', 'wre'
+        'rpo', 'rbs', 'drs', 'dfe', 'dvm', 'lang', 'acc', 'dold', 'dball', 'wre'
     )
     Gaming = @(
         # Graficos: HAGS hace falta para el Frame Generation; MPO solo arregla problemas; PcaSvc es comodidad
@@ -3498,15 +4079,15 @@ $OrdenOpc = @{
         # CPU y prioridad: afinidad y prioridad alta antes que los de efecto chico
         'afi', 'pri', 'pj',
         # Procesador y plan de energia
-        'cpu', 'idle', 'll', 'pw', 'nb',
+        'cpu', 'idle', 'll', 'pw', 'nb', 'fst', 'slp', 'lid', 'abr',
         # RAM
         'ram', 'sm',
         # Seguridad: VBS e integridad de memoria son las que mas FPS dan; Spectre solo en procesadores viejos y es la mas peligrosa
         'vbs', 'mi', 'spc', 'avl',
-        # Latencia, red, mouse y DNS
-        'tr', 'pe', 'nic', 'dup', 'wf', 'nag', 'ms', 'vpf', 'dns',
+        # Latencia, red, mouse y DNS (los ajustes forzados del reloj primero: con HPET forzado se pierden FPS)
+        'bcd', 'tr', 'pe', 'usb', 'nic', 'nim', 'dup', 'wf', 'qos', 'nag', 'wps', 'wro', 'w5g', 'ms', 'vpf', 'dns',
         # Comodidad
-        'tk', 'dtk', 'foc', 'du', 'mae', 'wsr', 'stg', 'ext', 'hid', 'md'
+        'tk', 'kbr', 'dtk', 'foc', 'du', 'mae', 'wsr', 'stg', 'ext', 'hid', 'md'
     )
 }
 foreach ($k in 'Debloat', 'Gaming') {
@@ -3516,7 +4097,7 @@ foreach ($k in 'Debloat', 'Gaming') {
     $secs = @($Opciones[$k] | ForEach-Object { $_.Seccion } | Select-Object -Unique)
     $secs = @($secs | ForEach-Object -Begin { $n = 0 } -Process { $pos = -1; for ($q = 0; $q -lt $orden.Count; $q++) { if ($orden[$q][0] -eq $_) { $pos = $q; break } }; [pscustomobject]@{ Nombre = $_; Pos = $(if ($pos -lt 0) { 1000 + $n } else { $pos }); Color = $(if ($pos -ge 0) { $orden[$pos][1] } else { '#7D8590' }) }; $n++ } | Sort-Object Pos)
     foreach ($s in $secs) {
-        $ug = New-Object Windows.Controls.Primitives.UniformGrid; $ug.Columns = 2
+        $ug = Nueva-Grilla 3 380
         $cab = Nueva-SeccionPlegable $k $s.Nombre $s.Color $ug
         $marco = Nuevo-Marco $s.Color
         $dentro = New-Object Windows.Controls.StackPanel
@@ -3557,7 +4138,8 @@ $Conflictos = @(
     @('Gaming|ms', 'Gaming|vpf', 'Mouse competitivo deja la velocidad fija en 10 y la otra la ajusta sola segun la resolucion: se pisan.', 'C'),
     @('Gaming|nb', 'Gaming|idle', 'Una prioriza la bateria y la otra impide que los nucleos duerman, tambien a bateria.', 'C'),
     @('Gaming|nb', 'Gaming|tr', 'Una prioriza la bateria y la otra deja el reloj de Windows en 0.5 ms, lo que gasta mas bateria.', 'C'),
-    @('Gaming|nb', 'Gaming|pw', 'Una prioriza la bateria y la otra usa el plan Alto rendimiento: objetivos opuestos.', 'C')
+    @('Gaming|nb', 'Gaming|pw', 'Una prioriza la bateria y la otra usa el plan Alto rendimiento: objetivos opuestos.', 'C'),
+    @('Gaming|nb', 'Gaming|wps', 'Una prioriza la bateria y la otra deja el WiFi sin ahorro de energia, tambien a bateria.', 'C')
 )
 # Opciones "padre": si apagan algo por completo, sus opciones "hijas" no tienen sentido y quedan en gris (sin cartel).
 # Windows Update, Xbox y Microsoft Store. Cuenta si el padre esta marcado o ya aplicado.
@@ -3565,6 +4147,7 @@ $Hijas = [ordered]@{
     'Debloat|wus' = @{ H = @('Debloat|wud', 'Debloat|wup', 'Debloat|do'); M = 'Windows Update esta apagado por completo: esta opcion no hace falta.' }
     'Gaming|xbt'  = @{ H = @('Debloat|xbs', 'Gaming|xm', 'Gaming|xb', 'Gaming|dvr'); M = 'Quitar Xbox completo ya incluye esto.' }
     'Debloat|msx' = @{ H = @('Debloat|str', 'Debloat|su'); M = 'Sin la Microsoft Store esta opcion no hace falta.' }
+    'Debloat|hib' = @{ H = @('Gaming|fst'); M = 'Apagar la hibernacion ya apaga el Inicio rapido: esta opcion no hace falta.' }
 }
 $script:HijasBloq = @{}    # 'Pagina|id' -> motivo (hija de un padre marcado o aplicado)
 function Actualizar-Hijas {
@@ -3668,11 +4251,24 @@ function Calcular-NoDisp($i, $cpu) {
         if ($null -eq (Leer-Svc $p[1])) { $r['Debloat|' + $p[0]] = ('No hace falta: tu Windows no tiene el servicio ' + $p[1] + '.') }
     }
     if (-not $i.Bateria) { $r['Gaming|nb'] = 'No hace falta: es para notebooks y tu PC no tiene bateria.' }
+    # Opciones de un tipo de PC: en el otro tipo quedan en gris
+    if (-not $i.Notebook) { foreach ($x in 'lid', 'abr') { $r['Gaming|' + $x] = 'No hace falta: es para notebooks y tu PC es de escritorio.' } }
+    else { $r['Gaming|slp'] = 'No hace falta: es para PCs de escritorio. En una notebook conviene que se suspenda sola para cuidar la bateria.' }
+    # WiFi: sin placa WiFi, o conectado por cable (Windows usa el cable y estas opciones no cambian nada)
+    $wr = $i.WifiRaw
+    foreach ($x in 'w5g', 'wro', 'wps') {
+        if ([int]$i.Wifi -eq 0) { $r['Gaming|' + $x] = 'No hace falta: tu PC no tiene placa WiFi (las placas apagadas no cuentan).' }
+        elseif ([int]$i.LanUp -gt 0) { $r['Gaming|' + $x] = 'Estas conectado por cable: Windows usa el cable y esto no cambia nada. Si pasas a WiFi, desconecta el cable y toca "Volver a leer los ajustes".' }
+        elseif ($i.WifiSinRed) { $r['Gaming|' + $x] = 'Tu placa WiFi no ve ninguna red: puede que no tenga la antena puesta. Ponela y toca "Volver a leer los ajustes".' }
+    }
+    if ($wr -and (-not $r.ContainsKey('Gaming|w5g')) -and ([int]$wr.b5.Hay -eq 0)) { $r['Gaming|w5g'] = 'Tu placa WiFi no tiene la opcion de banda preferida: puede ser solo de 2.4 GHz o depender del driver de la marca.' }
+    if ($wr -and (-not $r.ContainsKey('Gaming|wro')) -and ([int]$wr.ro.Hay -eq 0)) { $r['Gaming|wro'] = 'Tu placa WiFi no tiene la opcion de itinerancia (depende del driver de la marca): no hace falta.' }
     if (@(Navegadores-Instalados).Count -eq 0) { $r['Debloat|eb'] = 'No hace falta: no tenes Edge ni Brave instalados.' }
     if ($i.BtConectado -and @($i.BtConectado).Count -gt 0) { $r['Debloat|bt'] = 'No se puede ahora: tenes conectado por Bluetooth ' + (@($i.BtConectado) -join ', ') + '. Desconectalo (o usa otro) y volve a leer los ajustes.' }
     if ([int]$i.Lan -eq 0) { $r['Gaming|dup'] = 'No hace falta: tu PC no tiene placa de cable.' }
     elseif (([int]$i.DupPlacas -eq 0) -and -not ($i.DrvFalta -and $i.DrvFalta.ContainsKey('Gaming|dup'))) { $r['Gaming|dup'] = 'No hace falta: tu placa de cable es de 1 Gbps o menos.' }
     if (([int]$i.NicPlacas -gt 0) -and ([int]$i.NicOpc -eq 0) -and -not ($i.DrvFalta -and $i.DrvFalta.ContainsKey('Gaming|nic'))) { $r['Gaming|nic'] = 'Tu placa de red no tiene opciones de ahorro de energia para cambiar (depende del driver): no hace falta.' }
+    if (([int]$i.NicPlacas -gt 0) -and ($null -ne $i.NicMod) -and ([int]$i.NicMod -eq 0)) { $r['Gaming|nim'] = 'Tu placa de red no tiene la opcion de moderacion de interrupciones (depende del driver): no hace falta.' }
     if ($cpu -and (-not $cpu.Ok)) { $r['Gaming|afi'] = ('Tu procesador no sirve para esto: ' + $cpu.Motivo + '.') }
     # Windows ya recortado: borrar apps y componentes seria redundante (y en esas ediciones suele romper cosas)
     if ($i.Recortado) { foreach ($x in 'db', 'edge', 'old', 'dold', 'dball', 'msx') { $r['Debloat|' + $x] = ('No hace falta: tu Windows ya viene recortado (' + $i.Recortado + ') y esto ya lo trae quitado.') } }
@@ -3775,7 +4371,7 @@ $catLimp = @(
 )
 foreach ($cat in $catLimp) {
     $spL.Children.Add((Nueva-Seccion $cat.T $cat.C)) | Out-Null
-    $gL = New-Object Windows.Controls.Primitives.UniformGrid; $gL.Columns = 2
+    $gL = Nueva-Grilla 3 380
     foreach ($it in @($Limp | Where-Object { $_.Id -in $cat.Ids })) {
         $tl = Nueva-Tarjeta $it $Casillas.Limpieza $false ''
         $tl.Margin = '0,0,8,8'
@@ -5119,6 +5715,929 @@ $cardGpu.Child.Children.Add($script:GpuEstado) | Out-Null
 $spH.Children.Add($cardGpu) | Out-Null
 Actualizar-GpuCard
 
+# ---------- Medir el polling de mouse y joystick ----------
+# Cuenta cuantas veces por segundo le avisa a la PC cada mouse y joystick mientras lo moves (el polling, en Hz). Solo mide.
+# Mouse y joysticks HID (los de PlayStation y la mayoria de los genericos) por raw input de Windows; los de Xbox por XInput.
+# El teclado no se puede medir asi: solo avisa cuando apretas o soltas una tecla.
+$CodigoPolling = @'
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Threading;
+using System.Windows.Interop;
+
+namespace XucaWin
+{
+    public class PollInfo
+    {
+        public string Id;
+        public string Ruta;
+        public int Tipo;
+        public double Hz;
+        public int Ventanas;
+        public bool Activo;
+    }
+
+    public static class Polling
+    {
+        class Dev
+        {
+            public string Id;
+            public string Ruta;
+            public int Tipo;
+            public long Inicio;
+            public long Ultimo;
+            public long Hueco;
+            public int Cuenta;
+            public List<double> Tasas = new List<double>();
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct RAWINPUTDEVICE { public ushort UsagePage; public ushort Usage; public uint Flags; public IntPtr Target; }
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct XINPUT_STATE { public uint Paquete; public ushort Botones; public byte LT; public byte RT; public short LX; public short LY; public short RX; public short RY; }
+
+        [DllImport("user32.dll", SetLastError = true)]
+        static extern bool RegisterRawInputDevices(RAWINPUTDEVICE[] d, uint n, uint size);
+        [DllImport("user32.dll")]
+        static extern uint GetRawInputData(IntPtr h, uint cmd, IntPtr data, ref uint size, uint headerSize);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        static extern uint GetRawInputDeviceInfo(IntPtr h, uint cmd, StringBuilder data, ref uint size);
+        [DllImport("xinput1_4.dll")]
+        static extern uint XInputGetState(uint slot, out XINPUT_STATE st);
+
+        static readonly object Sync = new object();
+        static Dictionary<string, Dev> Devs = new Dictionary<string, Dev>();
+        static Dictionary<IntPtr, string> Rutas = new Dictionary<IntPtr, string>();
+        static HwndSource Fuente;
+        static HwndSourceHook Gancho;
+        static IntPtr Buf = IntPtr.Zero;
+        static Thread Hilo;
+        static volatile bool Corriendo;
+        // Solo para probar el medidor: lo que manda SendInput llega sin aparato y normalmente se ignora
+        public static bool AceptarSinteticos = false;
+
+        static bool Registrar(IntPtr hwnd, uint flags)
+        {
+            RAWINPUTDEVICE[] r = new RAWINPUTDEVICE[3];
+            ushort[] us = new ushort[] { 2, 4, 5 };
+            for (int i = 0; i < 3; i++) { r[i].UsagePage = 1; r[i].Usage = us[i]; r[i].Flags = flags; r[i].Target = hwnd; }
+            return RegisterRawInputDevices(r, 3, (uint)Marshal.SizeOf(typeof(RAWINPUTDEVICE)));
+        }
+
+        // Mouse (uso 2), joystick (4) y gamepad (5), aunque la ventana no este al frente (RIDEV_INPUTSINK)
+        public static bool Empezar(IntPtr hwnd)
+        {
+            Parar();
+            lock (Sync) { Devs.Clear(); }
+            Rutas.Clear();
+            if (Buf == IntPtr.Zero) Buf = Marshal.AllocHGlobal(64);
+            bool ok = Registrar(hwnd, 0x100);
+            Fuente = HwndSource.FromHwnd(hwnd);
+            if (Fuente != null) { Gancho = new HwndSourceHook(Hook); Fuente.AddHook(Gancho); }
+            Corriendo = true;
+            Hilo = new Thread(BucleXInput);
+            Hilo.IsBackground = true;
+            Hilo.Start();
+            return ok && (Fuente != null);
+        }
+
+        public static void Parar()
+        {
+            Corriendo = false;
+            if ((Fuente != null) && (Gancho != null))
+            {
+                try { Fuente.RemoveHook(Gancho); } catch { }
+                Registrar(IntPtr.Zero, 0x1);
+            }
+            Fuente = null; Gancho = null;
+            if (Hilo != null) { try { Hilo.Join(500); } catch { } Hilo = null; }
+        }
+
+        static IntPtr Hook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            if (msg != 0x00FF) return IntPtr.Zero;
+            long ts = Stopwatch.GetTimestamp();
+            uint hs = (uint)(8 + IntPtr.Size * 2);
+            uint size = hs;
+            if (GetRawInputData(lParam, 0x10000005, Buf, ref size, hs) == uint.MaxValue) return IntPtr.Zero;
+            int tipo = Marshal.ReadInt32(Buf, 0);
+            IntPtr dev = Marshal.ReadIntPtr(Buf, 8);
+            if ((dev == IntPtr.Zero) && !AceptarSinteticos) return IntPtr.Zero;
+            if (tipo == 1) return IntPtr.Zero;
+            string ruta = RutaDe(dev);
+            // Los joysticks de Xbox tambien se ven como HID (con IG_ en la ruta): esos los mide XInput
+            if ((tipo == 2) && (ruta.IndexOf("IG_", StringComparison.OrdinalIgnoreCase) >= 0)) return IntPtr.Zero;
+            Evento("h" + dev.ToInt64().ToString(), ruta, (tipo == 0) ? 0 : 1, ts);
+            return IntPtr.Zero;
+        }
+
+        static string RutaDe(IntPtr dev)
+        {
+            string r;
+            if (Rutas.TryGetValue(dev, out r)) return r;
+            r = "";
+            if (dev != IntPtr.Zero)
+            {
+                uint n = 0;
+                GetRawInputDeviceInfo(dev, 0x20000007, null, ref n);
+                if ((n > 0) && (n < 4096))
+                {
+                    StringBuilder sb = new StringBuilder((int)n + 1);
+                    if (GetRawInputDeviceInfo(dev, 0x20000007, sb, ref n) != uint.MaxValue) r = sb.ToString();
+                }
+            }
+            Rutas[dev] = r;
+            return r;
+        }
+
+        // Ventanas de medio segundo. Vale solo si no hubo pausas de mas de 30 ms (lo moviste todo el tiempo):
+        // asi una pausa tuya o un tiron de la PC no bajan el numero.
+        static void Evento(string id, string ruta, int tipo, long ts)
+        {
+            lock (Sync)
+            {
+                Dev d;
+                if (!Devs.TryGetValue(id, out d)) { d = new Dev(); d.Id = id; d.Ruta = ruta; d.Tipo = tipo; Devs[id] = d; }
+                if (d.Inicio == 0) { d.Inicio = ts; d.Ultimo = ts; d.Cuenta = 0; d.Hueco = 0; return; }
+                long gap = ts - d.Ultimo;
+                if (gap > d.Hueco) d.Hueco = gap;
+                d.Ultimo = ts;
+                d.Cuenta++;
+                if ((ts - d.Inicio) >= (Stopwatch.Frequency / 2))
+                {
+                    if ((d.Hueco <= (Stopwatch.Frequency * 30 / 1000)) && (d.Cuenta >= 10))
+                    {
+                        d.Tasas.Add(d.Cuenta * (double)Stopwatch.Frequency / (ts - d.Inicio));
+                        if (d.Tasas.Count > 20) d.Tasas.RemoveAt(0);
+                    }
+                    d.Inicio = ts; d.Cuenta = 0; d.Hueco = 0;
+                }
+            }
+        }
+
+        // Joysticks de Xbox: cada estado nuevo del joystick (dwPacketNumber cambia) cuenta como un aviso
+        static void BucleXInput()
+        {
+            uint[] ultimo = new uint[4];
+            bool[] hay = new bool[4];
+            long proximo = 0;
+            XINPUT_STATE st;
+            try
+            {
+                while (Corriendo)
+                {
+                    long ahora = Stopwatch.GetTimestamp();
+                    if (ahora >= proximo)
+                    {
+                        for (uint i = 0; i < 4; i++) { if (!hay[i] && (XInputGetState(i, out st) == 0)) { hay[i] = true; ultimo[i] = st.Paquete; } }
+                        proximo = ahora + Stopwatch.Frequency * 2;
+                    }
+                    bool alguno = false;
+                    for (uint i = 0; i < 4; i++)
+                    {
+                        if (!hay[i]) continue;
+                        if (XInputGetState(i, out st) != 0) { hay[i] = false; continue; }
+                        alguno = true;
+                        if (st.Paquete != ultimo[i]) { ultimo[i] = st.Paquete; Evento("x" + i.ToString(), "", 2, Stopwatch.GetTimestamp()); }
+                    }
+                    Thread.Sleep(alguno ? 0 : 50);
+                }
+            }
+            catch { }
+        }
+
+        public static PollInfo[] Datos()
+        {
+            lock (Sync)
+            {
+                long ahora = Stopwatch.GetTimestamp();
+                List<PollInfo> r = new List<PollInfo>();
+                foreach (Dev d in Devs.Values)
+                {
+                    PollInfo p = new PollInfo();
+                    p.Id = d.Id; p.Ruta = d.Ruta; p.Tipo = d.Tipo; p.Ventanas = d.Tasas.Count;
+                    p.Activo = (ahora - d.Ultimo) < (Stopwatch.Frequency / 3);
+                    // Uno de los mas altos (percentil 80): moviendolo despacio el aparato no avisa en cada vuelta y da menos de lo real
+                    if (d.Tasas.Count > 0) { List<double> o = new List<double>(d.Tasas); o.Sort(); p.Hz = o[o.Count - 1 - o.Count / 5]; }
+                    r.Add(p);
+                }
+                return r.ToArray();
+            }
+        }
+    }
+}
+'@
+
+# Nombre del aparato a partir de su ruta de raw input: se sube por sus "padres" en el Administrador de dispositivos hasta
+# encontrar un nombre que no sea generico (el que reporta el propio aparato, por ejemplo "USB Receiver" o "Wireless Controller").
+function Nombre-Aparato([string]$ruta) {
+    $act = ''
+    if ($ruta -match '^\\\\\?\\(.+)#\{[0-9a-fA-F-]+\}$') { $act = ($Matches[1] -replace '#', '\') }
+    for ($n = 0; ($n -lt 4) -and $act; $n++) {
+        $v = @{}
+        try { foreach ($p in @(Get-PnpDeviceProperty -InstanceId $act -KeyName 'DEVPKEY_Device_BusReportedDeviceDesc', 'DEVPKEY_NAME', 'DEVPKEY_Device_Parent' -ErrorAction Stop)) { $v[[string]$p.KeyName] = [string]$p.Data } } catch { break }
+        foreach ($c in @($v['DEVPKEY_Device_BusReportedDeviceDesc'], $v['DEVPKEY_NAME'])) {
+            if ($c -and ($c -notmatch '(?i)\bHID\b|HID-|USB Input Device|entrada USB|compuesto|Composite|Root Hub|concentrador|\bHub\b|^Mouse$')) { return $c.Trim() }
+        }
+        $act = $v['DEVPKEY_Device_Parent']
+    }
+    return ''
+}
+
+function Polling-Redondo([double]$hz) {
+    foreach ($s in 125, 250, 500, 1000, 2000, 4000, 8000) { if (([math]::Abs($hz - $s) / $s) -lt 0.15) { return $s } }
+    return [int]([math]::Round($hz / 10) * 10)
+}
+
+function Consejo-Polling([int]$tipo, [int]$hz) {
+    if ($tipo -eq 0) {
+        if ($hz -le 180) { return 'Lento para jugar: si es un mouse gamer, subilo a 1000 Hz en el programa de la marca (G Hub, Synapse, iCUE...).' }
+        if ($hz -le 700) { return 'Anda bien. Si tu mouse lo permite, 1000 Hz es mejor para jugar (se cambia en el programa de la marca).' }
+        if ($hz -le 1500) { return 'Ideal para jugar.' }
+        return 'Muy alto: si en algun juego notas tirones o el procesador muy cargado, proba con 1000 Hz.'
+    }
+    if ($hz -le 180) { return 'Bajo. Si es inalambrico, proba por cable: muchos joysticks avisan mas rapido asi.' }
+    return 'Bien para jugar.'
+}
+
+function Nueva-FilaPolling($p) {
+    $nombre = ''
+    if ($p.Tipo -eq 2) { $nombre = 'Joystick de Xbox' + ' ' + ([int]$p.Id.Substring(1) + 1) }
+    else {
+        $nombre = Nombre-Aparato $p.Ruta
+        if (-not $nombre) {
+            $nombre = $(if ($p.Tipo -eq 0) { 'Mouse' } else { 'Joystick' })
+            if ($p.Ruta -match '(?i)VID[_&](?:0002)?([0-9a-f]{4})[^#]*?PID[_&]([0-9a-f]{4})') { $nombre += ' (ID ' + ($Matches[1] + ':' + $Matches[2]).ToUpper() + ')' }
+        }
+    }
+    $b = New-Object Windows.Controls.Border
+    $b.CornerRadius = 10; $b.Background = (Pincel '#1E2129'); $b.Padding = '14,10'; $b.Margin = '0,0,8,6'
+    $g = New-Object Windows.Controls.DockPanel
+    $hz = Nuevo-Texto '...' 20 '#60A5FA' $true
+    $hz.VerticalAlignment = 'Center'; $hz.Margin = '12,0,4,0'; $hz.TextWrapping = 'NoWrap'
+    [Windows.Controls.DockPanel]::SetDock($hz, 'Right')
+    $g.Children.Add($hz) | Out-Null
+    $tx = New-Object Windows.Controls.StackPanel
+    $l1 = New-Object Windows.Controls.WrapPanel
+    $n1 = Nuevo-Texto $nombre 13.5 '#FFFFFF' $true
+    $n1.Margin = '0,0,8,2'; $n1.TextWrapping = 'NoWrap'; $n1.TextTrimming = 'CharacterEllipsis'; $n1.MaxWidth = 330
+    $l1.Children.Add($n1) | Out-Null
+    $chip = $(switch ($p.Tipo) { 0 { 'Mouse' } 1 { 'Joystick' } default { 'Xbox' } })
+    $c1 = Nuevo-Chip $chip '#60A5FA' '' ''
+    $c1.Margin = '0,0,6,2'
+    $l1.Children.Add($c1) | Out-Null
+    if ($p.Ruta -match '(?i)\{00001124|BTHLE') { $c2 = Nuevo-Chip 'Bluetooth' '#38BDF8' '' ''; $c2.Margin = '0,0,6,2'; $l1.Children.Add($c2) | Out-Null }
+    $tx.Children.Add($l1) | Out-Null
+    $det = Nuevo-Texto '' 12 '#9AA0A6' $false
+    $tx.Children.Add($det) | Out-Null
+    $g.Children.Add($tx) | Out-Null
+    $b.Child = $g
+    $script:PollLista.Children.Add($b) | Out-Null
+    return @{ Hz = $hz; Det = $det }
+}
+
+function Actualizar-Polling {
+    $datos = @()
+    try { $datos = @([XucaWin.Polling]::Datos()) } catch { return }
+    foreach ($p in $datos) {
+        $f = $script:PollFilas[$p.Id]
+        if (-not $f) {
+            if ($script:PollVacio.Parent) { $script:PollLista.Children.Remove($script:PollVacio) }
+            $f = Nueva-FilaPolling $p
+            $script:PollFilas[$p.Id] = $f
+        }
+        if ($p.Ventanas -ge 2) {
+            $r = Polling-Redondo $p.Hz
+            $f.Hz.Text = [string]$r + ' Hz'
+            $f.Det.Text = (Con-Enie 'Medido:') + ' ' + [string][int][math]::Round($p.Hz) + ' Hz. ' + (Con-Enie (Consejo-Polling $p.Tipo $r))
+        } elseif ($p.Activo) { $f.Det.Text = (Con-Enie 'Midiendo: segui moviendolo rapido, sin parar.') }
+        else { $f.Det.Text = (Con-Enie 'Movelo rapido y sin parar unos segundos para medirlo.') }
+    }
+}
+
+function Medir-Polling {
+    if (-not ('XucaWin.Polling' -as [type])) {
+        $win.Cursor = [Windows.Input.Cursors]::Wait
+        try { Add-Type -ReferencedAssemblies PresentationCore, WindowsBase, System.Xaml -TypeDefinition $CodigoPolling -ErrorAction Stop }
+        catch { $win.Cursor = $null; Avisar 'Medir el polling' ((Con-Enie 'No se pudo preparar el medidor:') + ' ' + $_.Exception.Message); return }
+        $win.Cursor = $null
+    }
+    $w = Nuevo-Dialogo 620
+    $w.SizeToContent = 'Manual'; $w.Height = 560
+    $dock = New-Object Windows.Controls.DockPanel
+    $cab = New-Object Windows.Controls.StackPanel
+    [Windows.Controls.DockPanel]::SetDock($cab, 'Top')
+    $cab.Children.Add((Nuevo-Texto 'Medir el polling' 17 '#FFFFFF' $true)) | Out-Null
+    $msg = Nuevo-Texto 'Move el mouse en circulos rapido, o las palancas del joystick, sin parar unos segundos. Cada aparato aparece aca con cuantas veces por segundo le avisa a la PC (Hz). No hace falta que la ventana este al frente.' 12.5 '#C3C8D0' $false
+    $msg.Margin = '0,6,0,12'; $msg.LineHeight = 19
+    $cab.Children.Add($msg) | Out-Null
+    $dock.Children.Add($cab) | Out-Null
+    $abajo = New-Object Windows.Controls.StackPanel
+    [Windows.Controls.DockPanel]::SetDock($abajo, 'Bottom')
+    $pie = Nuevo-Texto 'El teclado no se puede medir asi: solo avisa cuando apretas o soltas una tecla. El polling lo decide cada aparato y se cambia en el programa de su marca; los programas que lo fuerzan instalan un driver que los antitrampas (Vanguard, FACEIT) no dejan usar.' 11.5 '#9AA0A6' $false
+    $pie.Margin = '0,10,0,0'; $pie.LineHeight = 17
+    $abajo.Children.Add($pie) | Out-Null
+    $bok = Nuevo-Boton 'Listo' '#60A5FA'; $bok.IsDefault = $true; $bok.IsCancel = $true
+    $bok.Add_Click({ [Windows.Window]::GetWindow($this).DialogResult = $true })
+    $abajo.Children.Add((Fila-Botones @() @($bok))) | Out-Null
+    $dock.Children.Add($abajo) | Out-Null
+    $lista = New-Object Windows.Controls.StackPanel
+    $sv = New-Object Windows.Controls.ScrollViewer
+    $sv.VerticalScrollBarVisibility = 'Auto'
+    Scroll-Suave $sv
+    $sv.Content = $lista
+    $dock.Children.Add($sv) | Out-Null
+    $vacio = Nuevo-Texto 'Esperando que muevas el mouse o el joystick...' 13 '#9AA0A6' $false
+    $vacio.Margin = '0,40,0,0'; $vacio.HorizontalAlignment = 'Center'
+    $lista.Children.Add($vacio) | Out-Null
+    $script:PollLista = $lista; $script:PollVacio = $vacio; $script:PollFilas = @{}
+    $script:PollTimer = New-Object Windows.Threading.DispatcherTimer
+    $script:PollTimer.Interval = [TimeSpan]::FromMilliseconds(250)
+    $script:PollTimer.Add_Tick({ Actualizar-Polling })
+    $w.Add_SourceInitialized({
+        $h = (New-Object Windows.Interop.WindowInteropHelper $this).Handle
+        if (-not [XucaWin.Polling]::Empezar($h)) { $script:PollVacio.Text = (Con-Enie 'Windows no dejo escuchar el mouse y los joysticks. Cerra y volve a probar.') }
+        $script:PollTimer.Start()
+    })
+    $w.Content.Child = $dock
+    try { [void]$w.ShowDialog() }
+    finally {
+        $script:PollTimer.Stop()
+        try { [XucaWin.Polling]::Parar() } catch { }
+        $script:PollLista = $null; $script:PollVacio = $null; $script:PollFilas = $null
+    }
+}
+
+$bPoll = Nuevo-Boton 'Medir' '#60A5FA'
+$bPoll.Add_Click({ Medir-Polling })
+$spH.Children.Add((Nueva-Herramienta 'Medir el polling de mouse y joystick' 'te muestra cuantas veces por segundo le avisa a la PC cada mouse y joystick que muevas (el polling, en Hz) y si conviene subirlo.' 'sabes si tu mouse esta en 125 Hz (lento para jugar) o en 1000 Hz, sin instalar nada. Sirve con joysticks de PlayStation, de Xbox y genericos.' 'solo mide: el polling lo decide cada aparato y se cambia en el programa de su marca. El teclado no se puede medir asi.' @($bPoll))) | Out-Null
+
+# ------------------------------------------------------------
+# Antes y despues: una foto de como anda la PC antes de aplicar opciones y otra despues, lado a lado.
+# Si queres, tambien mide los FPS de un juego con PresentMon de Intel (gratis, codigo abierto). PresentMon lee los
+# eventos de Windows (ETW) y no se mete en el juego, asi que los antitrampas no lo marcan. Se baja la primera vez,
+# siempre la misma version, y antes de cada uso se revisa que el archivo sea identico al que publico Intel.
+# ------------------------------------------------------------
+$PmUrl = 'https://github.com/GameTechDev/PresentMon/releases/download/v2.6.1/PresentMon-2.6.1-x64.exe'
+$PmSha = '809c339627136cb618b1c702a330045614d90bed42a9a4c74f0d817d8142845a'
+$PmRuta = Join-Path $BrioDir 'PresentMon\PresentMon-2.6.1-x64.exe'
+$AydArchivo = Join-Path $BrioDir 'antes_despues.json'
+$AydEspera = 10; $AydDura = 60
+
+# Abre PresentMon solo para leer (mientras esta abierto nadie lo puede cambiar) y lo devuelve si es identico al de Intel
+function Pm-Abrir {
+    if (-not (Test-Path -LiteralPath $PmRuta)) { return $null }
+    $fs = $null
+    try {
+        $fs = New-Object IO.FileStream($PmRuta, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::Read)
+        $h = -join ([Security.Cryptography.SHA256]::Create().ComputeHash($fs) | ForEach-Object { $_.ToString('x2') })
+        if ($h -eq $PmSha) { return $fs }
+    } catch { }
+    if ($fs) { $fs.Close() }
+    return $null
+}
+
+# Trabajo de fondo: 'foto' mide la PC (y baja PresentMon si hace falta); 'fps' lee el CSV de PresentMon y saca los numeros del juego
+$CodigoAyd = @'
+param($sync)
+$inv = [Globalization.CultureInfo]::InvariantCulture
+try {
+    if ($sync.Modo -eq 'foto') {
+        $r = @{ Fecha = (Get-Date).ToString('yyyy-MM-dd HH:mm') }
+        try {
+            $os = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop
+            $r.RamTotal = [math]::Round($os.TotalVisibleMemorySize / 1MB, 1)
+            $r.Ram = [math]::Round(($os.TotalVisibleMemorySize - $os.FreePhysicalMemory) / 1MB, 2)
+        } catch { }
+        try { $r.Procesos = @(Get-Process -ErrorAction Stop).Count } catch { }
+        try { $r.Servicios = @(Get-CimInstance Win32_Service -Filter "State='Running'" -ErrorAction Stop).Count } catch { }
+        if ($sync.FuncInicio) { try { . ([scriptblock]::Create($sync.FuncInicio)); $r.Inicio = @(Inicio-Lista | Where-Object { $_.Activo }).Count } catch { } }
+        try { $dk = Get-CimInstance Win32_LogicalDisk -Filter ("DeviceID='" + $env:SystemDrive + "'") -ErrorAction Stop; $r.Disco = [math]::Round($dk.FreeSpace / 1GB, 1) } catch { }
+        # Estabilidad: el ultimo numero del historial de confiabilidad de Windows (1 a 10)
+        try {
+            $m = @(Get-CimInstance Win32_ReliabilityStabilityMetrics -ErrorAction Stop | Sort-Object TimeGenerated -Descending)
+            if ($m.Count -gt 0) { $r.Estab = [math]::Round([double]$m[0].SystemStabilityIndex, 2) }
+        } catch { }
+        # Procesador: el promedio de 8 lecturas en unos 6 segundos
+        $cs = @()
+        for ($i = 0; $i -lt 8; $i++) {
+            try {
+                $v = @(Get-CimInstance Win32_Processor -ErrorAction Stop | ForEach-Object { $_.LoadPercentage } | Where-Object { $null -ne $_ })
+                if ($v.Count -gt 0) { $cs += ($v | Measure-Object -Average).Average }
+            } catch { }
+            Start-Sleep -Milliseconds 750
+        }
+        if ($cs.Count -gt 0) { $r.Cpu = [math]::Round(($cs | Measure-Object -Average).Average, 1) }
+        # DNS: el de la conexion con internet; cuanto tarda en contestar (la mediana de la segunda vuelta)
+        try {
+            $c = @(Get-NetIPConfiguration -ErrorAction Stop | Where-Object { $_.IPv4DefaultGateway -and ($_.NetAdapter.Status -eq 'Up') })[0]
+            $ip = @(@($c.DNSServer) | Where-Object { $_.AddressFamily -eq 2 } | ForEach-Object { $_.ServerAddresses })[0]
+            if ($ip) {
+                $r.DnsIp = [string]$ip
+                $t = @()
+                foreach ($vuelta in 1..2) {
+                    foreach ($dom in 'google.com', 'youtube.com', 'microsoft.com', 'steampowered.com', 'epicgames.com', 'riotgames.com', 'discord.com', 'twitch.tv', 'amazon.com', 'cloudflare.com') {
+                        $sw = [Diagnostics.Stopwatch]::StartNew(); $ok = $true
+                        try { Resolve-DnsName -Name $dom -Server $ip -Type A -DnsOnly -NoHostsFile -QuickTimeout -ErrorAction Stop | Out-Null } catch { $ok = $false }
+                        $sw.Stop()
+                        if ($ok -and ($vuelta -eq 2)) { $t += $sw.Elapsed.TotalMilliseconds }
+                    }
+                }
+                if ($t.Count -gt 0) { $o = @($t | Sort-Object); $r.Dns = [math]::Round($o[[int][math]::Floor(($o.Count - 1) / 2)], 1) }
+            }
+        } catch { }
+        $sync.Res = $r
+        # PresentMon: se baja solo si hace falta medir jugando y todavia no esta (o no es identico al de Intel)
+        if ($sync.BajarPm) {
+            $sync.Paso = 'bajar'
+            try {
+                try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
+                $rq = [Net.HttpWebRequest]::Create($sync.PmUrl)
+                $rq.Timeout = 30000; $rq.ReadWriteTimeout = 30000; $rq.UserAgent = 'Brio'
+                $rs = $rq.GetResponse()
+                $ms = New-Object IO.MemoryStream
+                try {
+                    $len = $rs.ContentLength
+                    $st = $rs.GetResponseStream(); $buf = New-Object byte[] 65536
+                    while (($n = $st.Read($buf, 0, $buf.Length)) -gt 0) { $ms.Write($buf, 0, $n); if ($len -gt 0) { $sync.Prog = [math]::Min(1.0, $ms.Length / $len) } }
+                } finally { $rs.Close() }
+                $bytes = $ms.ToArray()
+                $h = -join ([Security.Cryptography.SHA256]::Create().ComputeHash($bytes) | ForEach-Object { $_.ToString('x2') })
+                if ($h -ne $sync.PmSha) { $sync.PmError = 'distinto' }
+                else {
+                    $dir = Split-Path -Parent $sync.PmRuta
+                    if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+                    [IO.File]::WriteAllBytes($sync.PmRuta, $bytes)
+                }
+            } catch { $sync.PmError = $_.Exception.Message }
+        }
+    } else {
+        # Cada fila del CSV es un cuadro. Se agrupa por programa y ventana (swap chain) y se queda con el juego:
+        # uno de tu lista o, si no hay, lo que mas tiempo estuvo mostrando cuadros (sin navegadores, Discord ni Windows)
+        $ign = @('dwm', 'powershell', 'pwsh', 'explorer', 'chrome', 'msedge', 'firefox', 'brave', 'opera', 'vivaldi', 'msedgewebview2',
+            'discord', 'steamwebhelper', 'epicwebhelper', 'obs64', 'obs32', 'textinputhost', 'searchhost', 'searchapp', 'startmenuexperiencehost',
+            'shellexperiencehost', 'applicationframehost', 'lockapp', 'widgets', 'systemsettings', 'nvidia overlay', 'nvcontainer', 'gamebar',
+            'xboxgamebarwidgets', 'spotify', 'code', 'cursor', 'devenv', 'windowsterminal', 'conhost', 'teams', 'ms-teams', 'slack', 'whatsapp',
+            'telegram', 'olk', 'outlook', 'claude', 'wallpaper32', 'wallpaper64', 'lively', 'rtss', 'msiafterburner', 'vlc', 'photos')
+        $sr = New-Object IO.StreamReader($sync.Csv)
+        $apps = @{}
+        try {
+            $cab = @($sr.ReadLine() -split ',')
+            $iA = [array]::IndexOf($cab, 'Application'); $iS = [array]::IndexOf($cab, 'SwapChainAddress')
+            $iT = -1
+            foreach ($nom in 'FrameTime', 'MsBetweenPresents', 'MsBetweenAppStart') { if ($iT -lt 0) { $iT = [array]::IndexOf($cab, $nom) } }
+            $iL = [array]::IndexOf($cab, 'DisplayLatency'); $iM = [array]::IndexOf($cab, 'PresentMode')
+            if (($iA -lt 0) -or ($iT -lt 0)) { throw ('columnas: ' + ($cab -join ',')) }
+            while ($null -ne ($l = $sr.ReadLine())) {
+                $c = $l.Split(',')
+                if ($c.Length -le $iT) { continue }
+                $k = $c[$iA].ToLower() + '|' + $(if ($iS -ge 0) { $c[$iS] } else { '' })
+                $a = $apps[$k]
+                if (-not $a) { $a = @{ Exe = $c[$iA]; T = (New-Object 'Collections.Generic.List[double]'); L = (New-Object 'Collections.Generic.List[double]'); Modos = @{}; Suma = 0.0 }; $apps[$k] = $a }
+                $v = 0.0
+                if ([double]::TryParse($c[$iT], [Globalization.NumberStyles]::Float, $inv, [ref]$v) -and ($v -gt 0) -and ($v -lt 5000)) { $a.T.Add($v); $a.Suma += $v }
+                if (($iL -ge 0) -and ($c.Length -gt $iL) -and [double]::TryParse($c[$iL], [Globalization.NumberStyles]::Float, $inv, [ref]$v) -and ($v -gt 0) -and ($v -lt 1000)) { $a.L.Add($v) }
+                if (($iM -ge 0) -and ($c.Length -gt $iM)) { $a.Modos[$c[$iM]] = 1 + [int]$a.Modos[$c[$iM]] }
+            }
+        } finally { $sr.Close() }
+        $mios = @($sync.Juegos); $mejor = $null; $mejorMio = $null
+        foreach ($a in $apps.Values) {
+            if (($a.T.Count -lt 100) -or ($a.Suma -lt 15000)) { continue }
+            $e = ($a.Exe -replace '(?i)\.exe$', '').ToLower()
+            if ($mios -contains $e) { if ((-not $mejorMio) -or ($a.Suma -gt $mejorMio.Suma)) { $mejorMio = $a } }
+            elseif ($ign -notcontains $e) { if ((-not $mejor) -or ($a.Suma -gt $mejor.Suma)) { $mejor = $a } }
+        }
+        $a = $(if ($mejorMio) { $mejorMio } else { $mejor })
+        if (-not $a) { $sync.Error = 'sinjuego' }
+        else {
+            # FPS promedio = cuadros / tiempo; 1 % mas lento = el cuadro del percentil 99; tiron = un cuadro que tardo
+            # mas de 2,5 veces lo normal (y al menos 10 ms), contado por minuto
+            $t = $a.T.ToArray(); [array]::Sort($t)
+            $n = $t.Length
+            $p99 = $t[[math]::Min($n - 1, [int][math]::Ceiling($n * 0.99) - 1)]
+            $med = $t[[int][math]::Floor($n / 2)]
+            $umbral = [math]::Max(2.5 * $med, 10.0)
+            $tir = 0; for ($i = $n - 1; ($i -ge 0) -and ($t[$i] -gt $umbral); $i--) { $tir++ }
+            $res = @{ Exe = ($a.Exe -replace '(?i)\.exe$', ''); Fps = [math]::Round($n * 1000.0 / $a.Suma, 1); Bajo1 = [math]::Round(1000.0 / $p99, 1)
+                Tirones = [math]::Round($tir * 60000.0 / $a.Suma, 1); Seg = [math]::Round($a.Suma / 1000.0, 0) }
+            if ($a.L.Count -gt 0) { $sl = 0.0; foreach ($x in $a.L) { $sl += $x }; $res.Lat = [math]::Round($sl / $a.L.Count, 1) }
+            if ($a.Modos.Count -gt 0) { $res.Modo = [string](@($a.Modos.GetEnumerator() | Sort-Object Value -Descending)[0].Key) }
+            $sync.Res = $res
+        }
+    }
+} catch { $sync.Error = $_.Exception.Message }
+$sync.Listo = $true
+'@
+
+# Que se mide y como se compara. Mejor = 1 si mas es mejor, -1 si menos es mejor.
+# Ruido / Rel: diferencias de este tamano (absoluto o relativo al antes) cuentan como "igual".
+$AydFilasPC = @(
+    @{ K = 'Ram'; N = 'RAM usada'; U = 'GB'; Dec = 1; Mejor = -1; Ruido = 0.25; Rel = 0.03 },
+    @{ K = 'Procesos'; N = 'Procesos abiertos'; Dec = 0; Mejor = -1; Ruido = 3; Rel = 0 },
+    @{ K = 'Servicios'; N = 'Servicios corriendo'; Dec = 0; Mejor = -1; Ruido = 2; Rel = 0 },
+    @{ K = 'Inicio'; N = 'Programas que arrancan con Windows'; Dec = 0; Mejor = -1; Ruido = 0; Rel = 0 },
+    @{ K = 'Cpu'; N = 'Uso del procesador'; U = '%'; Dec = 0; Mejor = -1; Ruido = 2; Rel = 0 },
+    @{ K = 'Dns'; N = 'Respuesta del DNS'; U = 'ms'; Dec = 1; Mejor = -1; Ruido = 3; Rel = 0.15 },
+    @{ K = 'Disco'; N = 'Espacio libre en el disco'; U = 'GB'; Dec = 1; Mejor = 1; Ruido = 0.5; Rel = 0 },
+    @{ K = 'Estab'; N = 'Estabilidad de Windows (1 a 10)'; Dec = 1; Mejor = 1; Ruido = 0.15; Rel = 0 }
+)
+$AydFilasJuego = @(
+    @{ K = 'Fps'; N = 'FPS promedio'; Dec = 0; Mejor = 1; Ruido = 1; Rel = 0.03 },
+    @{ K = 'Bajo1'; N = 'FPS del 1 % mas lento'; Dec = 0; Mejor = 1; Ruido = 1; Rel = 0.05 },
+    @{ K = 'Tirones'; N = 'Tirones por minuto'; Dec = 1; Mejor = -1; Ruido = 1; Rel = 0.2 },
+    @{ K = 'Lat'; N = 'Retraso hasta la pantalla'; U = 'ms'; Dec = 1; Mejor = -1; Ruido = 0.5; Rel = 0.05 },
+    @{ K = 'Modo'; N = 'Como llega a la pantalla'; Texto = $true }
+)
+
+function Ayd-Leer {
+    $d = @{ Antes = $null; Despues = $null }
+    try { if (Test-Path -LiteralPath $AydArchivo) { $j = [IO.File]::ReadAllText($AydArchivo) | ConvertFrom-Json; $d.Antes = $j.Antes; $d.Despues = $j.Despues } } catch { }
+    return $d
+}
+function Ayd-Guardar {
+    $o = [pscustomobject]@{ Antes = $script:Ayd.D.Antes; Despues = $script:Ayd.D.Despues }
+    try { [IO.File]::WriteAllText($AydArchivo, (ConvertTo-Json -Depth 5 -InputObject $o), (New-Object Text.UTF8Encoding $false)) } catch { }
+}
+function Ayd-Num($v, [int]$dec) {
+    $s = ([double]$v).ToString('F' + $dec, [Globalization.CultureInfo]::InvariantCulture)
+    if ($script:Idioma -eq 'es-mx') { $s = $s.Replace('.', ',') }
+    return $s
+}
+function Ayd-Modo([string]$m) {
+    # Directo = el juego le pasa la imagen a la pantalla sin pasar por el escritorio de Windows (menos retraso)
+    if ($m -like 'Hardware*') { return (Con-Enie 'Directo') }
+    if ($m -like 'Composed*') { return (Con-Enie 'Por el escritorio') }
+    return $m
+}
+function Ayd-Valor($f, $o) {
+    if (-not $o) { return '' }
+    $v = $o.($f.K)
+    if (($null -eq $v) -or ([string]$v -eq '')) { return '-' }
+    if ($f.Texto) { return (Ayd-Modo $v) }
+    $t = Ayd-Num $v $f.Dec
+    if ($f.U) { $t += ' ' + $f.U }
+    return $t
+}
+# @(texto, color, 1 mejor / -1 peor / 0 igual), o $null si no hay con que comparar
+function Ayd-Cambio($f, $a, $b) {
+    if ((-not $a) -or (-not $b)) { return $null }
+    $va = $a.($f.K); $vb = $b.($f.K)
+    if (($null -eq $va) -or ($null -eq $vb) -or ([string]$va -eq '') -or ([string]$vb -eq '')) { return $null }
+    if ($f.Texto) {
+        $ha = ([string]$va -like 'Hardware*'); $hb = ([string]$vb -like 'Hardware*')
+        if ($ha -eq $hb) { return @((Con-Enie 'Igual'), '#9AA0A6', 0) }
+        if ($hb) { return @((Con-Enie 'Mejor'), '#81C995', 1) }
+        return @((Con-Enie 'Peor'), '#F28B82', -1)
+    }
+    $d = [double]$vb - [double]$va
+    $dr = [math]::Round($d, $f.Dec)
+    $txt = $(if ($dr -gt 0) { '+' } else { '' }) + (Ayd-Num $(if ($dr -eq 0) { 0 } else { $d }) $f.Dec) + $(if ($f.U) { ' ' + $f.U } else { '' })
+    $ruido = [math]::Max([double]$f.Ruido, [double]$f.Rel * [math]::Abs([double]$va))
+    if ([math]::Abs($d) -le $ruido) { return @($txt, '#9AA0A6', 0) }
+    if (($d * $f.Mejor) -gt 0) { return @($txt, '#81C995', 1) }
+    return @($txt, '#F28B82', -1)
+}
+function Ayd-Fecha($o) {
+    if ((-not $o) -or (-not $o.Fecha)) { return '' }
+    try { return ([datetime]::ParseExact([string]$o.Fecha, 'yyyy-MM-dd HH:mm', [Globalization.CultureInfo]::InvariantCulture)).ToString('dd/MM HH:mm') } catch { return '' }
+}
+
+# Tabla: lo medido | antes | despues | cambio
+function Ayd-Celda([string]$t, [int]$col, [string]$color, [bool]$negrita, [double]$tam = 13) {
+    $g = $script:Ayd.Grid
+    $tb = Nuevo-Texto $t $tam $color $negrita
+    $tb.Margin = '0,4,10,4'; $tb.VerticalAlignment = 'Center'
+    if ($col -gt 0) { $tb.TextAlignment = 'Right'; $tb.HorizontalAlignment = 'Right' }
+    [Windows.Controls.Grid]::SetRow($tb, $g.RowDefinitions.Count - 1); [Windows.Controls.Grid]::SetColumn($tb, $col)
+    $g.Children.Add($tb) | Out-Null
+    return $tb
+}
+function Ayd-Fila {
+    $rd = New-Object Windows.Controls.RowDefinition; $rd.Height = [Windows.GridLength]::Auto
+    $script:Ayd.Grid.RowDefinitions.Add($rd)
+}
+function Ayd-Seccion([string]$t) {
+    Ayd-Fila
+    $tb = Ayd-Celda $t 0 '#60A5FA' $true 12.5
+    $tb.Margin = '0,14,0,2'
+    [Windows.Controls.Grid]::SetColumnSpan($tb, 4)
+}
+function Ayd-Filas($filas, $a, $b, $comparar) {
+    $cuenta = @(0, 0, 0)
+    foreach ($f in $filas) {
+        Ayd-Fila
+        Ayd-Celda $f.N 0 '#C3C8D0' $false | Out-Null
+        Ayd-Celda (Ayd-Valor $f $a) 1 '#FFFFFF' $false | Out-Null
+        Ayd-Celda (Ayd-Valor $f $b) 2 '#FFFFFF' $false | Out-Null
+        if ($comparar) {
+            $c = Ayd-Cambio $f $a $b
+            if ($c) {
+                Ayd-Celda $c[0] 3 $c[1] $true | Out-Null
+                if ($c[2] -gt 0) { $cuenta[0]++ } elseif ($c[2] -lt 0) { $cuenta[1]++ } else { $cuenta[2]++ }
+            }
+        }
+    }
+    return , $cuenta
+}
+function Ayd-Tabla {
+    $A = $script:Ayd
+    $g = $A.Grid
+    $g.Children.Clear(); $g.RowDefinitions.Clear()
+    $an = $A.D.Antes; $de = $A.D.Despues
+    Ayd-Fila
+    Ayd-Celda '' 0 '#9AA0A6' $true 12 | Out-Null
+    Ayd-Celda ((Con-Enie 'Antes de aplicar') + $(if ($an) { "`n" + (Ayd-Fecha $an) } else { '' })) 1 '#9AA0A6' $true 12 | Out-Null
+    Ayd-Celda ((Con-Enie 'Despues de aplicar') + $(if ($de) { "`n" + (Ayd-Fecha $de) } else { '' })) 2 '#9AA0A6' $true 12 | Out-Null
+    Ayd-Celda 'Cambio' 3 '#9AA0A6' $true 12 | Out-Null
+    Ayd-Seccion 'Tu PC'
+    $tot = Ayd-Filas $AydFilasPC $an $de $true
+    $ja = $(if ($an) { $an.Juego } else { $null }); $jd = $(if ($de) { $de.Juego } else { $null })
+    if ($ja -or $jd) {
+        $nombres = @(@($ja, $jd) | Where-Object { $_ } | ForEach-Object { [string]$_.Exe } | Select-Object -Unique)
+        Ayd-Seccion ((Con-Enie 'Jugando:') + ' ' + ($nombres -join ' / '))
+        $igual = ($ja -and $jd -and ([string]$ja.Exe -eq [string]$jd.Exe))
+        $tj = Ayd-Filas $AydFilasJuego $ja $jd $igual
+        for ($i = 0; $i -lt 3; $i++) { $tot[$i] += $tj[$i] }
+        if ($ja -and $jd -and (-not $igual)) {
+            Ayd-Fila
+            $tb = Ayd-Celda 'Mediste juegos distintos: los FPS no se pueden comparar. Medi el despues con el mismo juego.' 0 '#E5B567' $false 12.5
+            [Windows.Controls.Grid]::SetColumnSpan($tb, 4)
+        }
+    }
+    $A.Total = $tot
+}
+
+function Ayd-Botones {
+    $A = $script:Ayd
+    $corre = [bool]$A.Fase
+    $A.BAntes.IsEnabled = -not $corre
+    $A.BDesp.IsEnabled = (-not $corre) -and [bool]$A.D.Antes
+    $A.BBorrar.IsEnabled = (-not $corre) -and ([bool]$A.D.Antes -or [bool]$A.D.Despues)
+    $A.Chk.IsEnabled = -not $corre
+    # El boton principal (celeste) es el que toca ahora: el antes si no hay, el despues si ya esta el antes
+    foreach ($b in $A.BAntes, $A.BDesp) { $b.ClearValue([Windows.Controls.Control]::BackgroundProperty); $b.ClearValue([Windows.Controls.Control]::ForegroundProperty) }
+    $p = $(if ($A.D.Antes) { $A.BDesp } else { $A.BAntes })
+    $p.Background = (Pincel '#60A5FA'); $p.Foreground = (Pincel '#0B1B33')
+}
+function Ayd-Estado([string]$t, [string]$color = '#9AA0A6') {
+    $A = $script:Ayd
+    $A.Estado.Text = $t
+    $A.Estado.Foreground = $script:bc.ConvertFromString((Tema-Letra $color))
+}
+function Ayd-Resumen {
+    $A = $script:Ayd
+    if (-not ($A.D.Antes -and $A.D.Despues)) { return '' }
+    return ((Con-Enie 'Mejoro:') + ' ' + $A.Total[0] + '    ' + (Con-Enie 'Empeoro:') + ' ' + $A.Total[1] + '    ' + (Con-Enie 'Igual:') + ' ' + $A.Total[2])
+}
+function Ayd-Pito([int]$hz) { try { [console]::Beep($hz, 180) } catch { } }
+
+function Ayd-Correr($sync) {
+    $ps = [powershell]::Create()
+    [void]$ps.AddScript($CodigoAyd).AddArgument($sync)
+    $script:Ayd.Run = @{ PS = $ps; H = $ps.BeginInvoke(); Sync = $sync }
+}
+function Ayd-CerrarRun {
+    $r = $script:Ayd.Run
+    if (-not $r) { return }
+    try { if ($r.H.IsCompleted) { [void]$r.PS.EndInvoke($r.H) } else { [void]$r.PS.BeginStop($null, $null) } } catch { }
+    try { $r.PS.Dispose() } catch { }
+    $script:Ayd.Run = $null
+}
+# Si PresentMon se corta a la fuerza, su sesion de eventos de Windows queda abierta: se cierra con el mismo PresentMon
+function Ayd-CortarPm {
+    $A = $script:Ayd
+    if ((-not $A.Pm) -or $A.Pm.HasExited) { return }
+    try { $A.Pm.Kill() } catch { }
+    $fs = Pm-Abrir
+    if (-not $fs) { return }
+    try {
+        $si = New-Object Diagnostics.ProcessStartInfo
+        $si.FileName = $PmRuta; $si.UseShellExecute = $false; $si.CreateNoWindow = $true
+        $si.Arguments = '--terminate_existing_session --session_name BrioFPS'
+        [void][Diagnostics.Process]::Start($si)
+    } catch { } finally { $fs.Close() }
+}
+function Ayd-SacarCsv {
+    $A = $script:Ayd
+    if ($A.Csv) { Remove-Item -LiteralPath $A.Csv -Force -ErrorAction SilentlyContinue; $A.Csv = $null }
+}
+
+function Ayd-Medir([string]$cual) {
+    $A = $script:Ayd
+    if ($A.Fase) { return }
+    if (($cual -eq 'Antes') -and $A.D.Antes) {
+        if (-not (Confirmar 'Medir el antes' 'Ya tenes un antes guardado. Si medis de nuevo, se reemplaza y se borra el despues.' 'Medir de nuevo' '#60A5FA' 'Cancelar')) { return }
+    }
+    $A.Cual = $cual; $A.ConJuego = ($A.Chk.IsChecked -eq $true); $A.ErrJuego = $null; $A.Foto = $null
+    $sync = [hashtable]::Synchronized(@{ Modo = 'foto'; FuncInicio = $FuncInicio; BajarPm = $false; PmUrl = $PmUrl; PmSha = $PmSha; PmRuta = $PmRuta; Listo = $false; Prog = 0.0 })
+    if ($A.ConJuego) { $fs = Pm-Abrir; if ($fs) { $fs.Close() } else { $sync.BajarPm = $true } }
+    $A.Fase = 'foto'
+    Ayd-Botones
+    Ayd-Estado 'Midiendo tu PC: no toques nada unos 20 segundos...' '#60A5FA'
+    Ayd-Correr $sync
+    $A.Timer.Start()
+}
+function Ayd-EmpezarJuego {
+    $A = $script:Ayd
+    $A.PanelJuego.Visibility = 'Collapsed'
+    $fs = Pm-Abrir
+    if (-not $fs) { $A.ErrJuego = 'El PresentMon de esta PC no es identico al de Intel: no se usa.'; Ayd-Terminar; return }
+    $A.Csv = Join-Path $env:TEMP ('brio_fps_' + [guid]::NewGuid().ToString('N') + '.csv')
+    try {
+        # Sin ventana y guardando lo que escribe, para mostrar el motivo si no puede medir
+        $si = New-Object Diagnostics.ProcessStartInfo
+        $si.FileName = $PmRuta; $si.UseShellExecute = $false; $si.CreateNoWindow = $true
+        $si.RedirectStandardError = $true; $si.RedirectStandardOutput = $true
+        $si.Arguments = '--output_file "' + $A.Csv + '" --delay ' + $AydEspera + ' --timed ' + $AydDura + ' --terminate_after_timed --v2_metrics --no_console_stats --stop_existing_session --session_name BrioFPS --no_track_input'
+        $A.Pm = [Diagnostics.Process]::Start($si)
+        $A.PmErr = $A.Pm.StandardError.ReadToEndAsync(); $A.PmOut = $A.Pm.StandardOutput.ReadToEndAsync()
+    } catch { $A.ErrJuego = ((Con-Enie 'PresentMon no pudo arrancar:') + ' ' + $_.Exception.Message); $fs.Close(); Ayd-Terminar; return }
+    $fs.Close()
+    $A.Inicio = Get-Date; $A.Pito = $false
+    $A.Fase = 'juego'
+    Ayd-Botones
+    $A.Timer.Start()
+}
+function Ayd-SaltearJuego {
+    $A = $script:Ayd
+    $A.PanelJuego.Visibility = 'Collapsed'
+    Ayd-Terminar
+}
+function Ayd-Terminar {
+    $A = $script:Ayd
+    $A.Timer.Stop()
+    if ($A.Foto) {
+        if ($A.Cual -eq 'Antes') { $A.D.Antes = $A.Foto; $A.D.Despues = $null } else { $A.D.Despues = $A.Foto }
+        Ayd-Guardar
+    }
+    $A.Fase = $null
+    Ayd-Tabla
+    Ayd-Botones
+    $t = $(if ($A.Cual -eq 'Antes') { (Con-Enie 'Listo: se guardo el antes. Aplica lo que quieras, reinicia la PC y despues toca Medir el despues.') } else { (Con-Enie 'Listo: se guardo el despues.') + '    ' + (Ayd-Resumen) })
+    if ($A.ErrJuego) { Ayd-Estado ((Con-Enie $A.ErrJuego) + "`n" + $t) '#E5B567' } else { Ayd-Estado $t '#81C995' }
+}
+function Ayd-Tick {
+    $A = $script:Ayd
+    if ($A.Fase -eq 'foto') {
+        $s = $A.Run.Sync
+        if (-not $s.Listo) {
+            if ($s.Paso -eq 'bajar') { Ayd-Estado ((Con-Enie 'Bajando PresentMon de Intel...') + ' ' + [int](100 * $s.Prog) + ' %') '#60A5FA' }
+            return
+        }
+        Ayd-CerrarRun
+        if (-not $s.Res) { $A.Fase = $null; $A.Timer.Stop(); Ayd-Botones; Ayd-Estado ((Con-Enie 'No se pudo medir la PC:') + ' ' + $s.Error) '#F28B82'; return }
+        $A.Foto = [pscustomobject]$s.Res
+        if (-not $A.ConJuego) { Ayd-Terminar; return }
+        if ($s.PmError) {
+            $A.ErrJuego = $(if ($s.PmError -eq 'distinto') { 'El PresentMon bajado no es identico al de Intel: no se usa.' } else { (Con-Enie 'No se pudo bajar PresentMon:') + ' ' + $s.PmError })
+            Ayd-Terminar; return
+        }
+        # La PC ya esta medida: ahora el usuario abre el juego y avisa cuando esta jugando
+        $A.Timer.Stop()
+        $A.Fase = 'esperar'
+        $A.PanelJuego.Visibility = 'Visible'
+        Ayd-Estado 'Tu PC ya esta medida. Falta el juego.' '#60A5FA'
+        return
+    }
+    if ($A.Fase -eq 'juego') {
+        $seg = ((Get-Date) - $A.Inicio).TotalSeconds
+        if ($seg -lt $AydEspera) { Ayd-Estado ((Con-Enie 'Volve al juego: empieza a medir en') + ' ' + [int][math]::Ceiling($AydEspera - $seg) + ' s') '#60A5FA' }
+        else {
+            if (-not $A.Pito) { $A.Pito = $true; Ayd-Pito 880 }
+            Ayd-Estado ((Con-Enie 'Midiendo el juego: juga normal. Quedan') + ' ' + [int][math]::Max(0, [math]::Ceiling($AydEspera + $AydDura - $seg)) + ' s') '#60A5FA'
+        }
+        if ((-not $A.Pm.HasExited) -and ($seg -lt ($AydEspera + $AydDura + 30))) { return }
+        Ayd-CortarPm
+        Ayd-Pito 1320
+        if ((-not $A.Csv) -or (-not (Test-Path -LiteralPath $A.Csv))) {
+            # El motivo lo da PresentMon (en ingles): la primera linea que empieza con "error"
+            $mot = ''
+            try { if ($A.PmErr.Wait(2000)) { $mot = @(([string]$A.PmErr.Result + "`n" + [string]$A.PmOut.Result) -split "`r?`n" | Where-Object { $_ -match '^\s*error' })[0] } } catch { }
+            $A.ErrJuego = (Con-Enie 'PresentMon no pudo medir el juego.') + $(if ($mot) { ' ' + $mot.Trim() } else { '' })
+            Ayd-SacarCsv; Ayd-Terminar; return
+        }
+        $juegos = @()
+        try { $ls = Leer-Listas; $juegos = @(@($ls.juegos) + @(Leer-Vistos) | Where-Object { $_ } | Select-Object -Unique) } catch { }
+        $A.Fase = 'leer'
+        Ayd-Estado 'Leyendo lo que midio PresentMon...' '#60A5FA'
+        Ayd-Correr ([hashtable]::Synchronized(@{ Modo = 'fps'; Csv = $A.Csv; Juegos = $juegos; Listo = $false }))
+        return
+    }
+    if ($A.Fase -eq 'leer') {
+        $s = $A.Run.Sync
+        if (-not $s.Listo) { return }
+        Ayd-CerrarRun
+        Ayd-SacarCsv
+        if ($s.Res) { $A.Foto | Add-Member -NotePropertyName Juego -NotePropertyValue ([pscustomobject]$s.Res) -Force }
+        elseif ($s.Error -eq 'sinjuego') { $A.ErrJuego = 'No vi ningun juego: tiene que estar en pantalla al menos 15 segundos del minuto.' }
+        else { $A.ErrJuego = (Con-Enie 'No se pudo leer lo que midio PresentMon:') + ' ' + $s.Error }
+        Ayd-Terminar
+    }
+}
+
+function Abrir-AntesDespues {
+    $script:Ayd = @{ D = (Ayd-Leer); Fase = $null; Run = $null; Pm = $null; Csv = $null; Total = @(0, 0, 0) }
+    $A = $script:Ayd
+    $w = Nuevo-Dialogo 720
+    # Alto para que entre la tabla entera, sin pasarse de la pantalla
+    $w.SizeToContent = 'Manual'; $w.Height = [math]::Min(780, [Windows.SystemParameters]::WorkArea.Height - 40)
+    $dock = New-Object Windows.Controls.DockPanel
+    $cab = New-Object Windows.Controls.StackPanel
+    [Windows.Controls.DockPanel]::SetDock($cab, 'Top')
+    $cab.Children.Add((Nuevo-Texto 'Antes y despues' 17 '#FFFFFF' $true)) | Out-Null
+    $msg = Nuevo-Texto '1. Antes de aplicar opciones, toca Medir el antes. 2. Aplica lo que quieras y reinicia la PC. 3. Toca Medir el despues y compara. Para que sea justo, medi las dos veces con lo mismo abierto (mejor, nada).' 13 '#C3C8D0' $false
+    $msg.Margin = '0,6,0,8'; $msg.LineHeight = 19
+    $cab.Children.Add($msg) | Out-Null
+    $chk = New-Object Windows.Controls.CheckBox
+    $chk.Margin = '0,2,0,4'; $chk.VerticalContentAlignment = 'Center'; $chk.IsChecked = $true
+    $chk.Content = (Nuevo-Texto 'Medir tambien jugando (1 minuto, con PresentMon de Intel)' 12.5 '#C3C8D0' $false)
+    $chk.ToolTip = (Con-Enie 'PresentMon es gratis y de Intel: lee los eventos de Windows, no se mete en el juego y los antitrampas no lo marcan. Se baja la primera vez (1 MB).')
+    $cab.Children.Add($chk) | Out-Null
+    $A.Chk = $chk
+    $dock.Children.Add($cab) | Out-Null
+
+    $abajo = New-Object Windows.Controls.StackPanel
+    [Windows.Controls.DockPanel]::SetDock($abajo, 'Bottom')
+    # Aparece cuando la PC ya esta medida y falta el juego
+    $pj = New-Object Windows.Controls.Border
+    $pj.CornerRadius = 10; $pj.Padding = '14,10'; $pj.Margin = '0,10,0,0'; $pj.Visibility = 'Collapsed'
+    $pj.Background = (Pincel '#18243A'); $pj.BorderBrush = (Pincel '#60A5FA'); $pj.BorderThickness = 1
+    $spj = New-Object Windows.Controls.StackPanel
+    $tj = Nuevo-Texto 'Ahora abri el juego y entra a la parte que quieras comparar (siempre la misma). Cuando estes jugando, volve aca y toca Empezar: tenes 10 segundos para volver al juego y despues mide 1 minuto. Suena un pitido al empezar y otro al terminar.' 12.5 '#C3C8D0' $false
+    $tj.LineHeight = 18
+    $spj.Children.Add($tj) | Out-Null
+    $bSal = Nuevo-Boton 'Saltear el juego'
+    $bSal.Add_Click({ Ayd-SaltearJuego })
+    $bEmp = Nuevo-Boton 'Empezar a medir el juego' '#60A5FA'
+    $bEmp.Add_Click({ Ayd-EmpezarJuego })
+    $spj.Children.Add((Fila-Botones @() @($bSal, $bEmp))) | Out-Null
+    $pj.Child = $spj
+    $abajo.Children.Add($pj) | Out-Null
+    $A.PanelJuego = $pj
+    $est = Nuevo-Texto '' 12.5 '#9AA0A6' $false
+    $est.Margin = '0,10,0,0'; $est.LineHeight = 18
+    $abajo.Children.Add($est) | Out-Null
+    $A.Estado = $est
+    $pie = Nuevo-Texto 'La estabilidad sale del historial de confiabilidad de Windows: baja cuando algo se cuelga y tarda dias en volver a subir, asi que mirala una semana despues. Los FPS cambian segun la parte del juego: medi siempre en el mismo lugar.' 11.5 '#7D8590' $false
+    $pie.Margin = '0,8,0,0'; $pie.LineHeight = 16
+    $abajo.Children.Add($pie) | Out-Null
+    $bBor = Nuevo-Boton 'Borrar las medidas'
+    $bBor.Add_Click({
+        if (-not (Confirmar 'Borrar las medidas' 'Se borran el antes y el despues guardados.' 'Borrar' '#B3412F' 'Cancelar')) { return }
+        $script:Ayd.D = @{ Antes = $null; Despues = $null }
+        Remove-Item -LiteralPath $AydArchivo -Force -ErrorAction SilentlyContinue
+        Ayd-Tabla; Ayd-Botones; Ayd-Estado ''
+    })
+    $bAn = Nuevo-Boton 'Medir el antes'
+    $bAn.Add_Click({ Ayd-Medir 'Antes' })
+    $bDe = Nuevo-Boton 'Medir el despues'
+    $bDe.Add_Click({ Ayd-Medir 'Despues' })
+    $bOk = Nuevo-Boton 'Cerrar'; $bOk.IsCancel = $true
+    $bOk.Add_Click({ [Windows.Window]::GetWindow($this).DialogResult = $true })
+    $abajo.Children.Add((Fila-Botones @($bBor) @($bOk, $bAn, $bDe))) | Out-Null
+    $A.BAntes = $bAn; $A.BDesp = $bDe; $A.BBorrar = $bBor
+    $dock.Children.Add($abajo) | Out-Null
+
+    $g = New-Object Windows.Controls.Grid
+    foreach ($ancho in '*', '130', '130', '110') {
+        $cd = New-Object Windows.Controls.ColumnDefinition
+        $cd.Width = $(if ($ancho -eq '*') { New-Object Windows.GridLength 1, ([Windows.GridUnitType]::Star) } else { New-Object Windows.GridLength ([double]$ancho) })
+        $g.ColumnDefinitions.Add($cd)
+    }
+    $A.Grid = $g
+    $sv = New-Object Windows.Controls.ScrollViewer
+    $sv.VerticalScrollBarVisibility = 'Auto'
+    Scroll-Suave $sv
+    $sv.Content = $g
+    $dock.Children.Add($sv) | Out-Null
+
+    $A.Timer = New-Object Windows.Threading.DispatcherTimer
+    $A.Timer.Interval = [TimeSpan]::FromMilliseconds(250)
+    $A.Timer.Add_Tick({ Ayd-Tick })
+    Ayd-Tabla
+    Ayd-Botones
+    if ($A.D.Antes -and $A.D.Despues) { Ayd-Estado (Ayd-Resumen) '#C3C8D0' }
+    elseif ($A.D.Antes) { Ayd-Estado ((Con-Enie 'Ya tenes el antes. Aplica lo que quieras, reinicia la PC y toca Medir el despues.')) '#C3C8D0' }
+    $w.Content.Child = $dock
+    try { [void]$w.ShowDialog() }
+    finally {
+        # Si cerras en medio de una medida, se corta todo y no se guarda nada a medias
+        $A.Timer.Stop()
+        Ayd-CortarPm
+        Ayd-CerrarRun
+        Ayd-SacarCsv
+        $script:Ayd = $null
+    }
+}
+
+$bAyd = Nuevo-Boton 'Abrir' '#60A5FA'
+$bAyd.Add_Click({ Abrir-AntesDespues })
+$spH.Children.Add((Nueva-Herramienta 'Antes y despues' 'mide como anda tu PC (RAM, procesos, programas de inicio, procesador, DNS y estabilidad) y, si queres, los FPS de un juego, antes de aplicar opciones y despues. Te muestra lado a lado que mejoro y que no.' 'ves con numeros si lo que aplicaste sirvio en tu PC, en vez de creerlo.' 'para medir FPS baja PresentMon de Intel (gratis, 1 MB) la primera vez. Los FPS cambian segun la parte del juego: medi las dos veces en el mismo lugar.' @($bAyd))) | Out-Null
+
 
 $bAcc = Nuevo-Boton 'Elegir cuenta para borrar' '#B3412F'; $bAcc.Tag = 'ms_acc=S'
 $spH.Children.Add((Nueva-Herramienta 'Borrar una cuenta de esta PC' 'te muestra las otras cuentas de la PC (usuarios de Windows y cuentas de Microsoft vinculadas) y borras la que elijas. Tu cuenta actual no aparece.' 'limpia cuentas viejas que ya no usas.' 'si tambien borras su carpeta, se pierden sus archivos.' @($bAcc))) | Out-Null
@@ -5368,7 +6887,7 @@ $secApp = ''; $gridApp = $null
 foreach ($ap in $AppsRec) {
     if ($ap.Sec -ne $secApp) {
         $secApp = $ap.Sec; $spApps.Children.Add((Nueva-Seccion $secApp $ap.Color)) | Out-Null
-        $gridApp = New-Object Windows.Controls.Primitives.UniformGrid; $gridApp.Columns = 2
+        $gridApp = Nueva-Grilla 3 340
         $spApps.Children.Add($gridApp) | Out-Null
     }
     $gridApp.Children.Add((Nueva-AppRec $ap)) | Out-Null
@@ -5418,16 +6937,66 @@ function Inicio-Fila([string]$marca, [bool]$esIcono, [string]$color, [string]$no
     return $g
 }
 
-# Presentacion
+# Presentacion: titulo grande directo sobre el fondo, que hace la app y dos botones para entrar
 $hola = New-Object Windows.Controls.StackPanel
-$h1 = Nuevo-Texto 'Optimizador gratis para Windows 10 y 11.' 17 '#FFFFFF' $true
+$hola.Margin = '0,6,0,22'
+$h1 = Nuevo-Texto 'Optimizador gratis para Windows 10 y 11.' 26 '#FFFFFF' $true
 $hola.Children.Add($h1) | Out-Null
-$h2 = Nuevo-Texto 'Saca lo que sobra de Windows, lo prepara para jugar con menos latencia y libera espacio. Antes de tocar nada, lee tu PC: lo que ya tenes aplicado lo marca, y lo que no es compatible queda en gris y se saltea solo. Cada opcion te explica que hace, que ganas y que perdes.' 13 '#C3C8D0' $false
-$h2.Margin = '0,6,0,0'; $h2.LineHeight = 20
+$h2 = Nuevo-Texto 'Saca lo que sobra de Windows, lo prepara para jugar con menos latencia y libera espacio. Antes de tocar nada, lee tu PC: lo que ya tenes aplicado lo marca, y lo que no es compatible queda en gris y se saltea solo. Cada opcion te explica que hace, que ganas y que perdes.' 13.5 '#A9B0BD' $false
+$h2.Margin = '0,8,0,0'; $h2.LineHeight = 21; $h2.MaxWidth = 860; $h2.HorizontalAlignment = 'Left'
 $hola.Children.Add($h2) | Out-Null
-$cHola = Inicio-Caja '' $hola
-Caja-Borde $cHola '#60A5FA'
-$spI.Children.Add($cHola) | Out-Null
+$filaHola = New-Object Windows.Controls.WrapPanel
+$filaHola.Margin = '0,8,0,0'
+$bHola1 = Nuevo-Boton 'Empezar con un perfil' '#60A5FA'
+$bHola1.FontWeight = 'SemiBold'; $bHola1.Padding = '20,10'
+$bHola1.Add_Click({ Ir-A 'Perfiles' })
+$filaHola.Children.Add($bHola1) | Out-Null
+$bHola2 = Nuevo-Boton 'Elegir opcion por opcion'
+$bHola2.Padding = '20,10'
+$bHola2.Add_Click({ Ir-A 'Gaming' })
+$filaHola.Children.Add($bHola2) | Out-Null
+$hola.Children.Add($filaHola) | Out-Null
+$spI.Children.Add($hola) | Out-Null
+
+# Accesos: una tarjeta por seccion, que te lleva ahi con un toque
+function Inicio-Acceso([string]$pag, [int]$icono, [string]$color, [string]$nombre, [string]$texto) {
+    $c = Nueva-Caja
+    $c.Padding = '16,14'; $c.Margin = '0,0,10,10'; $c.Cursor = 'Hand'
+    $c.Tag.Ir = $pag
+    $col = Color-Tema $color
+    $sp = New-Object Windows.Controls.StackPanel
+    $ic = New-Object Windows.Controls.Border
+    $ic.Width = 38; $ic.Height = 38; $ic.CornerRadius = 10; $ic.HorizontalAlignment = 'Left'
+    $ic.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromArgb(46, $col.R, $col.G, $col.B))
+    $g = New-Object Windows.Controls.TextBlock
+    $g.Text = [string][char]$icono; $g.FontFamily = 'Segoe MDL2 Assets'; $g.FontSize = 17; $g.Foreground = (Pincel (Tema-Letra $color)); $g.HorizontalAlignment = 'Center'; $g.VerticalAlignment = 'Center'
+    $ic.Child = $g
+    $sp.Children.Add($ic) | Out-Null
+    $t = Nuevo-Texto $nombre 14.5 '#FFFFFF' $true
+    $t.Margin = '0,12,0,0'
+    $sp.Children.Add($t) | Out-Null
+    $d = New-Object Windows.Controls.TextBlock
+    $tx = (Con-Enie $texto)
+    if ($tx) { $tx = $tx.Substring(0, 1).ToUpper() + $tx.Substring(1) }
+    $d.Text = $tx; $d.TextWrapping = 'Wrap'; $d.FontSize = 12.5; $d.LineHeight = 18; $d.Foreground = (Pincel '#9AA0A6'); $d.Margin = '0,4,0,0'
+    $sp.Children.Add($d) | Out-Null
+    $c.Child = $sp
+    $c.Add_MouseLeftButtonUp({ param($sd, $e) $e.Handled = $true; Ir-A $sd.Tag.Ir })
+    return $c
+}
+$tAcc = Nuevo-Texto 'Elegi por donde empezar' 16 '#FFFFFF' $true
+$tAcc.Margin = '0,0,0,12'
+$spI.Children.Add($tAcc) | Out-Null
+$gAcc = Nueva-Grilla 4 230
+$gAcc.Margin = '0,0,0,14'
+$gAcc.Children.Add((Inicio-Acceso 'Perfiles' 0xE77B '#60A5FA' 'Perfiles' 'combos listos, de Seguro a Full Optimizado, que se aplican con un toque.')) | Out-Null
+$gAcc.Children.Add((Inicio-Acceso 'Debloat' 0xE72E '#81C995' 'Debloat y privacidad' 'publicidad, telemetria, IA de Windows, apps basura y apps de inicio que no hacen falta.')) | Out-Null
+$gAcc.Children.Add((Inicio-Acceso 'Gaming' 0xE7FC '#60A5FA' 'Zona gamer' 'mouse, prioridad y afinidad para tus juegos, energia, red, DNS y mas.')) | Out-Null
+$gAcc.Children.Add((Inicio-Acceso 'Limpieza' 0xE74D '#60A5FA' 'Limpiar cache' 'temporales, cache de Windows Update, shaders y otras cosas que ocupan espacio.')) | Out-Null
+$gAcc.Children.Add((Inicio-Acceso 'Herr' 0xE90F '#E5B567' 'Herramientas' 'drivers recomendados, actualizar Windows, entrar sin contrasena y mas.')) | Out-Null
+$gAcc.Children.Add((Inicio-Acceso 'Apps' 0xE7B8 '#60A5FA' 'Apps recomendadas' 'programas gratis para revisar, cuidar y limpiar tu PC.')) | Out-Null
+$gAcc.Children.Add((Inicio-Acceso 'Adicional' 0xE713 '#60A5FA' 'Configs recomendadas' 'configs de juegos y apps que subo a GitHub, con sus instrucciones.')) | Out-Null
+$spI.Children.Add($gAcc) | Out-Null
 
 # Novedades: los cambios de la ultima version, sacados de CHANGELOG.md.
 # El changelog esta en espanol y se muestra tal cual (no pasa por la traduccion).
@@ -5480,6 +7049,7 @@ function Texto-Md([string]$t, [double]$tam, [string]$color) {
 }
 
 $novedades = Leer-Novedades
+$cajaNov = $null
 if ($novedades) {
     $spNov = New-Object Windows.Controls.StackPanel
     foreach ($ln in $novedades.Lineas) {
@@ -5519,47 +7089,25 @@ if ($novedades) {
     $verTodo.Margin = '0,4,0,0'; $verTodo.Cursor = [Windows.Input.Cursors]::Hand; $verTodo.TextDecorations = [Windows.TextDecorations]::Underline
     $verTodo.Add_MouseLeftButtonDown({ param($sd, $e) $e.Handled = $true; Abrir-Normal $novedades.Url })
     $spNov.Children.Add($verTodo) | Out-Null
-    $spI.Children.Add((Inicio-Caja ('Novedades de la version ' + $novedades.Version) $spNov)) | Out-Null
+    $cajaNov = Inicio-Caja ('Novedades de la version ' + $novedades.Version) $spNov
 }
 
-# Como se usa
+# Como se usa y Antes de empezar, uno al lado del otro
 $pasos = New-Object Windows.Controls.StackPanel
 $pasos.Children.Add((Inicio-Fila '1' $false '#60A5FA' 'Elegi una seccion en la barra de la izquierda.' 'Si no sabes por donde empezar, anda a Perfiles.')) | Out-Null
-$pasos.Children.Add((Inicio-Fila '2' $false '#60A5FA' 'Marca lo que quieras.' 'Toca cualquier parte de una opcion para marcarla. Lo que marques en Debloat y en Gaming se junta.')) | Out-Null
+$pasos.Children.Add((Inicio-Fila '2' $false '#60A5FA' 'Marca lo que quieras.' 'Toca el interruptor o cualquier parte de la opcion. Lo que marques en Debloat y en Gaming se junta.')) | Out-Null
 $pasos.Children.Add((Inicio-Fila '3' $false '#81C995' 'Toca Aplicar.' 'Antes te ofrece crear un punto de restauracion. Casi todo se deshace despues con Restablecer.')) | Out-Null
-$spI.Children.Add((Inicio-Caja 'Como se usa' $pasos)) | Out-Null
-
-# Que hay en cada seccion
-$secs = New-Object Windows.Controls.StackPanel
-$secs.Children.Add((Inicio-Fila ([string][char]0xE77B) $true '#60A5FA' 'Perfiles:' 'combos listos, de Seguro a Full Optimizado, que se aplican con un toque.')) | Out-Null
-$secs.Children.Add((Inicio-Fila ([string][char]0xE72E) $true '#81C995' 'Debloat y privacidad:' 'publicidad, telemetria, IA de Windows, apps basura y apps de inicio que no hacen falta.')) | Out-Null
-$secs.Children.Add((Inicio-Fila ([string][char]0xE7FC) $true '#60A5FA' 'Zona gamer:' 'mouse, prioridad y afinidad para tus juegos, energia, red, DNS y mas.')) | Out-Null
-$secs.Children.Add((Inicio-Fila ([string][char]0xE74D) $true '#60A5FA' 'Limpiar cache:' 'temporales, cache de Windows Update, shaders y otras cosas que ocupan espacio.')) | Out-Null
-$secs.Children.Add((Inicio-Fila ([string][char]0xE90F) $true '#E5B567' 'Herramientas:' 'drivers recomendados, actualizar Windows, entrar sin contrasena y mas.')) | Out-Null
-$secs.Children.Add((Inicio-Fila ([string][char]0xE7B8) $true '#60A5FA' 'Apps recomendadas:' 'programas gratis para revisar, cuidar y limpiar tu PC.')) | Out-Null
-$secs.Children.Add((Inicio-Fila ([string][char]0xE713) $true '#60A5FA' 'Configs recomendadas:' 'configs de juegos y apps que subo a GitHub, con sus instrucciones.')) | Out-Null
-$spI.Children.Add((Inicio-Caja 'Que hay en cada seccion' $secs)) | Out-Null
-
-# Antes de empezar
 $ojo = New-Object Windows.Controls.StackPanel
-$ojo.Children.Add((Inicio-Fila $Aviso $false '#E5B567' 'Las opciones en amarillo pueden dar problemas en algunas PCs.' 'Pasa el mouse por encima y te dice por que.')) | Out-Null
-$ojo.Children.Add((Inicio-Fila ([string][char]0xE896) $true $ColorDrv 'Las opciones en violeta necesitan drivers.' 'Si te faltan, la app te avisa y te lleva a Herramientas a buscarlos.')) | Out-Null
+$ojo.Children.Add((Inicio-Fila $Aviso $false '#E5B567' 'Las opciones con la etiqueta "Puede dar problemas" pueden fallar en algunas PCs.' 'Toca "Ver detalles" y te dice por que.')) | Out-Null
+$ojo.Children.Add((Inicio-Fila ([string][char]0xE896) $true $ColorDrv 'Las opciones con "Necesita drivers" usan drivers que quizas no tengas.' 'Si te faltan, la app te avisa y te lleva a Herramientas a buscarlos.')) | Out-Null
 $ojo.Children.Add((Inicio-Fila ([string][char]0xE838) $true '#9AA0A6' 'Todo lo que se cambia queda anotado.' 'Lo ves con "Abrir carpeta de logs", abajo a la izquierda.')) | Out-Null
-$spI.Children.Add((Inicio-Caja 'Antes de empezar' $ojo)) | Out-Null
-
-# Flechita que apunta a la barra de la izquierda
-$fila = New-Object Windows.Controls.StackPanel
-$fila.Orientation = 'Horizontal'; $fila.Margin = '4,4,0,8'
-$fl = New-Object Windows.Controls.TextBlock
-$fl.Text = [string][char]0xE72B; $fl.FontFamily = 'Segoe MDL2 Assets'; $fl.FontSize = 16; $fl.Foreground = (Pincel (Tema-Letra '#60A5FA')); $fl.VerticalAlignment = 'Center'; $fl.Margin = '0,0,10,0'
-$tfl = New-Object Windows.Media.TranslateTransform
-$fl.RenderTransform = $tfl
-$anFl = [Windows.Media.Animation.DoubleAnimation]::new(0, -7, [Windows.Duration]::new([TimeSpan]::FromMilliseconds(650)))
-$anFl.AutoReverse = $true; $anFl.RepeatBehavior = [Windows.Media.Animation.RepeatBehavior]::Forever; $anFl.EasingFunction = $script:Suave
-$tfl.BeginAnimation([Windows.Media.TranslateTransform]::XProperty, $anFl)
-$fila.Children.Add($fl) | Out-Null
-$fila.Children.Add((Nuevo-Texto 'Elegi una seccion a la izquierda para empezar.' 14 '#60A5FA' $true)) | Out-Null
-$spI.Children.Add($fila) | Out-Null
+$gUso = Nueva-Grilla 2 380
+$cUso = Inicio-Caja 'Como se usa' $pasos; $cUso.Margin = '0,0,10,10'
+$cOjo = Inicio-Caja 'Antes de empezar' $ojo; $cOjo.Margin = '0,0,10,10'
+$gUso.Children.Add($cUso) | Out-Null
+$gUso.Children.Add($cOjo) | Out-Null
+$spI.Children.Add($gUso) | Out-Null
+if ($cajaNov) { $cajaNov.Margin = '0,0,10,10'; $spI.Children.Add($cajaNov) | Out-Null }
 $Paginas.Inicio = $spI
 
 # Corre aparte para que la ventana no se trabe: 'lista' lee los repos y 'bajar' descarga uno al escritorio
@@ -5777,7 +7325,7 @@ function Mostrar-Configs($lista) {
     if (@($lista).Count -eq 0) {
         Cfg-Mensaje 0xE8F1 'Vacio por ahora...' 'Todavia no subi ninguna config. Estoy armando las primeras: volve pronto que van a aparecer aca.' $ColorAdic
     } else {
-        $gC = New-Object Windows.Controls.Primitives.UniformGrid; $gC.Columns = 2
+        $gC = Nueva-Grilla 3 340
         foreach ($c in @($lista)) { $cc = Nueva-Config $c; $cc.Margin = '0,0,8,8'; $gC.Children.Add($cc) | Out-Null }
         $spA.Children.Add($gC) | Out-Null
     }
@@ -5997,7 +7545,7 @@ $script:HddPC = $false
 # Perfiles agrupados por categoria, en dos columnas
 $GruposPerf = [ordered]@{ 'Debloat y optimizacion' = @('seguro', 'opt', 'full', 'nbdeb'); 'Competitivo' = @('comp', 'nbcomp'); 'RAM y CPU al minimo' = @('ramlow', 'tiny') }
 $GridPerf = @{}
-foreach ($gk in $GruposPerf.Keys) { $ug = New-Object Windows.Controls.Primitives.UniformGrid; $ug.Columns = 2; $GridPerf[$gk] = $ug }
+foreach ($gk in $GruposPerf.Keys) { $ug = Nueva-Grilla 3 400; $GridPerf[$gk] = $ug }
 foreach ($pf in $Perfiles) {
     $card = Nueva-Caja
     $card.Padding = '12,9'; $card.Margin = '0,0,8,8'
@@ -6282,7 +7830,7 @@ $Textos = @{
     Apps      = @('Apps recomendadas', 'Programas gratis que recomiendo para cuidar, revisar y limpiar tu PC. Cada uno se baja de su pagina oficial.')
     Adicional = @('Configs recomendadas', 'Configs de juegos y apps que subo a GitHub. Toca una y se descarga en tu escritorio con sus instrucciones.')
 }
-$Nav = @{ Perfiles = $ui.NavPerfiles; Debloat = $ui.NavDebloat; Gaming = $ui.NavGaming; Limpieza = $ui.NavLimpieza; Herr = $ui.NavHerr; Apps = $ui.NavApps; Adicional = $ui.NavAdicional }
+$Nav = @{ Inicio = $ui.NavInicio; Perfiles = $ui.NavPerfiles; Debloat = $ui.NavDebloat; Gaming = $ui.NavGaming; Limpieza = $ui.NavLimpieza; Herr = $ui.NavHerr; Apps = $ui.NavApps; Adicional = $ui.NavAdicional }
 $script:Pagina = 'Debloat'
 $script:AreaTrabajo = $null   # solo para pruebas: fuerza el area de trabajo (ver Elegir-Lista)
 $script:Ocupado = $false
@@ -6319,20 +7867,21 @@ function Actualizar-Contador {
 }
 
 # Fondo sin elegir, fondo elegido, texto sin elegir, texto elegido
-$NavColores = @{ Apps = @('#18243A', '#223454', '#60A5FA', '#D6EEFF'); Adicional = @('#18243A', '#223454', '#60A5FA', '#D6EEFF') }
-if ($script:Claro) { $NavColores = @{ Apps = @('#EFF6FF', '#DBEAFE', '#1D4ED8', '#1E3A8A'); Adicional = @('#EFF6FF', '#DBEAFE', '#1D4ED8', '#1E3A8A') } }
+$NavColores = @{ Apps = @('#00000000', '#223454', '#60A5FA', '#D6EEFF'); Adicional = @('#00000000', '#223454', '#60A5FA', '#D6EEFF') }
+if ($script:Claro) { $NavColores = @{ Apps = @('#00000000', '#DBEAFE', '#1D4ED8', '#1E3A8A'); Adicional = @('#00000000', '#DBEAFE', '#1D4ED8', '#1E3A8A') } }
 function Ir-A([string]$p) {
     if ($script:Buscando -or $ui.Buscar.Text) { Terminar-Busqueda }
     if ($p -eq 'Herr') { try { Actualizar-Cuentas } catch { }; try { Actualizar-Viejos } catch { } }
     $ui.BuscarCaja.Visibility = $(if ($p -in $PagBusca) { 'Visible' } else { 'Collapsed' })
     $script:Pagina = $p
     foreach ($k in $Nav.Keys) {
-        # Apps recomendadas y Configs llevan borde celeste
+        # La pagina elegida lleva la rayita celeste a la izquierda (el estilo Nav la prende con Tag = 'sel')
+        $Nav[$k].Tag = $(if ($k -eq $p) { 'sel' } else { $null })
+        # Apps recomendadas y Configs van con letra celeste
         $cp = $NavColores[$k]
         if ($cp) {
             $Nav[$k].Background = (Pincel $(if ($k -eq $p) { $cp[1] } else { $cp[0] }))
             $Nav[$k].Foreground = (Pincel $(if ($k -eq $p) { $cp[3] } else { $cp[2] }))
-            $Nav[$k].BorderBrush = (Pincel $cp[2])
             continue
         }
         $Nav[$k].Background = (Pincel $(if ($k -eq $p) { '#223454' } else { '#00000000' }))
@@ -7509,7 +9058,7 @@ function Mostrar-Dns($d) {
 
 function Limpiar-Variables {
     foreach ($v in @(Get-ChildItem Env: | Where-Object { ($_.Name -like 'XR_*') -or ($_.Name -like 'XSEL_*') })) { Remove-Item -LiteralPath ('Env:' + $v.Name) -ErrorAction SilentlyContinue }
-    foreach ($n in 'XUCA_AUTO', 'PRIOJ', 'PRIOSYNC', 'AFIAPP', 'AFIJ', 'AFIF', 'AFIJX', 'AFIFX', 'AFIJT', 'AFIFT', 'CLEAN_BIN', 'CLEAN_GPU', 'CLEAN_RP', 'CLEAN_APPS', 'CLEAN_OLD', 'CLEAN_LAUNCH', 'CLEAN_BRW', 'CLEAN_EVT', 'CLEAN_DISM', 'CLEAN_DL', 'XUCA_DRVAPP', 'XUCA_DRVPRUEBA', 'XUCA_INFO', 'XNOTEBOOK', 'XINI_EXTRA', 'XREP_RAPIDO', 'XREP_WU', 'XUPG_ISO', 'XUPG_OK', 'XUPG_FORZAR', 'FSOSEL', 'FSOJ') { Remove-Item -LiteralPath ('Env:' + $n) -ErrorAction SilentlyContinue }
+    foreach ($n in 'XUCA_AUTO', 'PRIOJ', 'PRIOSYNC', 'QOSJ', 'AFIAPP', 'AFIJ', 'AFIF', 'AFIJX', 'AFIFX', 'AFIJT', 'AFIFT', 'CLEAN_BIN', 'CLEAN_GPU', 'CLEAN_RP', 'CLEAN_APPS', 'CLEAN_OLD', 'CLEAN_LAUNCH', 'CLEAN_BRW', 'CLEAN_EVT', 'CLEAN_DISM', 'CLEAN_DL', 'XUCA_DRVAPP', 'XUCA_DRVPRUEBA', 'XUCA_INFO', 'XNOTEBOOK', 'XINI_EXTRA', 'XREP_RAPIDO', 'XREP_WU', 'XUPG_ISO', 'XUPG_OK', 'XUPG_FORZAR', 'FSOSEL', 'FSOJ') { Remove-Item -LiteralPath ('Env:' + $n) -ErrorAction SilentlyContinue }
 }
 
 function Correr($tareas, [bool]$reinicio, [string]$tituloCarga) {
@@ -7903,6 +9452,7 @@ function Titulo-De([string]$p, [string]$id) {
 # ------------------------------------------------------------
 # Botones
 # ------------------------------------------------------------
+$ui.NavInicio.Add_Click({ Ir-A 'Inicio' })
 $ui.NavPerfiles.Add_Click({ Ir-A 'Perfiles' })
 $ui.NavDebloat.Add_Click({ Ir-A 'Debloat' })
 $ui.NavGaming.Add_Click({ Ir-A 'Gaming' })
@@ -7923,7 +9473,8 @@ $ui.BtnLogs.Add_Click({
     Start-Process -FilePath 'explorer.exe' -ArgumentList ('"' + $d + '"')
 })
 
-$ui.BtnTodo.Add_Click({ foreach ($cb in $Casillas[$script:Pagina].Values) { $cb.IsChecked = $true }; Revisar-Conflictos ''; Actualizar-Contador })
+# "Marcar todo" no marca lo que no tiene vuelta atras mientras siga cerrado con llave
+$ui.BtnTodo.Add_Click({ foreach ($kk in @($Casillas[$script:Pagina].Keys)) { if ((-not $script:SvDesbloqueado) -and $SinVuelta.Contains($script:Pagina + '|' + $kk)) { continue }; $Casillas[$script:Pagina][$kk].IsChecked = $true }; Revisar-Conflictos ''; Actualizar-Contador })
 $ui.BtnNada.Add_Click({ foreach ($cb in $Casillas[$script:Pagina].Values) { $cb.IsChecked = $false }; Actualizar-Contador })
 
 # Boton verde: marca solo lo que no tiene el icono de advertencia, y nunca "Instalar Google Chrome". Lo demas de la pagina se desmarca.
@@ -8305,6 +9856,15 @@ function Aplicar-Seleccion([string]$perfil = '') {
     }
     # Lo que borra partes de Windows sin vuelta atras: se pregunta antes (Cancelar / Todo menos esto / Aplicar).
     $svs = @(@($selD | ForEach-Object { 'Debloat|' + $_ }) + @($selG | ForEach-Object { 'Gaming|' + $_ }) | Where-Object { $SinVuelta.Contains($_) })
+    # Si llegaron marcadas sin pasar por los 3 carteles (un perfil, por ejemplo), se piden ahora; si no los aceptas se desmarcan y sigue lo demas
+    if (($svs.Count -gt 0) -and (-not (Desbloquear-SinVuelta))) {
+        foreach ($kv in $svs) { $pp, $ii = $kv -split '\|'; if ($Casillas[$pp][$ii]) { $Casillas[$pp][$ii].IsChecked = $false } }
+        Actualizar-Contador
+        $selD = Elegidas 'Debloat'
+        $selG = Elegidas 'Gaming'
+        if (($selD.Count + $selG.Count) -eq 0) { return }
+        $svs = @()
+    }
     if ($svs.Count -gt 0) {
         $lin = @($svs | ForEach-Object { '- ' + (Titulo-De ($_ -split '\|')[0] ($_ -split '\|')[1]) + ': ' + (Con-Enie $SinVuelta[$_]) })
         $q = (Con-Enie 'Marcaste opciones que BORRAN partes de Windows y NO SE PUEDEN RESTABLECER desde la app:') + "`n" + ($lin -join "`n") + "`n`n" + $(if (Unico-Aviso $svs) { Con-Enie 'Para volver atras puede hacer falta reinstalar Windows. Crea un punto de restauracion antes y hace una copia de lo importante. Si no estas seguro, toca "Cancelar".' } else { Con-Enie 'Para volver atras puede hacer falta reinstalar Windows. Crea un punto de restauracion antes y hace una copia de lo importante. Si no estas seguro, toca "Todo menos esto".' })
@@ -8333,19 +9893,20 @@ function Aplicar-Seleccion([string]$perfil = '') {
 
     $vG = @{}
     foreach ($id in $selG) { $vG['XR_' + $id] = 'S' }
-    if (($selG -contains 'pri') -or ($selG -contains 'afi')) {
-        # Prioridad alta y afinidad usan la misma lista de juegos guardada
+    if (($selG -contains 'pri') -or ($selG -contains 'afi') -or ($selG -contains 'qos')) {
+        # Prioridad alta, afinidad y prioridad de red usan la misma lista de juegos guardada
         $L = Leer-Listas
         $jug = @(Procesos-De (Cat-Juegos) $L.juegos)
         if ($jug.Count -eq 0) {
             if (-not (Editar-Juegos $false)) { return }
             $L = Leer-Listas
             $jug = @(Procesos-De (Cat-Juegos) $L.juegos)
-            if ($jug.Count -eq 0) { Avisar 'Tus juegos' 'No elegiste ningun juego. Elegi al menos uno o desmarca "Prioridad alta" y "Afinidad".'; return }
+            if ($jug.Count -eq 0) { Avisar 'Tus juegos' 'No elegiste ningun juego. Elegi al menos uno o desmarca "Prioridad alta", "Afinidad" y "Prioridad de red".'; return }
         }
         $fon = @(Procesos-De $AfiFondoCat $L.fondo)
         if (($null -eq $L.juegos) -or ($null -eq $L.fondo)) { Guardar-Listas $jug $fon }
         if ($selG -contains 'pri') { $vG['PRIOJ'] = ($jug -join ','); $vG['PRIOSYNC'] = '1' }
+        if ($selG -contains 'qos') { $vG['QOSJ'] = ($jug -join ',') }
         if ($selG -contains 'afi') {
             $vG['AFIAPP'] = '1'
             $vG['AFIJ'] = ($jug -join ',')
@@ -8618,14 +10179,10 @@ $win.Add_Closing({
 })
 
 # ------------------------------------------------------------
-# Tema: el boton de arriba del idioma abre un cartel con Sistema, Claro y Oscuro, y te dice cual usas ahora
+# Tema: el boton de arriba a la derecha (al lado del idioma) abre un cartel con Sistema, Claro y Oscuro, y te dice cual usas ahora
 # ------------------------------------------------------------
 $TemaNombres = @{ sistema = 'Sistema'; claro = 'Claro'; oscuro = 'Oscuro' }
-function Texto-Tema {
-    $t = 'Tema: ' + $TemaNombres[$script:TemaCfg]
-    if ($script:TemaCfg -eq 'sistema') { $t += $(if ($script:Claro) { ' (claro)' } else { ' (oscuro)' }) }
-    return (Con-Enie $t)
-}
+function Texto-Tema { return (Con-Enie $TemaNombres[$script:TemaCfg]) }
 $ui.TemaTxt.Text = (Texto-Tema)
 
 function Elegir-Tema {
@@ -8722,10 +10279,11 @@ $ui.BtnTema.Add_Click({
 })
 
 # ------------------------------------------------------------
-# Idioma: el boton de abajo a la izquierda cambia entre ingles y espanol, lo guarda y abre la app de nuevo
+# Idioma: el boton de arriba a la derecha cambia entre ingles y espanol, lo guarda y abre la app de nuevo
 # ------------------------------------------------------------
-$ui.IdiomaTxt.Text = $(if ($script:Idioma -eq 'es-mx') { 'Set to English' } else { 'Cambiar a Espa' + $Enie + 'ol' })
-$ui.BtnIdioma.ToolTip = (Con-Enie 'Cambiar idioma')
+$ui.IdiomaTxt.Text = $(if ($script:Idioma -eq 'es-mx') { 'English' } else { 'Espa' + $Enie + 'ol' })
+$ui.BtnIdioma.ToolTip = $(if ($script:Idioma -eq 'es-mx') { 'Set to English' } else { 'Cambiar a Espa' + $Enie + 'ol' })
+$ui.BtnRedes.ToolTip = (Con-Enie 'Visita mis redes sociales!')
 $ui.BtnIdioma.Add_Click({
     if (($script:Proc -and -not $script:Proc.HasExited) -or $script:UpdRun -or $script:Lectura) { Avisar 'Cambiar idioma' 'Espera a que termine lo que se esta aplicando para cambiar el idioma.'; return }
     $nuevo = $(if ($script:Idioma -eq 'es-mx') { 'en-en' } else { 'es-mx' })
@@ -8820,7 +10378,10 @@ $leerFondo = New-Object Windows.Threading.DispatcherTimer
 $leerFondo.Interval = [TimeSpan]::FromMilliseconds(1500)
 $leerFondo.Add_Tick({
     $leerFondo.Stop()
-    if ((-not $script:Leido) -and (-not $script:Lectura) -and (-not $script:Ocupado)) { Refrescar-Estado $null $true }
+    if ($script:Leido -or $script:Lectura) { return }
+    # Si la app sigue ocupada (por ejemplo, la intro todavia se esta yendo), se prueba de nuevo en un rato en vez de no leer
+    if ($script:Ocupado) { $leerFondo.Start(); return }
+    Refrescar-Estado $null $true
 })
 
 # Si algo falla al tocar un boton, la app no se cierra: el error queda anotado en logs\app_errores.txt y se avisa.
