@@ -357,6 +357,23 @@ function Reparar-Licencia {
     }
 }
 
+# Hasta v1.0.16 "Apagar servicios de usuario" (usv) tambien apagaba DevicesFlowUserSvc, que es el que empareja dispositivos
+# Bluetooth y pantallas inalambricas desde Configuracion: con eso no se podia conectar nada nuevo por Bluetooth.
+# Si quedo deshabilitado vuelve a como viene en Windows, tambien la copia de la sesion abierta (DevicesFlowUserSvc_xxxxx).
+# Esa copia no se deja cambiar en vivo (sc.exe da error 87): queda en el registro y Windows la toma al cerrar sesion o
+# reiniciar, por eso se pide reiniciar al final.
+function Reparar-Emparejar {
+    $base = 'HKLM\SYSTEM\CurrentControlSet\Services\'
+    $nombres = @('DevicesFlowUserSvc') + @(Get-ChildItem -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -like 'DevicesFlowUserSvc_*' } | ForEach-Object { $_.PSChildName })
+    foreach ($n in $nombres) {
+        $v = Reg-Leer ($base + $n) 'Start'
+        if (-not ($v -and ([int64]$v.Valor -eq 4))) { continue }
+        Log 'INFO' ($n + ' estaba deshabilitado (version vieja de Brio): vuelve a como viene en Windows para poder emparejar dispositivos Bluetooth')
+        Svc $n 'demand' '3'
+        $script:Reinicio = $true
+    }
+}
+
 function Svc([string]$nombre, [string]$modo, [string]$inicio) {
     $rk = 'HKLM\SYSTEM\CurrentControlSet\Services\' + $nombre
     if (($modo -eq 'disabled') -and ($script:SvcLicencia -contains $nombre)) { Log 'OMITIDO' ($nombre + ' es parte de la activacion de Windows: no se apaga'); return }
@@ -978,6 +995,7 @@ function Correr-Opciones {
         Log-Cabecera
         Log 'INFO' ('Inicio de ' + $Nombre)
         Reparar-Licencia
+        Reparar-Emparejar
 
         Say ($Titulo + ' - build detectado: ' + $script:Build)
         if (($script:Build -gt 0) -and ($script:Build -lt 22000)) { Say 'Nota: esto esta pensado para Windows 11, en Windows 10 algunas opciones pueden no existir o fallar.' }

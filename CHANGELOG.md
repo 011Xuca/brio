@@ -25,6 +25,7 @@ Todo lo que cambió en cada versión de **Brío**. La más nueva va arriba.
 - **Tus juegos** ahora también los usa **Prioridad de red**: al editar la lista, se actualiza sola si ya está aplicada.
 
 ### Arreglado
+- **Bluetooth: no se podía emparejar nada nuevo.** **Apagar servicios de usuario** también apagaba el servicio que usa Windows para emparejar dispositivos Bluetooth y conectar pantallas inalámbricas, así que desde Configuración no se podía conectar ningún auricular, joystick ni mouse nuevo. Ahora no lo toca, y Brío lo vuelve a prender solo la próxima vez que apliques o restablezcas cualquier opción; vuelve a andar después de reiniciar. Si tenías la opción aplicada, sale **Desactualizada** hasta que la apliques de nuevo.
 - **DNS más rápido:** si una conexión volvía a su DNS original por una caída mientras otra seguía andando con la lista, la tarea también cambiaba de DNS a la que andaba bien y anotaba que había dejado de responder.
 - Al abrir Brío, si la intro todavía se estaba yendo cuando tocaba leer Windows de fondo, esa lectura no se hacía y los **!** del menú no salían hasta entrar a una página. Ahora espera y la hace.
 - **WiFi y cable a la vez** no ponía el WiFi en rendimiento máximo en el plan de energía: usaba una configuración que no existe y esa parte nunca se aplicaba.
