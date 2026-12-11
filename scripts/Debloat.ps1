@@ -3710,11 +3710,15 @@ $ListaOpciones = @(
             $prov = @(Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue)
             # Submenu: las apps modernas que elegiste borrar (las que dejaste sin marcar se quedan)
             $selAll = Elegidos 'dball'
-            foreach ($a in @(Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue | Where-Object { (-not $_.IsFramework) -and (-not $_.NonRemovable) -and ($_.SignatureKind -ne 'System') -and ($_.Name -notmatch $keep) -and (($null -eq $selAll) -or ($selAll -contains $_.Name)) } | Sort-Object Name -Unique)) {
+            $mods = @(Get-AppxPackage -AllUsers -ErrorAction SilentlyContinue | Where-Object { (-not $_.IsFramework) -and (-not $_.NonRemovable) -and ($_.SignatureKind -ne 'System') -and ($_.Name -notmatch $keep) -and (($null -eq $selAll) -or ($selAll -contains $_.Name)) } | Sort-Object Name -Unique)
+            $k = 0
+            foreach ($a in $mods) {
+                Paso $k $mods.Count; $k++
                 Remove-AppxPackage -Package $a.PackageFullName -AllUsers -ErrorAction SilentlyContinue
                 foreach ($pp in @($prov | Where-Object { $_.DisplayName -eq $a.Name })) { Remove-AppxProvisionedPackage -Online -PackageName $pp.PackageName -ErrorAction SilentlyContinue | Out-Null }
                 Res (-not (Get-AppxPackage -AllUsers -Name $a.Name -ErrorAction SilentlyContinue)) ('app ' + $a.Name + ' borrada')
             }
+            Paso $mods.Count $mods.Count
             $dm = Join-Path $env:ProgramData 'Brio'; if (-not (Test-Path $dm)) { New-Item -Path $dm -ItemType Directory -Force | Out-Null }
             Say '  Recortando el espacio que ya no se usa...'
             & "$env:windir\System32\dism.exe" /Online /Cleanup-Image /StartComponentCleanup 2>&1 | Out-Null
@@ -3761,11 +3765,13 @@ $ListaOpciones = @(
             Opt-Ini 'Drivers sin uso'
             Say '  Revisando el almacen de drivers, un momento...'
             $infs = @([regex]::Matches((& "$env:windir\System32\pnputil.exe" /enum-drivers | Out-String), '(?i)\boem\d+\.inf\b') | ForEach-Object { $_.Value.ToLower() } | Sort-Object -Unique)
-            $borr = 0
+            $borr = 0; $k = 0
             foreach ($inf in $infs) {
+                Paso $k $infs.Count; $k++
                 & "$env:windir\System32\pnputil.exe" /delete-driver $inf 2>&1 | Out-Null
                 if ($LASTEXITCODE -eq 0) { $borr++; Log 'OK' ('driver borrado: ' + $inf) } else { Log 'INFO' ('en uso, se deja: ' + $inf) }
             }
+            Paso $infs.Count $infs.Count
             Say ('  Drivers borrados: ' + $borr + ' de ' + $infs.Count)
             $dm = Join-Path $env:ProgramData 'Brio'; if (-not (Test-Path $dm)) { New-Item -Path $dm -ItemType Directory -Force | Out-Null }
             Set-Content -Path (Join-Path $dm 'sv_drs.txt') -Value 'ok'
@@ -3805,13 +3811,17 @@ $ListaOpciones = @(
             $usa = @(); try { $usa = @(Get-WinUserLanguageList | ForEach-Object { ($_.LanguageTag -split '-')[0].ToLower() }) } catch { }
             $usa += 'en'
             $usa = @($usa | Sort-Object -Unique)
-            foreach ($c in @(Get-WindowsCapability -Online -ErrorAction SilentlyContinue | Where-Object { ($_.Name -like 'Language.*') -and ([string]$_.State -eq 'Installed') })) {
-                $tag = ($c.Name -split '~~~')[1]
-                if (-not $tag) { continue }
-                if ($usa -contains (($tag -split '-')[0].ToLower())) { continue }
+            $idi = @(Get-WindowsCapability -Online -ErrorAction SilentlyContinue | Where-Object { ($_.Name -like 'Language.*') -and ([string]$_.State -eq 'Installed') } | Where-Object {
+                $tag = ($_.Name -split '~~~')[1]
+                $tag -and ($usa -notcontains (($tag -split '-')[0].ToLower()))
+            })
+            $k = 0
+            foreach ($c in $idi) {
+                Paso $k $idi.Count; $k++
                 try { Remove-WindowsCapability -Online -Name $c.Name -ErrorAction SilentlyContinue | Out-Null } catch { Log 'ATENCION' ('no se pudo quitar ' + $c.Name + ': ' + $_.Exception.Message) }
                 Res ([string](& { try { (Get-WindowsCapability -Online -Name $c.Name -ErrorAction Stop).State } catch { 'Installed' } }) -ne 'Installed') ('idioma quitado: ' + $c.Name)
             }
+            Paso $idi.Count $idi.Count
             $dm = Join-Path $env:ProgramData 'Brio'; if (-not (Test-Path $dm)) { New-Item -Path $dm -ItemType Directory -Force | Out-Null }
             Set-Content -Path (Join-Path $dm 'sv_lang.txt') -Value 'ok'
             Opt-Fin 'Paquetes de idioma borrados'
@@ -3825,10 +3835,14 @@ $ListaOpciones = @(
         Contra = 'NO TIENE RESTABLECIMIENTO desde la app: si algun dia los necesitas (Narrador, dictado por voz, lapiz), hay que bajarlos de nuevo desde Configuracion > Accesibilidad / Idioma. No es para quien usa estas ayudas.'
         S = {
             Opt-Ini 'Accesibilidad y voz'
-            foreach ($c in @(@(try { Get-WindowsCapability -Online -ErrorAction Stop } catch { Log 'ATENCION' ('no se pudo leer los componentes de Windows: ' + $_.Exception.Message) }) | Where-Object { ($_.Name -match '^(Language\.(Speech|TextToSpeech|Handwriting|OCR)|Accessibility\.Braille)') -and ([string]$_.State -eq 'Installed') })) {
+            $ayu = @(@(try { Get-WindowsCapability -Online -ErrorAction Stop } catch { Log 'ATENCION' ('no se pudo leer los componentes de Windows: ' + $_.Exception.Message) }) | Where-Object { ($_.Name -match '^(Language\.(Speech|TextToSpeech|Handwriting|OCR)|Accessibility\.Braille)') -and ([string]$_.State -eq 'Installed') })
+            $k = 0
+            foreach ($c in $ayu) {
+                Paso $k $ayu.Count; $k++
                 try { Remove-WindowsCapability -Online -Name $c.Name -ErrorAction SilentlyContinue | Out-Null } catch { Log 'ATENCION' ('no se pudo quitar ' + $c.Name + ': ' + $_.Exception.Message) }
                 Res ([string](& { try { (Get-WindowsCapability -Online -Name $c.Name -ErrorAction Stop).State } catch { 'Installed' } }) -ne 'Installed') ('quitado: ' + $c.Name)
             }
+            Paso $ayu.Count $ayu.Count
             Reg-Set 'HKCU:\Control Panel\Accessibility\StickyKeys' 'Flags' 'REG_SZ' '506'
             Reg-Set 'HKCU:\Control Panel\Accessibility\Keyboard Response' 'Flags' 'REG_SZ' '122'
             Reg-Set 'HKCU:\Control Panel\Accessibility\ToggleKeys' 'Flags' 'REG_SZ' '58'
@@ -3850,11 +3864,13 @@ $ListaOpciones = @(
             if ($fts.Count -eq 0) { Ya-Estaba; Say '  No hay caracteristicas apagadas con archivos en el disco.' 'Yellow' }
             else {
                 Say ('  Borrando del disco ' + $fts.Count + ' caracteristicas apagadas: puede tardar varios minutos...')
-                $okN = 0; $malN = 0
+                $okN = 0; $malN = 0; $k = 0
                 foreach ($f in $fts) {
+                    Paso $k $fts.Count; $k++
                     try { Disable-WindowsOptionalFeature -Online -FeatureName $f.FeatureName -Remove -NoRestart -ErrorAction Stop | Out-Null; $okN++; Log 'OK' ('borrada del disco: ' + $f.FeatureName) }
                     catch { $malN++; Log 'INFO' ('no se pudo borrar ' + $f.FeatureName + ': ' + ($_.Exception.Message -replace '\s+', ' ')) }
                 }
+                Paso $fts.Count $fts.Count
                 Res ($okN -gt 0) ('caracteristicas borradas del disco: ' + $okN + ' de ' + $fts.Count)
                 if ($malN -gt 0) { Say ('  ' + $malN + ' no se pudieron borrar (Windows no lo permite en esas): mira el log.') 'Yellow' }
             }
@@ -3872,7 +3888,10 @@ $ListaOpciones = @(
         S = {
             Opt-Ini 'Maquinas virtuales de Windows'
             $hayVm = 0
-            foreach ($f in 'Microsoft-Hyper-V-All', 'Containers-DisposableClientVM', 'Microsoft-Windows-Subsystem-Linux', 'VirtualMachinePlatform', 'HypervisorPlatform') {
+            $vms = @('Microsoft-Hyper-V-All', 'Containers-DisposableClientVM', 'Microsoft-Windows-Subsystem-Linux', 'VirtualMachinePlatform', 'HypervisorPlatform')
+            for ($k = 0; $k -lt $vms.Count; $k++) {
+                $f = $vms[$k]
+                Paso $k $vms.Count
                 $ft = Get-WindowsOptionalFeature -Online -FeatureName $f -ErrorAction SilentlyContinue
                 if (-not $ft) { Log 'OMITIDO' ($f + ' no existe en este Windows'); continue }
                 $hayVm++
@@ -3881,6 +3900,7 @@ $ListaOpciones = @(
                 try { Disable-WindowsOptionalFeature -Online -FeatureName $f -Remove -NoRestart -ErrorAction Stop | Out-Null } catch { $okF = $false }
                 Res $okF ('apagada y borrada: ' + $f)
             }
+            Paso $vms.Count $vms.Count
             if ($hayVm -eq 0) { Log 'OMITIDO' 'este Windows no tiene maquinas virtuales para borrar' }
             $dm = Join-Path $env:ProgramData 'Brio'; if (-not (Test-Path $dm)) { New-Item -Path $dm -ItemType Directory -Force | Out-Null }
             Set-Content -Path (Join-Path $dm 'sv_dvm.txt') -Value 'ok'

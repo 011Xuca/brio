@@ -20,6 +20,7 @@ English changelog of **Brío** (the app shows the section of your version when t
 - **What has no way back is now locked.** To select the first option of that section you have to accept 3 prompts: sure, very sure and totally sure. It lasts until you close Brío. **Select all** doesn't select them while it's locked, and if they come with a profile, the 3 prompts show up before applying.
 
 ### Changes
+- **The loading bar moves inside long options.** **Delete turned-off features**, **Delete virtual machines**, **Delete old drivers**, **Delete unused languages**, **Delete accessibility and speech** and **Remove modern apps** delete one thing at a time and can take several minutes: before, the bar stood still until they finished and looked stuck. Now it moves with each thing they delete and shows which one it is on next to the name, for example **(46 of 122)**.
 - **Theme, language and socials, top right.** They are now three small buttons next to each page's title. The left menu is cleaner and the socials button no longer gets cut off.
 - **Names that are easier to recognize**, with the term people search for: **Disable selective suspend (USB, PCIe and disks)**, **Disable Nagle's algorithm**, **Timer resolution**, **Cores always awake (Disable Idle)**, **Automatic RAM cleanup (Standby List)**, **Competitive mouse (no acceleration)** and **Disable network power saving (EEE)**.
 - **Your games** list is now also used by **Network priority**: when you edit the list, it updates itself if it's already applied.
