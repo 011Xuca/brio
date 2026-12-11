@@ -521,9 +521,9 @@ function Afi-Nombres([string]$txt) {
 # Codigo de los programitas de ProgramData\Brio (temporizador, limpiador de RAM, afinidad, destrabador de teclado, modo foco y puntero).
 # Al instalarlos se guarda al lado un .ver con la huella del codigo. Si una version nueva del script cambia el codigo,
 # la huella no coincide: la app lo muestra como no aplicado y al aplicarlo se vuelve a instalar el nuevo.
-$CodTimer = 'using System.Runtime.InteropServices; using System.Threading; public class P { [DllImport("ntdll.dll")] public static extern int NtSetTimerResolution(uint d, bool s, out uint c); public static void Main() { uint c; NtSetTimerResolution(5000, true, out c); Thread.Sleep(Timeout.Infinite); } }'
-$CodRam = 'using System; using System.Runtime.InteropServices; using System.Threading; public class P { [DllImport("ntdll.dll")] public static extern int NtSetSystemInformation(int i, ref int n, int l); [DllImport("advapi32.dll", SetLastError=true)] static extern bool OpenProcessToken(IntPtr p, uint d, out IntPtr t); [DllImport("advapi32.dll")] static extern bool LookupPrivilegeValue(string s, string n, out long l); [DllImport("advapi32.dll")] static extern bool AdjustTokenPrivileges(IntPtr t, bool d, ref TP n, uint b, IntPtr p, IntPtr r); [DllImport("kernel32.dll")] static extern IntPtr GetCurrentProcess(); [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx(ref MS b); [StructLayout(LayoutKind.Sequential)] struct MS { public uint d; public uint l; public ulong tp; public ulong ap; public ulong tpf; public ulong apf; public ulong tv; public ulong av; public ulong aev; } [StructLayout(LayoutKind.Sequential, Pack=1)] struct TP { public uint c; public long l; public uint a; } public static void Main() { IntPtr t; if (OpenProcessToken(GetCurrentProcess(), 40, out t)) { TP tp = new TP(); tp.c = 1; tp.a = 2; LookupPrivilegeValue(null, "SeProfileSingleProcessPrivilege", out tp.l); AdjustTokenPrivileges(t, false, ref tp, 0, IntPtr.Zero, IntPtr.Zero); } while(true) { MS m = new MS(); m.d = (uint)Marshal.SizeOf(typeof(MS)); if (GlobalMemoryStatusEx(ref m)) { if ((m.ap / 1048576) < 1024) { int c = 4; NtSetSystemInformation(80, ref c, 4); } } Thread.Sleep(10000); } } }'
-$CodAfi = 'using System; using System.Collections.Generic; using System.Diagnostics; using System.IO; using System.Threading; public class P { static long juego, liviano, fondo, todo; static HashSet<string> juegos = new HashSet<string>(StringComparer.OrdinalIgnoreCase); static HashSet<string> livianos = new HashSet<string>(StringComparer.OrdinalIgnoreCase); static HashSet<string> apps = new HashSet<string>(StringComparer.OrdinalIgnoreCase); static void Lista(HashSet<string> h, string v) { foreach (string n in v.Split((char)44)) { string x = n.Trim(); if (x.Length > 0) h.Add(x); } } static void Leer(string ruta) { foreach (string l in File.ReadAllLines(ruta)) { int i = l.IndexOf((char)61); if (i < 1) continue; string k = l.Substring(0, i).Trim(); string v = l.Substring(i + 1).Trim(); if (k == "juego") juego = long.Parse(v); else if (k == "liviano") liviano = long.Parse(v); else if (k == "fondo") fondo = long.Parse(v); else if (k == "todo") todo = long.Parse(v); else if (k == "juegos") Lista(juegos, v); else if (k == "livianos") Lista(livianos, v); else if (k == "apps") Lista(apps, v); } } static HashSet<int> tocados = new HashSet<int>(); static void Revisar(string juego, bool bloqueado) { try { string at = global::BrioFondo.Programa.Antitrampas(); if (at == null) return; string clave = (bloqueado ? "bloqueado:" : "tocado:") + juego.ToLowerInvariant(); string f = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "avisos_antitrampas.txt"); if (File.Exists(f) && new List<string>(File.ReadAllLines(f)).Contains(clave)) return; File.AppendAllText(f, clave + "\r\n"); bool en = global::BrioFondo.Programa.Ingles(); if (bloqueado) { if (en) global::BrioFondo.Programa.Avisar("Br\u00edo and the anti-cheat", at + " does not let Br\u00edo change the cores " + juego + " uses. The game keeps working normally and Br\u00edo stops trying with it."); else global::BrioFondo.Programa.Avisar("Br\u00edo y el antitrampas", at + " no deja que Br\u00edo cambie los n\u00facleos de " + juego + ". El juego sigue normal y Br\u00edo deja de intentarlo con este juego."); } else { if (en) global::BrioFondo.Programa.Avisar("Br\u00edo and the anti-cheat", "Br\u00edo CPU affinity is changing the cores " + juego + " uses while " + at + " is running. Usually nothing happens, but if the game or the anti-cheat acts up, restore CPU affinity in Br\u00edo."); else global::BrioFondo.Programa.Avisar("Br\u00edo y el antitrampas", "La afinidad de Br\u00edo est\u00e1 cambiando los n\u00facleos de " + juego + " con " + at + " activo. Normalmente no pasa nada, pero si el juego o el antitrampas dan problemas, restablec\u00e9 la afinidad de CPU en Br\u00edo."); } } catch { } } static bool Poner(Process p, long m) { try { if ((long)p.ProcessorAffinity != m) p.ProcessorAffinity = new IntPtr(m); p.Refresh(); return (long)p.ProcessorAffinity == m; } catch { return false; } } public static void Main() { string ruta = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "afinidad.txt"); try { Leer(ruta); } catch { return; } if (liviano == 0) liviano = juego; if (juego == 0 || todo == 0 || (juegos.Count + livianos.Count) == 0) return; try { Thread.CurrentThread.Priority = ThreadPriority.BelowNormal; } catch { } HashSet<int> rendidos = new HashSet<int>(); Dictionary<int, int> fallos = new Dictionary<int, int>(); HashSet<int> hechosF = new HashSet<int>(); while (true) { Process[] ps = Process.GetProcesses(); HashSet<int> vivos = new HashSet<int>(); bool hayJuego = false; foreach (Process p in ps) { string nom; try { nom = p.ProcessName; } catch { continue; } vivos.Add(p.Id); long m = 0; if (livianos.Contains(nom)) m = liviano; else if (juegos.Contains(nom)) m = juego; if (m == 0) continue; hayJuego = true; if (rendidos.Contains(p.Id)) continue; if (Poner(p, m)) { fallos.Remove(p.Id); if (tocados.Add(p.Id)) Revisar(nom, false); } else { int c = 0; fallos.TryGetValue(p.Id, out c); c++; fallos[p.Id] = c; if (c >= 3) { rendidos.Add(p.Id); Revisar(nom, true); } } } if (hayJuego && fondo != 0) { foreach (Process p in ps) { string nom; try { nom = p.ProcessName; } catch { continue; } if (apps.Contains(nom) && Poner(p, fondo)) hechosF.Add(p.Id); } } else if (!hayJuego && hechosF.Count > 0) { foreach (Process p in ps) { if (hechosF.Contains(p.Id)) Poner(p, todo); } hechosF.Clear(); } rendidos.IntersectWith(vivos); hechosF.IntersectWith(vivos); tocados.IntersectWith(vivos); List<int> viejos = new List<int>(); foreach (int k in fallos.Keys) if (!vivos.Contains(k)) viejos.Add(k); foreach (int k in viejos) fallos.Remove(k); foreach (Process p in ps) p.Dispose(); Thread.Sleep(2000); } } }'
+$CodTimer = 'using System.Runtime.InteropServices; using System.Threading; public class P { [DllImport("ntdll.dll")] public static extern int NtSetTimerResolution(uint d, bool s, out uint c); public static void Main() { uint c; NtSetTimerResolution(5000, true, out c); global::BrioFondo.Programa.Hizo("timer", "puso", ""); Thread.Sleep(Timeout.Infinite); } }'
+$CodRam = 'using System; using System.Runtime.InteropServices; using System.Threading; public class P { [DllImport("ntdll.dll")] public static extern int NtSetSystemInformation(int i, ref int n, int l); [DllImport("advapi32.dll", SetLastError=true)] static extern bool OpenProcessToken(IntPtr p, uint d, out IntPtr t); [DllImport("advapi32.dll")] static extern bool LookupPrivilegeValue(string s, string n, out long l); [DllImport("advapi32.dll")] static extern bool AdjustTokenPrivileges(IntPtr t, bool d, ref TP n, uint b, IntPtr p, IntPtr r); [DllImport("kernel32.dll")] static extern IntPtr GetCurrentProcess(); [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx(ref MS b); [StructLayout(LayoutKind.Sequential)] struct MS { public uint d; public uint l; public ulong tp; public ulong ap; public ulong tpf; public ulong apf; public ulong tv; public ulong av; public ulong aev; } [StructLayout(LayoutKind.Sequential, Pack=1)] struct TP { public uint c; public long l; public uint a; } public static void Main() { IntPtr t; if (OpenProcessToken(GetCurrentProcess(), 40, out t)) { TP tp = new TP(); tp.c = 1; tp.a = 2; LookupPrivilegeValue(null, "SeProfileSingleProcessPrivilege", out tp.l); AdjustTokenPrivileges(t, false, ref tp, 0, IntPtr.Zero, IntPtr.Zero); } while(true) { MS m = new MS(); m.d = (uint)Marshal.SizeOf(typeof(MS)); if (GlobalMemoryStatusEx(ref m)) { if ((m.ap / 1048576) < 1024) { int c = 4; NtSetSystemInformation(80, ref c, 4); global::BrioFondo.Programa.Hizo("ram", "vacio", ""); } } Thread.Sleep(10000); } } }'
+$CodAfi = 'using System; using System.Collections.Generic; using System.Diagnostics; using System.IO; using System.Threading; public class P { static long juego, liviano, fondo, todo; static HashSet<string> juegos = new HashSet<string>(StringComparer.OrdinalIgnoreCase); static HashSet<string> livianos = new HashSet<string>(StringComparer.OrdinalIgnoreCase); static HashSet<string> apps = new HashSet<string>(StringComparer.OrdinalIgnoreCase); static void Lista(HashSet<string> h, string v) { foreach (string n in v.Split((char)44)) { string x = n.Trim(); if (x.Length > 0) h.Add(x); } } static void Leer(string ruta) { foreach (string l in File.ReadAllLines(ruta)) { int i = l.IndexOf((char)61); if (i < 1) continue; string k = l.Substring(0, i).Trim(); string v = l.Substring(i + 1).Trim(); if (k == "juego") juego = long.Parse(v); else if (k == "liviano") liviano = long.Parse(v); else if (k == "fondo") fondo = long.Parse(v); else if (k == "todo") todo = long.Parse(v); else if (k == "juegos") Lista(juegos, v); else if (k == "livianos") Lista(livianos, v); else if (k == "apps") Lista(apps, v); } } static HashSet<int> tocados = new HashSet<int>(); static void Revisar(string juego, bool bloqueado) { try { string at = global::BrioFondo.Programa.Antitrampas(); if (at == null) return; string clave = (bloqueado ? "bloqueado:" : "tocado:") + juego.ToLowerInvariant(); string f = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "avisos_antitrampas.txt"); if (File.Exists(f) && new List<string>(File.ReadAllLines(f)).Contains(clave)) return; File.AppendAllText(f, clave + "\r\n"); bool en = global::BrioFondo.Programa.Ingles(); if (bloqueado) { if (en) global::BrioFondo.Programa.Avisar("Br\u00edo and the anti-cheat", at + " does not let Br\u00edo change the cores " + juego + " uses. The game keeps working normally and Br\u00edo stops trying with it."); else global::BrioFondo.Programa.Avisar("Br\u00edo y el antitrampas", at + " no deja que Br\u00edo cambie los n\u00facleos de " + juego + ". El juego sigue normal y Br\u00edo deja de intentarlo con este juego."); } else { if (en) global::BrioFondo.Programa.Avisar("Br\u00edo and the anti-cheat", "Br\u00edo CPU affinity is changing the cores " + juego + " uses while " + at + " is running. Usually nothing happens, but if the game or the anti-cheat acts up, restore CPU affinity in Br\u00edo."); else global::BrioFondo.Programa.Avisar("Br\u00edo y el antitrampas", "La afinidad de Br\u00edo est\u00e1 cambiando los n\u00facleos de " + juego + " con " + at + " activo. Normalmente no pasa nada, pero si el juego o el antitrampas dan problemas, restablec\u00e9 la afinidad de CPU en Br\u00edo."); } } catch { } } static bool Poner(Process p, long m) { try { if ((long)p.ProcessorAffinity != m) p.ProcessorAffinity = new IntPtr(m); p.Refresh(); return (long)p.ProcessorAffinity == m; } catch { return false; } } public static void Main() { string ruta = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "afinidad.txt"); try { Leer(ruta); } catch { return; } if (liviano == 0) liviano = juego; if (juego == 0 || todo == 0 || (juegos.Count + livianos.Count) == 0) return; try { Thread.CurrentThread.Priority = ThreadPriority.BelowNormal; } catch { } HashSet<int> rendidos = new HashSet<int>(); Dictionary<int, int> fallos = new Dictionary<int, int>(); HashSet<int> hechosF = new HashSet<int>(); while (true) { Process[] ps = Process.GetProcesses(); HashSet<int> vivos = new HashSet<int>(); bool hayJuego = false; foreach (Process p in ps) { string nom; try { nom = p.ProcessName; } catch { continue; } vivos.Add(p.Id); long m = 0; if (livianos.Contains(nom)) m = liviano; else if (juegos.Contains(nom)) m = juego; if (m == 0) continue; hayJuego = true; if (rendidos.Contains(p.Id)) continue; if (Poner(p, m)) { global::BrioFondo.Programa.Hizo("afinidad", "toco", nom); fallos.Remove(p.Id); if (tocados.Add(p.Id)) Revisar(nom, false); } else { global::BrioFondo.Programa.Hizo("afinidad", "intento", nom); int c = 0; fallos.TryGetValue(p.Id, out c); c++; fallos[p.Id] = c; if (c >= 3) { rendidos.Add(p.Id); Revisar(nom, true); } } } if (hayJuego && fondo != 0) { foreach (Process p in ps) { string nom; try { nom = p.ProcessName; } catch { continue; } if (apps.Contains(nom) && Poner(p, fondo)) hechosF.Add(p.Id); } } else if (!hayJuego && hechosF.Count > 0) { foreach (Process p in ps) { if (hechosF.Contains(p.Id)) Poner(p, todo); } hechosF.Clear(); } rendidos.IntersectWith(vivos); hechosF.IntersectWith(vivos); tocados.IntersectWith(vivos); List<int> viejos = new List<int>(); foreach (int k in fallos.Keys) if (!vivos.Contains(k)) viejos.Add(k); foreach (int k in viejos) fallos.Remove(k); foreach (Process p in ps) p.Dispose(); Thread.Sleep(2000); } } }'
 function Ver-Codigo([string]$c) {
     $h = [Security.Cryptography.SHA256]::Create()
     try { return (-join @($h.ComputeHash([Text.Encoding]::UTF8.GetBytes($c))[0..7] | ForEach-Object { $_.ToString('x2') })) } finally { $h.Dispose() }
@@ -558,11 +558,12 @@ public class P {
         if (k == 0xA5 || k == 0xA3 || k == 0x5B || k == 0x5C) f |= 0x0001;
         e[0].type = 1; e[0].u.ki.wVk = k; e[0].u.ki.dwFlags = f;
         SendInput(1, e, Marshal.SizeOf(typeof(INPUT)));
+        global::BrioFondo.Programa.Hizo("teclado", "solto", "");
     }
     static void Ctfmon() {
         Process[] ps = Process.GetProcessesByName("ctfmon");
         bool reiniciar = ps.Length == 0;
-        foreach (Process p in ps) { try { if (!p.Responding) { p.Kill(); p.WaitForExit(2000); reiniciar = true; } } catch { } }
+        foreach (Process p in ps) { try { if (!p.Responding) { p.Kill(); p.WaitForExit(2000); reiniciar = true; global::BrioFondo.Programa.Hizo("teclado", "ctfmon", ""); } } catch { } }
         if (!reiniciar) return;
         try { Process.Start(new ProcessStartInfo("schtasks.exe", "/run /tn \"\\Microsoft\\Windows\\TextServicesFramework\\MsCtfMonitor\"") { CreateNoWindow = true, UseShellExecute = false }).WaitForExit(3000); } catch { }
     }
@@ -679,16 +680,17 @@ public class P {
                     else sostenida[i] = false;
                     bool tragar = tragada[i] && !inyectada[i];
                     if (!abajo) { tragada[i] = false; inyectada[i] = false; }
-                    if (tragar) return (IntPtr)1;
+                    if (tragar) { global::BrioFondo.Programa.Hizo("foco", "bloqueo", ""); return (IntPtr)1; }
                 } else if (!abajo && vk < 256 && bloqueada[vk]) {
                     bloqueada[vk] = false; return (IntPtr)1;
                 } else if (abajo && vk < 256 && !Modificadora(vk)) {
                     // Otra tecla con la Windows apretada: solo pasan los atajos permitidos (se manda la Windows y despues la tecla)
                     for (int i = 0; i < 2; i++) {
                         if (!sostenida[i] || !tragada[i]) continue;
-                        if (!Permitido(vk)) { bloqueada[vk] = true; return (IntPtr)1; }
+                        if (!Permitido(vk)) { bloqueada[vk] = true; global::BrioFondo.Programa.Hizo("foco", "bloqueo", ""); return (IntPtr)1; }
                         if (!inyectada[i]) {
                             inyectada[i] = true;
+                            global::BrioFondo.Programa.Hizo("foco", "atajo", "");
                             keybd_event((byte)(0x5B + i), 0, 0, UIntPtr.Zero);
                             keybd_event((byte)vk, (byte)sc, (uint)((fl & 1) != 0 ? 1 : 0), UIntPtr.Zero);
                             return (IntPtr)1;
@@ -780,7 +782,7 @@ public class P {
                     int p = Paso(Actual(), nat, Leer("base", 10));
                     // Solo se toca al arrancar y cuando cambia la resolucion o la base: no se pelea con quien mueva el control de Windows
                     string clave = p + "|" + nat;
-                    if (nat > 0 && clave != ultimo) { if (SystemParametersInfo(0x0071, 0, (IntPtr)p, 0)) ultimo = clave; }
+                    if (nat > 0 && clave != ultimo) { if (SystemParametersInfo(0x0071, 0, (IntPtr)p, 0)) { ultimo = clave; global::BrioFondo.Programa.Hizo("puntero", "ajusto", ""); } }
                 } catch { }
                 Thread.Sleep(2000);
             }
@@ -856,6 +858,74 @@ public class Programa {
         return s;
     }
     static long Arranque() { return (DateTime.UtcNow.Ticks / 10000000L) - (long)(GetTickCount64() / 1000UL); }
+    // Lo que hizo cada parte: si BrioFondo se cierra con un antitrampas activo, sirve para decir cual es la parte mas probable
+    static string Actividad = Path.Combine(Dir, "fondo_actividad.txt");
+    static readonly object Cerrojo = new object();
+    static Dictionary<string, string[]> Act = new Dictionary<string, string[]>();
+    static bool Sucio, Urgente;
+    // La llaman las partes: rapida y sin tocar el disco (el modo foco la llama desde el gancho del teclado)
+    internal static void Hizo(string parte, string que, string sobre) {
+        long ahora = DateTime.UtcNow.Ticks / 10000000L;
+        lock (Cerrojo) {
+            string[] v;
+            if (!Act.TryGetValue(parte, out v) || v[1] != que || v[2] != sobre) Urgente = true;
+            Act[parte] = new string[] { ahora.ToString(), que, sobre ?? "" };
+            Sucio = true;
+        }
+    }
+    // Guarda al segundo lo nuevo; lo que se repite (la afinidad mira el juego cada 2 segundos) solo cada 15 segundos
+    static void Escritor() {
+        long ultima = 0;
+        while (true) {
+            Thread.Sleep(1000);
+            try {
+                string t = null; long ahora = DateTime.UtcNow.Ticks / 10000000L;
+                lock (Cerrojo) {
+                    if (Urgente || (Sucio && (ahora - ultima >= 15))) {
+                        System.Text.StringBuilder sb = new System.Text.StringBuilder();
+                        foreach (KeyValuePair<string, string[]> kv in Act) sb.Append(kv.Key + "|" + kv.Value[0] + "|" + kv.Value[1] + "|" + kv.Value[2] + "\r\n");
+                        t = sb.ToString(); Sucio = false; Urgente = false; ultima = ahora;
+                    }
+                }
+                if (t != null) File.WriteAllText(Actividad, t);
+            } catch { }
+        }
+    }
+    // Primero las partes que tocan el juego o el teclado; solo cuenta lo que hicieron en el minuto y medio antes de volver a abrirse
+    static readonly string[] Orden = { "afinidad", "teclado", "foco", "puntero", "ram", "timer" };
+    static string Nombre(string p, bool en) {
+        switch (p) {
+            case "afinidad": return en ? "CPU affinity" : "la afinidad de CPU";
+            case "teclado": return en ? "the keyboard unsticker" : "el destrabador de teclado";
+            case "foco": return en ? "focus mode" : "el modo foco";
+            case "puntero": return en ? "fixed pointer speed" : "la velocidad fija del puntero";
+            case "ram": return en ? "the RAM cleaner" : "el limpiador de RAM";
+            default: return en ? "the timer" : "el temporizador";
+        }
+    }
+    static string Accion(string q, string s, bool en) {
+        switch (q) {
+            case "toco": return (en ? "changed the cores of " : "cambi\u00f3 los n\u00facleos de ") + s;
+            case "intento": return (en ? "tried to change the cores of " : "intent\u00f3 cambiar los n\u00facleos de ") + s;
+            case "solto": return en ? "released stuck keys" : "solt\u00f3 teclas trabadas";
+            case "ctfmon": return en ? "restarted text input" : "reinici\u00f3 la entrada de texto";
+            case "bloqueo": return en ? "blocked the Windows key" : "bloque\u00f3 la tecla Windows";
+            case "atajo": return en ? "sent a Windows key shortcut" : "mand\u00f3 un atajo con la tecla Windows";
+            case "ajusto": return en ? "adjusted mouse speed" : "ajust\u00f3 la velocidad del mouse";
+            case "vacio": return en ? "emptied standby memory" : "vaci\u00f3 la memoria en espera";
+            default: return en ? "set the Windows timer to 0.5 ms" : "puso el reloj de Windows en 0,5 ms";
+        }
+    }
+    static string Culpable(List<string[]> act, long ahora, bool en) {
+        foreach (string parte in Orden) {
+            foreach (string[] a in act) {
+                long t;
+                if ((a.Length < 4) || (a[0] != parte) || !long.TryParse(a[1], out t) || (ahora - t > 90)) continue;
+                return Nombre(parte, en) + (en ? ", which just before " : ", que justo antes ") + Accion(a[2], a[3], en);
+            }
+        }
+        return null;
+    }
     internal static bool Ingles() { string i; return Leer(Path.Combine(Dir, "app_config.txt")).TryGetValue("idioma", out i) && i.StartsWith("en", StringComparison.OrdinalIgnoreCase); }
     // Notificacion de Windows (no se pone adelante del juego)
     internal static void Avisar(string titulo, string texto) {
@@ -879,6 +949,10 @@ public class Programa {
         using (Mutex mx = new Mutex(true, "Local\\BrioFondo", out unica)) {
             if (!unica) return;
             AppDomain.CurrentDomain.UnhandledException += delegate (object o, UnhandledExceptionEventArgs e) { Anotar("error: " + e.ExceptionObject); try { File.AppendAllText(Estado, "falla=1\r\n"); } catch { } };
+            // Lo que hicieron las partes la vez anterior (y se empieza a anotar de nuevo)
+            List<string[]> actAnt = new List<string[]>();
+            try { foreach (string l in File.ReadAllLines(Actividad)) actAnt.Add(l.Split('|')); File.Delete(Actividad); } catch { }
+            Thread esc = new Thread(Escritor); esc.IsBackground = true; esc.Start();
             // Se cerro desde afuera: la vez anterior arranco en esta misma sesion y no la paro Brio (parado=1) ni un error (falla=1)
             string ses = Sesion(); long arr = Arranque();
             Dictionary<string, string> ant = Leer(Estado);
@@ -890,10 +964,19 @@ public class Programa {
                 string at = Antitrampas();
                 if (at == null) Anotar("se cerro desde afuera y Windows lo volvio a abrir");
                 else {
-                    Anotar("se cerro mientras corria " + at + " y Windows lo volvio a abrir");
+                    // Dice cual parte es la mas probable (la que hizo algo justo antes) o que ninguna hizo nada
+                    long ahora = DateTime.UtcNow.Ticks / 10000000L;
+                    string culEs = Culpable(actAnt, ahora, false);
+                    Anotar("se cerro mientras corria " + at + " y Windows lo volvio a abrir. " + (culEs == null ? "Ninguna parte habia hecho nada justo antes" : "Lo mas probable: " + culEs));
                     if (avisado != at) {
-                        if (Ingles()) Avisar("Br\u00edo and the anti-cheat", "Br\u00edo background programs closed while " + at + " was running and are already running again. If it keeps happening with the game open, " + at + " may not get along with some Br\u00edo option.");
-                        else Avisar("Br\u00edo y el antitrampas", "Los programas de Br\u00edo en segundo plano se cerraron mientras corr\u00eda " + at + " y ya volvieron a andar. Si sigue pasando con el juego abierto, puede que " + at + " no se lleve bien con alguna opci\u00f3n de Br\u00edo.");
+                        bool en = Ingles(); string cul = Culpable(actAnt, ahora, en);
+                        string tit = en ? "Br\u00edo and the anti-cheat" : "Br\u00edo y el antitrampas";
+                        string msg = en
+                            ? "Br\u00edo's background programs closed while " + at + " was running and are already running again. " + (cul == null ? "No part had done anything just before, so it is unknown whether it was Br\u00edo. If it happens again, try restoring the background options one at a time." : "Most likely: " + cul + ". If it happens again, restore that option in Br\u00edo.")
+                            : "Los programas de Br\u00edo en segundo plano se cerraron con " + at + " activo y ya volvieron a andar. " + (cul == null ? "Ninguna parte hab\u00eda hecho nada justo antes, as\u00ed que no se sabe si fue por Br\u00edo. Si se repite, prob\u00e1 restablecer de a una las opciones de segundo plano." : "Lo m\u00e1s probable: " + cul + ". Si se repite, restablec\u00e9 esa opci\u00f3n en Br\u00edo.");
+                        Avisar(tit, msg);
+                        // La app lo muestra la proxima vez que se abre (la notificacion puede no verse con el juego en pantalla completa)
+                        try { File.WriteAllText(Path.Combine(Dir, "fondo_aviso.txt"), DateTime.Now.ToString("yyyy-MM-dd HH:mm") + "\r\n" + tit + "\r\n" + msg + "\r\n"); } catch { }
                         avisado = at;
                     }
                 }
@@ -1711,7 +1794,7 @@ function Fondo-Off([string]$mod, [string]$cuando) {
     }
     Fondo-Parar
     Unregister-ScheduledTask -TaskName $FondoTarea -Confirm:$false -ErrorAction SilentlyContinue
-    Remove-Item -LiteralPath $exe, ($exe + '.ver'), (Join-Path $dir 'fondo.txt'), (Join-Path $dir 'fondo.log'), (Join-Path $dir 'fondo_estado.txt'), (Join-Path $dir 'avisos_antitrampas.txt') -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $exe, ($exe + '.ver'), (Join-Path $dir 'fondo.txt'), (Join-Path $dir 'fondo.log'), (Join-Path $dir 'fondo_estado.txt'), (Join-Path $dir 'avisos_antitrampas.txt'), (Join-Path $dir 'fondo_actividad.txt'), (Join-Path $dir 'fondo_aviso.txt') -Force -ErrorAction SilentlyContinue
     if ((Get-ScheduledTask -TaskName $FondoTarea -ErrorAction SilentlyContinue) -or (Get-Process -Name 'BrioFondo' -ErrorAction SilentlyContinue)) { Log 'FALLO' ($cuando + ' no se pudo borrar del todo'); return 1 }
     Log 'OK' ('verificado: ' + $cuando + ' borrado (no quedo nada mas en segundo plano: BrioFondo se borro)'); return 0
 }
