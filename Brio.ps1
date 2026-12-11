@@ -319,7 +319,7 @@ if (-not (Cargar-Idioma $script:Idioma)) { $script:Idioma = 'es-mx'; Cargar-Idio
 function Traducir-Opcion([string]$pag, $it) {
     $o = $script:TradOpc[$pag + '|' + $it.Id]
     if (-not $o) { return }
-    foreach ($c in 'Titulo', 'Hace', 'Favor', 'Contra') { if ($o[$c] -and $it.$c) { $script:TradPorTexto[[string]$it.$c] = $o[$c] } }
+    foreach ($c in 'Titulo', 'Hace', 'Favor', 'Contra') { if ($o[$c] -and $it.$c) { $script:TradPorTexto[[string]$it.$c] = $o[$c]; if ($script:EnieCache) { [void]$script:EnieCache.Remove([string]$it.$c) } } }
 }
 
 # Los .bat y este archivo van sin acentos (para que cmd y PowerShell no los rompan segun la PC);
@@ -507,11 +507,16 @@ function Puntuar-Busqueda($datos, [string]$consulta) {
     return @{ Puntos = $puntos; Aproximada = $aprox }
 }
 
+$script:EnieCache = New-Object 'System.Collections.Generic.Dictionary[string,string]'
 function Con-Enie([string]$t) {
     if (-not $t) { return $t }
+    $v = $null
+    if ($script:EnieCache.TryGetValue($t, [ref]$v)) { return $v }
+    $o = $t
     if ($script:Trad) { $t = Traducir $t }
-    if ($script:Idioma -ne 'es-mx') { return $t }
-    foreach ($par in $ConEnie) { $t = [regex]::Replace($t, $par[0], $par[1]) }
+    if ($script:Idioma -eq 'es-mx') { foreach ($par in $ConEnie) { $t = [regex]::Replace($t, $par[0], $par[1]) } }
+    # Solo textos cortos o medianos: los armados con numeros que cambian (contadores) no llenan la memoria
+    if (($o.Length -le 600) -and ($script:EnieCache.Count -lt 6000)) { $script:EnieCache[$o] = $t }
     return $t
 }
 
@@ -607,7 +612,7 @@ $TitulosCortos = @{
     'Gaming|usb' = 'Apagar el ahorro de energia de cada USB'; 'Gaming|nim' = 'Desactivar moderacion de interrupciones (red)'
     'Debloat|llm' = 'Apagar LLMNR y NetBIOS'
     'Gaming|ms' = 'Mouse competitivo (sin aceleracion)'; 'Gaming|nic' = 'Desactivar ahorro de energia de la red (EEE)'
-    'Gaming|qos' = 'Prioridad de red para tus juegos (QoS)'; 'Gaming|w5g' = 'WiFi en 5 GHz'; 'Gaming|wro' = 'WiFi sin saltos de antena (roaming)'
+    'Gaming|qos' = 'Prioridad de red para tus juegos (QoS)'; 'Gaming|wub' = 'Tope a las descargas de fondo de Windows Update'; 'Gaming|w5g' = 'WiFi en 5 GHz'; 'Gaming|wro' = 'WiFi sin saltos de antena (roaming)'
     'Gaming|wps' = 'WiFi sin ahorro de energia'; 'Gaming|fst' = 'Apagar el Inicio rapido (Fast Startup)'; 'Gaming|lid' = 'Tapa cerrada sin suspender'
     'Gaming|abr' = 'Apagar el brillo adaptable'; 'Gaming|slp' = 'PC sin suspenderse sola'
     'Debloat|dfe' = 'Borrar caracteristicas apagadas'; 'Debloat|dvm' = 'Borrar maquinas virtuales'
@@ -701,7 +706,7 @@ function Red-Auto-Ok([string]$pieza) {
         $d = Join-Path $env:ProgramData 'Brio'
         $l = @(Get-Content -LiteralPath (Join-Path $d 'red_auto.txt') -ErrorAction SilentlyContinue | ForEach-Object { ([string]$_).Trim() } | Where-Object { $_ })
         $v = ([string](Get-Content -LiteralPath (Join-Path $d 'autored.ps1') -TotalCount 1 -ErrorAction SilentlyContinue)) -like '# BrioRed v1*'
-        $t = [bool](Get-ScheduledTask -TaskName 'BrioRed' -ErrorAction SilentlyContinue)
+        $t = Hay-Tarea 'BrioRed'
         $global:XRedAuto = @{ Lista = $l; Ok = ($v -and $t) }
     }
     return ($global:XRedAuto.Ok -and ($global:XRedAuto.Lista -contains $pieza))
@@ -1363,7 +1368,7 @@ $Chequeos = @{
     'Gaming|dns'    = {
         $d = Join-Path $env:ProgramData 'Brio'
         if (@(Get-ChildItem -LiteralPath $d -Filter 'dns_*.txt' -ErrorAction SilentlyContinue).Count -eq 0) { return $false }
-        if (-not (Get-ScheduledTask -TaskName 'BrioDNS' -ErrorAction SilentlyContinue)) { return 'vieja' }
+        if (-not (Hay-Tarea 'BrioDNS')) { return 'vieja' }
         $l = [string](Get-Content -LiteralPath (Join-Path $d 'autodns.ps1') -TotalCount 1 -ErrorAction SilentlyContinue)
         if ($l -notlike '# BrioDNS v5*') { return 'vieja' }
         return $true
@@ -1387,6 +1392,7 @@ $Chequeos = @{
     'Gaming|usb'    = { $ex = @(Excluidos 'usb'); $l = @(Usb-Energia | Where-Object { $ex -notcontains [string]$_.InstanceName }); if ($l.Count -eq 0) { return $null }; @($l | Where-Object { $_.Enable }).Count -eq 0 }
     'Gaming|nim'    = { $m = @((Leer-Nic).Mod); if ($m.Count -eq 0) { return $null }; if (@($m | Where-Object { $_ -ne '0' }).Count -gt 0) { return $false }; if (-not (Red-Auto-Ok 'nim')) { return 'vieja' }; $true }
     'Gaming|qos'    = { @(Get-NetQosPolicy -PolicyStore localhost -ErrorAction SilentlyContinue | Where-Object { ([string]$_.Name) -like 'Brio *' }).Count -gt 0 }
+    'Gaming|wub'    = { (Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization' 'DOPercentageMaxBackgroundBandwidth') -eq 50 }
     'Gaming|w5g'    = { $w = (Leer-Wifi).b5; if ($w.Hay -eq 0) { return $null }; $w.Ok -eq $w.Hay }
     'Gaming|wro'    = { $w = (Leer-Wifi).ro; if ($w.Hay -eq 0) { return $null }; $w.Ok -eq $w.Hay }
     'Gaming|wps'    = {
@@ -1415,6 +1421,8 @@ if ($ids.Count -gt 0) { $Chequeos['Debloat|rsv'] = [scriptblock]::Create('Svc-Co
 $CodigoLectura = @'
 param($Funcs, $Lista, $Sync)
 $ErrorActionPreference = 'Stop'
+# Prioridad baja: se lee mientras se ve la intro y la ventana no se traba
+try { [Threading.Thread]::CurrentThread.Priority = [Threading.ThreadPriority]::BelowNormal } catch { }
 . ([scriptblock]::Create($Funcs))
 $res = @{}
 $Sync.Lock = New-Object object
@@ -1423,6 +1431,7 @@ $Sync.Lock = New-Object object
 $Previo = {
     param($Funcs, $Sync, $Plan)
     $ErrorActionPreference = 'Stop'
+    try { [Threading.Thread]::CurrentThread.Priority = [Threading.ThreadPriority]::BelowNormal } catch { }
     . ([scriptblock]::Create($Funcs))
     $global:XPlan = $Plan; $global:XAppx = @(); $global:XAppxFijas = @(); $global:XAppxPend = @(); $global:XCpuClase = ''
     # Cuanto tarda cada parte (queda en ProgramData\Brio\tiempos_lectura.txt para ver que conviene acelerar)
@@ -1489,15 +1498,13 @@ $Compat = {
         elseif ($txtId -match 'ghost\s*spectre|superlite|ameliorat|xlite|\blite\b') { $i.Recortado = 'una edicion Lite' }
         elseif (@(Get-Service -Name 'TrustedInstaller', 'wuauserv' -ErrorAction SilentlyContinue).Count -lt 2) { $i.Recortado = 'una edicion recortada' }
         Lap 'Compat: tipo de PC y Windows recortado'
-        # Dispositivos Bluetooth conectados ahora (mouse, teclado, auriculares, joystick...)
-        $i.BtConectado = @()
-        try { $i.BtConectado = @(Get-PnpDevice -PresentOnly -ErrorAction Stop | Where-Object { ($_.InstanceId -match '^(BTHENUM|BTHLE)\\DEV_') -and ($_.Status -eq 'OK') } | ForEach-Object { $_.FriendlyName } | Where-Object { $_ } | Sort-Object -Unique) } catch { }
-        Lap 'Compat: bluetooth'
+        # Los aparatos Bluetooth conectados se leen en su propio hilo (Get-PnpDevice tarda medio segundo)
         # Placas de red fisicas: 9 = WiFi, 14 = cable (para "WiFi y cable a la vez")
         # Las placas apagadas en el Administrador de dispositivos no cuentan. WifiSinRed = la placa WiFi no ve ninguna red (sin antena, por ejemplo)
-        $i.Wifi = 0; $i.Lan = 0; $i.WifiSinRed = $false
+        $i.Wifi = 0; $i.Lan = 0; $i.WifiSinRed = $false; $redOk = $false
         try {
             $fis = @(Get-NetAdapter -Physical -ErrorAction Stop | Where-Object { [string]$_.Status -ne 'Disabled' })
+            $redOk = $true
             $wfs = @($fis | Where-Object { $_.NdisPhysicalMedium -eq 9 })
             $i.Wifi = $wfs.Count
             $i.Lan = @($fis | Where-Object { $_.NdisPhysicalMedium -eq 14 }).Count
@@ -1522,6 +1529,7 @@ $Compat = {
         if ($global:XNicLeido) { $i.NicRaw = $global:XNic }
         if ($global:XDupLeido) { $i.DupRaw = @($global:XDup) }
         if ([int]$i.Wifi -gt 0) { try { $i.WifiRaw = Leer-Wifi } catch { } }
+        elseif ($redOk) { $i.WifiRaw = @{ b5 = @{ Hay = 0; Ok = 0 }; ro = @{ Hay = 0; Ok = 0 }; mi = @{ Hay = 0; Ok = 0 } } }
         Lap 'Compat: Leer-Wifi'
         # Opciones que necesitan un driver que no tenes instalado (la app te manda a instalarlo antes de aplicarlas)
         $i.DrvFalta = @{}
@@ -1610,6 +1618,13 @@ $Recall = {
     Lap 'Compat: Recall'
     $r
 }
+# Aparatos Bluetooth conectados ahora (mouse, teclado, auriculares, joystick...). En su propio hilo: Get-PnpDevice carga su modulo
+$Bluetooth = {
+    $i = @{ BtConectado = @() }
+    try { $i.BtConectado = @(Get-PnpDevice -PresentOnly -ErrorAction Stop | Where-Object { ($_.InstanceId -match '^(BTHENUM|BTHLE)\\DEV_') -and ($_.Status -eq 'OK') } | ForEach-Object { $_.FriendlyName } | Where-Object { $_ } | Sort-Object -Unique) } catch { }
+    Lap 'Compat: bluetooth'
+    $i
+}
 $Juegos = {
     if ($Sync.FuncJuegos) {
         try { . ([scriptblock]::Create($Sync.FuncJuegos)); $Sync.Juegos = @(Juegos-Detectados) } catch { }
@@ -1660,8 +1675,8 @@ try {
     $Sync.Tiempos['Principal: plan de energia'] = $swM.ElapsedMilliseconds; $swM.Restart()
     # Los chequeos que usan las apps instaladas o el procesador esperan a que esten; el resto arranca ya, repartido en 3 hilos
     # Los de la placa de red esperan a lo que ya leyo "datos de la PC"
-    $red = @($Lista | Where-Object { $_.Codigo -match 'Leer-Nic|Leer-Dup|Leer-Wifi|NetQosPolicy' })
-    $resto = @($Lista | Where-Object { $_.Codigo -notmatch 'Leer-Nic|Leer-Dup|Leer-Wifi|NetQosPolicy' })
+    $red = @($Lista | Where-Object { $_.Codigo -match 'Leer-Nic|Leer-Dup|Leer-Wifi' })
+    $resto = @($Lista | Where-Object { $_.Codigo -notmatch 'Leer-Nic|Leer-Dup|Leer-Wifi' })
     $tarde = @($resto | Where-Object { $_.Codigo -match 'HasAppx|XAppx|Apps-Conteo|XCpuClase' })
     $ya = @($resto | Where-Object { $_.Codigo -notmatch 'HasAppx|XAppx|Apps-Conteo|XCpuClase' })
     $pool = [runspacefactory]::CreateRunspacePool(1, 8)
@@ -1680,6 +1695,7 @@ try {
     $hDisco = $null; $hRecall = $null
     if ($Sync.Saltar -contains 'Disco') { [void]$Sync.SinRespuesta.Add('Disco') } else { $hDisco = & $lanzar $Disco $null }
     if ($Sync.Saltar -contains 'Recall') { [void]$Sync.SinRespuesta.Add('Recall') } else { $hRecall = & $lanzar $Recall $null }
+    $hBt = & $lanzar $Bluetooth $null
     $hJuegos = & $lanzar $Juegos $null
     $hCpu = & $lanzar $Procesador $null
     $hChk = @()
@@ -1691,7 +1707,7 @@ try {
         [void]$p.AddScript($cuerpoChk.ToString()).AddArgument($Funcs).AddArgument($Sync).AddArgument($global:XPlan).AddArgument($parte)
         $hChk += @{ PS = $p; H = $p.BeginInvoke() }
     }
-    $hilos = @($hCompat, $hDisco, $hRecall, $hJuegos, $hCpu) + $hChk
+    $hilos = @($hCompat, $hDisco, $hRecall, $hBt, $hJuegos, $hCpu) + $hChk
     # Mientras tanto, en este hilo: las apps instaladas (lo mas lento en muchas PCs)
     $global:XAppx = @()
     $global:XAppxFijas = @()
@@ -1722,8 +1738,10 @@ try {
     $i = Esperar $hCompat 'Datos de la PC'
     $xd = Esperar $hDisco 'Disco'
     $xr = Esperar $hRecall 'Recall'
+    $xb = Esperar $hBt 'Bluetooth'
     if ($i -is [hashtable]) {
-        foreach ($x in $xd, $xr) { if ($x -is [hashtable]) { foreach ($c in $x.Keys) { $i[$c] = $x[$c] } } }
+        $i.BtConectado = @()
+        foreach ($x in $xd, $xr, $xb) { if ($x -is [hashtable]) { foreach ($c in $x.Keys) { $i[$c] = $x[$c] } } }
         # Sin respuesta no es lo mismo que "no tiene Recall"
         $i.RecallSinDato = (-not ($xr -is [hashtable]))
         $Sync.Info = $i
@@ -2531,14 +2549,14 @@ function Marcar-OP($tb) {
     $tb.Inlines.Clear()
     foreach ($pz in ($txt -csplit '(OP)(?=timiz)')) {
         if (-not $pz) { continue }
-        $r = New-Object Windows.Documents.Run($pz)
+        $r = [Windows.Documents.Run]::new($pz)
         if ($pz -ceq 'OP') { $r.Foreground = (Pincel '#60A5FB'); $r.FontWeight = 'Bold' }
         $tb.Inlines.Add($r)
     }
 }
 
 function Nuevo-Texto([string]$t, [double]$tam, [string]$color, [bool]$negrita) {
-    $tb = New-Object Windows.Controls.TextBlock
+    $tb = [Windows.Controls.TextBlock]::new()
     $tb.Text = (Con-Enie $t); $tb.FontSize = $tam; $tb.Foreground = $script:bc.ConvertFromString((Tema-Letra $color)); $tb.TextWrapping = 'Wrap'
     if ($negrita) { $tb.FontWeight = 'SemiBold' }
     Marcar-OP $tb
@@ -2547,9 +2565,9 @@ function Nuevo-Texto([string]$t, [double]$tam, [string]$color, [bool]$negrita) {
 
 function Agregar-Linea($tb, [string]$etiqueta, [string]$color, [string]$texto) {
     if (-not $texto) { return }
-    if ($tb.Inlines.Count -gt 0) { $tb.Inlines.Add((New-Object Windows.Documents.LineBreak)) }
-    $r1 = New-Object Windows.Documents.Run((Con-Enie $etiqueta)); $r1.Foreground = $script:bc.ConvertFromString((Tema-Letra $color)); $r1.FontWeight = 'SemiBold'
-    $r2 = New-Object Windows.Documents.Run((Con-Enie $texto))
+    if ($tb.Inlines.Count -gt 0) { $tb.Inlines.Add(([Windows.Documents.LineBreak]::new())) }
+    $r1 = [Windows.Documents.Run]::new((Con-Enie $etiqueta)); $r1.Foreground = $script:bc.ConvertFromString((Tema-Letra $color)); $r1.FontWeight = 'SemiBold'
+    $r2 = [Windows.Documents.Run]::new((Con-Enie $texto))
     $tb.Inlines.Add($r1); $tb.Inlines.Add($r2)
 }
 
@@ -2571,21 +2589,25 @@ function Escalar($st, [double]$desde, [double]$hasta, [int]$ms) {
     }
 }
 
+# Los eventos que se repiten en cada tarjeta y caja se arman una sola vez y se reusan: convertir un bloque en evento
+# cada vez tardaba un cuarto de ms, y con unas 150 tarjetas de varios eventos cada una demoraba la apertura de la app
+$script:HCajaEntra = [Windows.Input.MouseEventHandler]{ Caja-Mouse $this $true }
+$script:HCajaSale = [Windows.Input.MouseEventHandler]{ Caja-Mouse $this $false }
 function Nueva-Caja {
-    $card = New-Object Windows.Controls.Border
+    $card = [Windows.Controls.Border]::new()
     $card.CornerRadius = 8; $card.Background = (Pincel '#2B2B31'); $card.Padding = '16,12'; $card.Margin = '0,0,0,10'
     # Borde invisible que se prende en celeste al pasar el mouse
     $card.BorderThickness = 1
-    $card.BorderBrush = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromArgb(0, 0x9A, 0xD7, 0xFF))
+    $card.BorderBrush = [Windows.Media.SolidColorBrush]::new([Windows.Media.Color]::FromArgb(0, 0x9A, 0xD7, 0xFF))
     $card.Tag = @{ Color = [Windows.Media.Color]::FromRgb(0x9A, 0xD7, 0xFF); Reposo = 0; Encima = 150 }
     # Escala (para el mouse) y desplazamiento (para cuando se despliega la pagina)
     $card.RenderTransformOrigin = '0.5,0.5'
-    $tg = New-Object Windows.Media.TransformGroup
-    $tg.Children.Add((New-Object Windows.Media.ScaleTransform 1, 1))
-    $tg.Children.Add((New-Object Windows.Media.TranslateTransform 0, 0))
+    $tg = [Windows.Media.TransformGroup]::new()
+    $tg.Children.Add(([Windows.Media.ScaleTransform]::new(1, 1)))
+    $tg.Children.Add(([Windows.Media.TranslateTransform]::new(0, 0)))
     $card.RenderTransform = $tg
-    $card.Add_MouseEnter({ Caja-Mouse $this $true })
-    $card.Add_MouseLeave({ Caja-Mouse $this $false })
+    $card.Add_MouseEnter($script:HCajaEntra)
+    $card.Add_MouseLeave($script:HCajaSale)
     return $card
 }
 
@@ -2596,7 +2618,7 @@ function Caja-Borde($c, [string]$hex) {
     if ($c.Tag -is [hashtable]) { $c.Tag.Color = $col; $c.Tag.Reposo = 120; $c.Tag.Encima = 255 }
     else { $c.Tag = @{ Color = $col; Reposo = 120; Encima = 255 } }
     $c.BorderThickness = 1
-    $c.BorderBrush = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromArgb(120, $col.R, $col.G, $col.B))
+    $c.BorderBrush = [Windows.Media.SolidColorBrush]::new([Windows.Media.Color]::FromArgb(120, $col.R, $col.G, $col.B))
 }
 
 function Caja-Mouse($c, [bool]$encima) {
@@ -3429,7 +3451,7 @@ function Aplicar-ListaActiva([bool]$pri, [bool]$afi) {
 # Etiqueta "Ya aplicado" / "Sin aplicar" a la derecha de cada tarjeta
 $script:Pills = @{}
 function Nueva-Pill {
-    $pb = New-Object Windows.Controls.Border
+    $pb = [Windows.Controls.Border]::new()
     $pb.CornerRadius = 9; $pb.Padding = '9,2'; $pb.VerticalAlignment = 'Center'; $pb.Visibility = 'Collapsed'
     $pb.Child = (Nuevo-Texto '' 11.5 '#FFFFFF' $true)
     return $pb
@@ -3631,22 +3653,65 @@ function Icono-Pegado($tb, [string]$glifo, [string]$fuente, [string]$color, [str
 # Etiqueta chica de color para el pie de las tarjetas (puede dar problemas, drivers, Xbox, sin vuelta atras...)
 function Nuevo-Chip([string]$texto, [string]$color, [string]$tip, [string]$glifo, [string]$fuente = 'Segoe UI Symbol') {
     $col = Color-Tema $color
-    $b = New-Object Windows.Controls.Border
+    $b = [Windows.Controls.Border]::new()
     $b.CornerRadius = 9; $b.Padding = '8,2,9,2'; $b.Margin = '0,0,6,6'; $b.BorderThickness = 1; $b.VerticalAlignment = 'Center'
-    $b.Background = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromArgb(28, $col.R, $col.G, $col.B))
-    $b.BorderBrush = New-Object Windows.Media.SolidColorBrush ([Windows.Media.Color]::FromArgb(85, $col.R, $col.G, $col.B))
-    $t = New-Object Windows.Controls.TextBlock
+    $b.Background = [Windows.Media.SolidColorBrush]::new([Windows.Media.Color]::FromArgb(28, $col.R, $col.G, $col.B))
+    $b.BorderBrush = [Windows.Media.SolidColorBrush]::new([Windows.Media.Color]::FromArgb(85, $col.R, $col.G, $col.B))
+    $t = [Windows.Controls.TextBlock]::new()
     $t.FontSize = 11; $t.FontWeight = 'SemiBold'; $t.Foreground = $script:bc.ConvertFromString((Tema-Letra $color)); $t.VerticalAlignment = 'Center'
     if ($glifo) {
-        $g = New-Object Windows.Documents.Run($glifo); $g.FontFamily = $fuente; $g.BaselineAlignment = 'Center'
-        $t.Inlines.Add($g); $t.Inlines.Add((New-Object Windows.Documents.Run(' ')))
+        $g = [Windows.Documents.Run]::new($glifo); $g.FontFamily = $fuente; $g.BaselineAlignment = 'Center'
+        $t.Inlines.Add($g); $t.Inlines.Add(([Windows.Documents.Run]::new(' ')))
     }
-    $t.Inlines.Add((New-Object Windows.Documents.Run((Con-Enie $texto))))
+    $t.Inlines.Add(([Windows.Documents.Run]::new((Con-Enie $texto))))
     $b.Child = $t
     if ($tip) { $b.ToolTip = (Con-Enie $tip); [Windows.Controls.ToolTipService]::SetInitialShowDelay($b, 150) }
     return $b
 }
 
+# Texto de "Ver detalles" de una tarjeta: avisos con su explicacion, a favor y en contra
+function Detalles-Tarjeta($it, [string]$clave, $adv, $drv) {
+    $d = [Windows.Controls.TextBlock]::new()
+    $d.TextWrapping = 'Wrap'; $d.FontSize = 12.5; $d.Foreground = (Pincel '#C3C8D0'); $d.LineHeight = 19
+    if ($drv) {
+        $ri = [Windows.Documents.Run]::new(([string][char]0xE896)); $ri.FontFamily = 'Segoe MDL2 Assets'; $ri.Foreground = (Pincel $ColorDrv); $ri.BaselineAlignment = 'Center'
+        $r1 = [Windows.Documents.Run]::new((' ' + (Con-Enie 'Necesita drivers: '))); $r1.Foreground = (Pincel $ColorDrv); $r1.FontWeight = 'SemiBold'
+        $d.Inlines.Add($ri); $d.Inlines.Add($r1); $d.Inlines.Add(([Windows.Documents.Run]::new((Con-Enie $drv))))
+    }
+    if ($adv) { Agregar-Linea $d 'Puede dar problemas: ' '#E5B567' $adv }
+    if ($SinVuelta.Contains($clave)) { Agregar-Linea $d 'SIN VUELTA ATRAS: ' '#F28B82' ($SinVuelta[$clave] + ' ' + 'Antes de aplicarla, la app te pregunta.') }
+    if ($AvisosXbox.Contains($clave)) { Agregar-Linea $d 'Xbox, Game Pass y Minecraft: ' '#E5B567' ($AvisosXbox[$clave] + ' ' + 'Antes de aplicarla, la app te pregunta.') }
+    if (-not $it.ConR) { Agregar-Linea $d 'No tiene restablecimiento: ' '#E5B567' 'lo que haga no se puede volver atras desde la app.' }
+    if ($d.Inlines.Count -gt 0) { $d.Inlines.Add(([Windows.Documents.LineBreak]::new())) }
+    Agregar-Linea $d 'A favor: ' '#81C995' $it.Favor
+    Agregar-Linea $d 'En contra: ' '#F28B82' $it.Contra
+    return $d
+}
+
+# Eventos de cada tarjeta (armados una sola vez, ver Nueva-Caja)
+$script:HTarjCasilla = [Windows.RoutedEventHandler]{ Casilla-Click $this }
+# Tocar en cualquier parte de la tarjeta marca o desmarca la opcion (menos en sus botones)
+$script:HTarjToque = [Windows.Input.MouseButtonEventHandler]{
+    param($s, $e)
+    $o = $e.OriginalSource
+    while ($o -and ($o -ne $s)) {
+        if (($o -is [Windows.Controls.Primitives.ButtonBase]) -or ($o -is [Windows.Controls.Primitives.TextBoxBase])) { return }
+        $o = $(if ($o -is [Windows.Media.Visual]) { [Windows.Media.VisualTreeHelper]::GetParent($o) } else { $o.Parent })
+    }
+    $c = $s.Tag.Cb
+    if ((-not $c) -or (-not $c.IsEnabled)) { return }
+    $c.IsChecked = -not ($c.IsChecked -eq $true)
+    Casilla-Click $c
+    $e.Handled = $true
+}
+$script:HTarjDetalles = [Windows.RoutedEventHandler]{
+    $t = $this.Tag
+    if ($null -eq $t.Det.Child) { $t.Det.Child = (Detalles-Tarjeta $t.It $t.Clave $t.Adv $t.Drv) }
+    $abrir = ($t.Det.Visibility -ne 'Visible')
+    $t.Det.Visibility = $(if ($abrir) { 'Visible' } else { 'Collapsed' })
+    $t.Res.MaxHeight = $(if ($abrir) { [double]::PositiveInfinity } else { 36 })
+    $this.Content = (Con-Enie $(if ($abrir) { 'Ocultar detalles' } else { 'Ver detalles' }))
+}
 # Tarjeta de una opcion, compacta: titulo con el interruptor a la derecha, lo que hace en dos renglones y abajo las etiquetas
 # (estado y avisos). "Ver detalles" despliega lo que ganas, lo que perdes y el detalle de cada aviso.
 function Nueva-Tarjeta($it, $casillas, [bool]$marcada, [string]$pagina) {
@@ -3656,17 +3721,17 @@ function Nueva-Tarjeta($it, $casillas, [bool]$marcada, [string]$pagina) {
     $drv = $Drivers[$clave]
     $card = Nueva-Caja
     $card.Padding = '16,14,14,10'
-    $sp = New-Object Windows.Controls.StackPanel
+    $sp = [Windows.Controls.StackPanel]::new()
     $pb = Nueva-Pill
     $pb.Margin = '0,0,6,6'
-    $cb = New-Object Windows.Controls.CheckBox
+    $cb = [Windows.Controls.CheckBox]::new()
     $cb.Style = $win.FindResource('Interruptor')
     # El titulo es un solo texto que baja de renglon; los iconos van al final del texto
     $tit = Nuevo-Texto $it.Titulo 14.5 '#FFFFFF' $true
     $tit.LineHeight = 20
     # Favoritas: estrella antes del nombre (aparte, asi el nombre se sigue traduciendo entero)
     if ($Favoritas.ContainsKey($clave) -and $tit.Inlines.FirstInline) {
-        $st = New-Object Windows.Documents.Run(($Estrella + ' ')); $st.FontFamily = 'Segoe UI Emoji'
+        $st = [Windows.Documents.Run]::new(($Estrella + ' ')); $st.FontFamily = 'Segoe UI Emoji'
         $tit.Inlines.InsertBefore($tit.Inlines.FirstInline, $st)
     }
     if ((-not $adv) -and ($pagina -eq 'Gaming') -and ($it.Id -eq 'xb')) {
@@ -3676,27 +3741,15 @@ function Nueva-Tarjeta($it, $casillas, [bool]$marcada, [string]$pagina) {
     }
     $cb.Content = $tit; $cb.IsChecked = $marcada
     $cb.Tag = $it.Id
-    $cb.Add_Click({ Casilla-Click $this })
+    $cb.Add_Click($script:HTarjCasilla)
     # Tocar en cualquier parte de la tarjeta marca o desmarca la opcion (menos en sus botones)
     $card.Cursor = 'Hand'
     $card.Tag.Cb = $cb
-    $card.Add_MouseLeftButtonUp({
-        param($s, $e)
-        $o = $e.OriginalSource
-        while ($o -and ($o -ne $s)) {
-            if (($o -is [Windows.Controls.Primitives.ButtonBase]) -or ($o -is [Windows.Controls.Primitives.TextBoxBase])) { return }
-            $o = $(if ($o -is [Windows.Media.Visual]) { [Windows.Media.VisualTreeHelper]::GetParent($o) } else { $o.Parent })
-        }
-        $c = $s.Tag.Cb
-        if ((-not $c) -or (-not $c.IsEnabled)) { return }
-        $c.IsChecked = -not ($c.IsChecked -eq $true)
-        Casilla-Click $c
-        $e.Handled = $true
-    })
+    $card.Add_MouseLeftButtonUp($script:HTarjToque)
     $sp.Children.Add($cb) | Out-Null
 
     # Lo que hace, en dos renglones (entero al abrir los detalles)
-    $res = New-Object Windows.Controls.TextBlock
+    $res = [Windows.Controls.TextBlock]::new()
     # Primero se traduce (la traduccion se busca por el texto tal cual) y despues va la mayuscula del principio
     $hc = [string](Con-Enie ([string]$it.Hace))
     if ($hc) { $hc = $hc.Substring(0, 1).ToUpper() + $hc.Substring(1) }
@@ -3705,28 +3758,14 @@ function Nueva-Tarjeta($it, $casillas, [bool]$marcada, [string]$pagina) {
     $res.Foreground = (Pincel '#9AA0A6'); $res.Margin = '0,6,0,0'
     $sp.Children.Add($res) | Out-Null
 
-    # Detalles (cerrados): avisos con su explicacion, a favor y en contra
-    $d = New-Object Windows.Controls.TextBlock
-    $d.TextWrapping = 'Wrap'; $d.FontSize = 12.5; $d.Foreground = (Pincel '#C3C8D0'); $d.LineHeight = 19
-    if ($drv) {
-        $ri = New-Object Windows.Documents.Run(([string][char]0xE896)); $ri.FontFamily = 'Segoe MDL2 Assets'; $ri.Foreground = (Pincel $ColorDrv); $ri.BaselineAlignment = 'Center'
-        $r1 = New-Object Windows.Documents.Run((' ' + (Con-Enie 'Necesita drivers: '))); $r1.Foreground = (Pincel $ColorDrv); $r1.FontWeight = 'SemiBold'
-        $d.Inlines.Add($ri); $d.Inlines.Add($r1); $d.Inlines.Add((New-Object Windows.Documents.Run((Con-Enie $drv))))
-    }
-    if ($adv) { Agregar-Linea $d 'Puede dar problemas: ' '#E5B567' $adv }
-    if ($SinVuelta.Contains($clave)) { Agregar-Linea $d 'SIN VUELTA ATRAS: ' '#F28B82' ($SinVuelta[$clave] + ' ' + 'Antes de aplicarla, la app te pregunta.') }
-    if ($AvisosXbox.Contains($clave)) { Agregar-Linea $d 'Xbox, Game Pass y Minecraft: ' '#E5B567' ($AvisosXbox[$clave] + ' ' + 'Antes de aplicarla, la app te pregunta.') }
-    if (-not $it.ConR) { Agregar-Linea $d 'No tiene restablecimiento: ' '#E5B567' 'lo que haga no se puede volver atras desde la app.' }
-    if ($d.Inlines.Count -gt 0) { $d.Inlines.Add((New-Object Windows.Documents.LineBreak)) }
-    Agregar-Linea $d 'A favor: ' '#81C995' $it.Favor
-    Agregar-Linea $d 'En contra: ' '#F28B82' $it.Contra
-    $det = New-Object Windows.Controls.Border
+    # Detalles (cerrados): avisos con su explicacion, a favor y en contra. El texto se arma la primera vez que los abris
+    # (casi nunca se abren todos y armarlos para cada tarjeta demoraba la apertura de la app)
+    $det = [Windows.Controls.Border]::new()
     $det.Margin = '0,10,0,2'; $det.Padding = '12,9'; $det.CornerRadius = 8; $det.Background = (Pincel '#1E2129'); $det.Visibility = 'Collapsed'
-    $det.Child = $d
     $sp.Children.Add($det) | Out-Null
 
     if ($pagina -eq 'Gaming' -and $it.Id -in 'afi', 'xb') {
-        $ct = New-Object Windows.Controls.TextBlock
+        $ct = [Windows.Controls.TextBlock]::new()
         $ct.TextWrapping = 'Wrap'; $ct.FontSize = 12.5; $ct.Foreground = (Pincel '#C3C8D0'); $ct.Margin = '0,8,0,0'; $ct.LineHeight = 19; $ct.Visibility = 'Collapsed'
         $script:CpuTxt[$it.Id] = $ct
         $sp.Children.Add($ct) | Out-Null
@@ -3767,7 +3806,7 @@ function Nueva-Tarjeta($it, $casillas, [bool]$marcada, [string]$pagina) {
             $script:TxtFondo = Nota '' '#C3C8D0' '0,2,0,0'
             $sp.Children.Add($script:TxtFondo) | Out-Null
         }
-        $fila = New-Object Windows.Controls.WrapPanel
+        $fila = [Windows.Controls.WrapPanel]::new()
         $bJ = Nuevo-Boton 'Editar mis juegos'
         $bJ.Add_Click({ Editar-Juegos $true | Out-Null })
         $fila.Children.Add($bJ) | Out-Null
@@ -3785,7 +3824,7 @@ function Nueva-Tarjeta($it, $casillas, [bool]$marcada, [string]$pagina) {
     if ($pagina -eq 'Gaming' -and $it.Id -eq 'fso') {
         $script:TxtFso = Nota '' '#C3C8D0' '0,8,0,0'
         $sp.Children.Add($script:TxtFso) | Out-Null
-        $fila = New-Object Windows.Controls.WrapPanel
+        $fila = [Windows.Controls.WrapPanel]::new()
         $bE = Nuevo-Boton 'Elegir juegos'
         $bE.Add_Click({ Editar-Fso })
         $fila.Children.Add($bE) | Out-Null
@@ -3795,7 +3834,7 @@ function Nueva-Tarjeta($it, $casillas, [bool]$marcada, [string]$pagina) {
     if ($pagina -eq 'Gaming' -and $it.Id -eq 'foc') {
         $script:TxtFoco = Nota '' '#C3C8D0' '0,8,0,0'
         $sp.Children.Add($script:TxtFoco) | Out-Null
-        $fila = New-Object Windows.Controls.WrapPanel
+        $fila = [Windows.Controls.WrapPanel]::new()
         $bM = Nuevo-Boton 'Editar juegos del Modo foco'
         $bM.Add_Click({ Editar-Foco })
         $fila.Children.Add($bM) | Out-Null
@@ -3803,22 +3842,16 @@ function Nueva-Tarjeta($it, $casillas, [bool]$marcada, [string]$pagina) {
     }
 
     # Pie: estado y avisos a la izquierda, "Ver detalles" a la derecha
-    $pie = New-Object Windows.Controls.DockPanel
+    $pie = [Windows.Controls.DockPanel]::new()
     $pie.Margin = '0,10,0,0'; $pie.LastChildFill = $true
-    $bd = New-Object Windows.Controls.Button
+    $bd = [Windows.Controls.Button]::new()
     $bd.Style = $win.FindResource('Enlace'); $bd.VerticalAlignment = 'Top'; $bd.Margin = '6,0,-4,0'
     $bd.Content = (Con-Enie 'Ver detalles')
-    $bd.Tag = @{ Det = $det; Res = $res }
-    $bd.Add_Click({
-        $t = $this.Tag
-        $abrir = ($t.Det.Visibility -ne 'Visible')
-        $t.Det.Visibility = $(if ($abrir) { 'Visible' } else { 'Collapsed' })
-        $t.Res.MaxHeight = $(if ($abrir) { [double]::PositiveInfinity } else { 36 })
-        $this.Content = (Con-Enie $(if ($abrir) { 'Ocultar detalles' } else { 'Ver detalles' }))
-    })
+    $bd.Tag = @{ Det = $det; Res = $res; It = $it; Clave = $clave; Adv = $adv; Drv = $drv }
+    $bd.Add_Click($script:HTarjDetalles)
     [Windows.Controls.DockPanel]::SetDock($bd, 'Right')
     $pie.Children.Add($bd) | Out-Null
-    $chips = New-Object Windows.Controls.WrapPanel
+    $chips = [Windows.Controls.WrapPanel]::new()
     $chips.Children.Add($pb) | Out-Null
     if ($drv) { $chips.Children.Add((Nuevo-Chip 'Necesita drivers' $ColorDrv $drv ([string][char]0xE896) 'Segoe MDL2 Assets')) | Out-Null }
     if ($adv) { $chips.Children.Add((Nuevo-Chip 'Puede dar problemas' '#E5B567' $adv $Aviso)) | Out-Null }
@@ -4090,11 +4123,12 @@ $OrdenOpc = @{
         # Seguridad: VBS e integridad de memoria son las que mas FPS dan; Spectre solo en procesadores viejos y es la mas peligrosa
         'vbs', 'mi', 'spc', 'avl',
         # Latencia, red, mouse y DNS (los ajustes forzados del reloj primero: con HPET forzado se pierden FPS)
-        'bcd', 'tr', 'pe', 'usb', 'nic', 'nim', 'dup', 'wf', 'qos', 'nag', 'wps', 'wro', 'w5g', 'ms', 'vpf', 'dns',
+        'bcd', 'tr', 'pe', 'usb', 'nic', 'nim', 'dup', 'wf', 'qos', 'wub', 'nag', 'wps', 'wro', 'w5g', 'ms', 'vpf', 'dns',
         # Comodidad
         'tk', 'kbr', 'dtk', 'foc', 'du', 'mae', 'wsr', 'stg', 'ext', 'hid', 'md'
     )
 }
+$script:HCabCuenta = [Windows.RoutedEventHandler]{ Cabeza-Cuenta $script:CabDe[$this] }
 foreach ($k in 'Debloat', 'Gaming') {
     $sp = New-Object Windows.Controls.StackPanel
     $orden = @($OrdenSec[$k])
@@ -4120,8 +4154,8 @@ foreach ($k in 'Debloat', 'Gaming') {
             $cb = $Casillas[$k][$it.Id]
             $cab.Tag.Cbs.Add($cb)
             $script:CabDe[$cb] = $cab
-            $cb.Add_Checked({ Cabeza-Cuenta $script:CabDe[$this] })
-            $cb.Add_Unchecked({ Cabeza-Cuenta $script:CabDe[$this] })
+            $cb.Add_Checked($script:HCabCuenta)
+            $cb.Add_Unchecked($script:HCabCuenta)
         }
         $dentro.Children.Add($ug) | Out-Null
         Cabeza-Cuenta $cab
@@ -6425,6 +6459,405 @@ $bPoll.Add_Click({ Medir-Polling })
 $spH.Children.Add((Nueva-Herramienta 'Medir el polling de mouse, teclado y joystick' 'te muestra cuantas veces por segundo le avisa a la PC cada mouse, teclado y joystick que uses (el polling, en Hz) y si conviene subirlo.' 'sabes si tu mouse o tu teclado estan en 125 Hz (lento para jugar) o en 1000 Hz o mas, y hasta cuanto pueden, sin instalar nada. Sirve con joysticks de PlayStation, de Xbox y genericos.' 'solo mide: el polling lo decide cada aparato y se cambia en el programa de su marca.' @($bPoll))) | Out-Null
 
 # ------------------------------------------------------------
+# Medir el lag por descargas (bufferbloat): el ping sin nada, mientras baja algo pesado y mientras sube algo pesado.
+# Si con la conexion llena el ping se dispara, el router junta paquetes en una cola demasiado grande y eso da lag aunque
+# el internet sea rapido (pasa cuando alguien en la casa baja o sube algo). Se arregla en el router con QoS inteligente
+# o SQM, no en Windows. La carga usa la prueba de velocidad de Cloudflare: unos 25 segundos y hasta 1 GB.
+$CodigoLag = @'
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Threading;
+
+namespace XucaWin
+{
+    // Medidor de lag por descargas (bufferbloat): mide el ping sin nada, mientras baja algo pesado y mientras sube algo
+    // pesado. Si con la conexion llena el ping se dispara, el router junta paquetes en una cola demasiado grande.
+    // La carga usa la prueba de velocidad de Cloudflare (speed.cloudflare.com), la misma de su pagina.
+    public static class Lag
+    {
+        // Fases: 0 sin empezar, 1 sin nada, 2 bajando, 3 subiendo, 4 listo
+        public static volatile int Fase = 0;
+        public static volatile string Error = "";
+        public static string Destino = "";
+        public const int Rampa = 2000;                                  // ms del principio de cada carga que no cuentan: la cola recien se llena
+        static readonly int[] Duracion = { 0, 6000, 10000, 10000 };
+        static readonly long[] Tope = { 0, 0, 600L * 1000 * 1000, 300L * 1000 * 1000 };   // corta antes si ya movio esto
+        static readonly int[] Hilos = { 0, 0, 4, 4 };
+        const string Url = "https://speed.cloudflare.com/";
+        static readonly object Cerrojo = new object();
+        static List<double>[] Pings = Nueva();
+        static int[] Enviados = new int[4], Perdidos = new int[4];
+        static long[] Bytes = new long[4];
+        static double[] Segundos = new double[4];
+        static long BytesTotal, BytesFase, InicioFase;
+        static volatile bool Cortar, Limitado;
+        static Thread Hilo;
+        static readonly List<HttpWebRequest> Pedidos = new List<HttpWebRequest>();
+
+        static List<double>[] Nueva() { List<double>[] l = new List<double>[4]; for (int i = 0; i < 4; i++) l[i] = new List<double>(); return l; }
+        static double Ms(long t) { return t * 1000.0 / Stopwatch.Frequency; }
+        static double EnFase() { return Ms(Stopwatch.GetTimestamp() - Interlocked.Read(ref InicioFase)); }
+
+        public static void Empezar()
+        {
+            Parar();
+            lock (Cerrojo) { Pings = Nueva(); Enviados = new int[4]; Perdidos = new int[4]; Bytes = new long[4]; Segundos = new double[4]; }
+            BytesTotal = 0; BytesFase = 0; Error = ""; Destino = ""; Cortar = false; Limitado = false; Fase = 0;
+            try { ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12; } catch { }
+            Hilo = new Thread(Correr);
+            Hilo.IsBackground = true;
+            Hilo.Start();
+        }
+
+        public static void Parar()
+        {
+            Cortar = true;
+            Abortar();
+            Thread h = Hilo;
+            if (h != null) { h.Join(4000); Hilo = null; }
+        }
+
+        static void Abortar()
+        {
+            List<HttpWebRequest> l;
+            lock (Pedidos) { l = new List<HttpWebRequest>(Pedidos); Pedidos.Clear(); }
+            foreach (HttpWebRequest r in l) { try { r.Abort(); } catch { } }
+        }
+
+        static double Ping1(string ip, int espera)
+        {
+            try { using (Ping p = new Ping()) { PingReply r = p.Send(ip, espera); return (r.Status == IPStatus.Success) ? (double)Math.Max(1, r.RoundtripTime) : -1; } }
+            catch { return -1; }
+        }
+
+        static void Correr()
+        {
+            try
+            {
+                // A que se le mide el ping: Cloudflare y si no contesta Google (hay redes que bloquean uno)
+                foreach (string ip in new string[] { "1.1.1.1", "8.8.8.8" })
+                {
+                    for (int i = 0; (i < 3) && (Destino == ""); i++) if (Ping1(ip, 1500) > 0) Destino = ip;
+                    if (Destino != "") break;
+                }
+                if (Destino == "") { Error = "ping"; Fase = 4; return; }
+                Thread hp = new Thread(Pinguear);
+                hp.IsBackground = true;
+                Interlocked.Exchange(ref InicioFase, Stopwatch.GetTimestamp());
+                Fase = 1;
+                hp.Start();
+                for (int f = 1; (f <= 3) && !Cortar; f++)
+                {
+                    Interlocked.Exchange(ref BytesFase, 0);
+                    Interlocked.Exchange(ref InicioFase, Stopwatch.GetTimestamp());
+                    Fase = f;
+                    for (int i = 0; i < Hilos[f]; i++)
+                    {
+                        Thread t = new Thread((f == 2) ? new ThreadStart(Bajar) : new ThreadStart(Subir));
+                        t.IsBackground = true;
+                        t.Start();
+                    }
+                    while (!Cortar && (EnFase() < Duracion[f]) && ((Tope[f] == 0) || (Interlocked.Read(ref BytesFase) < Tope[f]))) Thread.Sleep(50);
+                    lock (Cerrojo) { Segundos[f] = Math.Max(0, (EnFase() - Rampa) / 1000.0); }
+                    Fase = f + 10;      // entre fases: nadie cuenta nada
+                    Abortar();
+                    Thread.Sleep(f == 1 ? 0 : 1500);   // que se vacie la cola antes de la fase que sigue
+                    // Cloudflare limita su prueba si se hacen muchas seguidas (contesta 429): con la conexion a medio llenar
+                    // el resultado daria "bien" sin serlo, asi que se corta y se avisa
+                    if (Limitado) { Error = "limite"; break; }
+                    if ((f >= 2) && (Interlocked.Read(ref Bytes[f]) == 0) && (Error == "")) Error = "carga";
+                }
+            }
+            catch (Exception e) { Error = e.Message; }
+            finally { Fase = 4; }
+        }
+
+        static void Pinguear()
+        {
+            while (!Cortar && (Fase != 4))
+            {
+                long t0 = Stopwatch.GetTimestamp();
+                int f = Fase;
+                if ((f >= 1) && (f <= 3))
+                {
+                    bool cuenta = (f == 1) || (EnFase() >= Rampa);
+                    double ms = Ping1(Destino, 1500);
+                    if (cuenta && (Fase == f))
+                    {
+                        lock (Cerrojo)
+                        {
+                            Enviados[f]++;
+                            if (ms > 0) Pings[f].Add(ms); else Perdidos[f]++;
+                        }
+                    }
+                }
+                int resto = 150 - (int)Ms(Stopwatch.GetTimestamp() - t0);
+                Thread.Sleep(Math.Max(10, resto));
+            }
+        }
+
+        static void Contar(int f, int n)
+        {
+            Interlocked.Add(ref BytesTotal, n);
+            Interlocked.Add(ref BytesFase, n);
+            if (EnFase() >= Rampa) Interlocked.Add(ref Bytes[f], n);
+        }
+
+        static HttpWebRequest Pedido(string url)
+        {
+            HttpWebRequest r = (HttpWebRequest)WebRequest.Create(url);
+            r.ServicePoint.ConnectionLimit = 32;
+            r.Timeout = 10000; r.ReadWriteTimeout = 10000;
+            r.UserAgent = "Brio";
+            lock (Pedidos) Pedidos.Add(r);
+            return r;
+        }
+
+        static void Soltar(HttpWebRequest r)
+        {
+            if (r == null) return;
+            lock (Pedidos) Pedidos.Remove(r);
+            try { r.Abort(); } catch { }
+        }
+
+        static void Fallo(Exception e)
+        {
+            WebException w = e as WebException;
+            HttpWebResponse h = (w != null) ? (w.Response as HttpWebResponse) : null;
+            if ((h != null) && ((int)h.StatusCode == 429)) Limitado = true;
+        }
+
+        static void Bajar()
+        {
+            byte[] buf = new byte[65536];
+            while (!Cortar && (Fase == 2))
+            {
+                HttpWebRequest r = null;
+                try
+                {
+                    r = Pedido(Url + "__down?bytes=25000000");
+                    WebResponse resp = r.GetResponse();
+                    Stream s = resp.GetResponseStream();
+                    int n;
+                    while (!Cortar && (Fase == 2) && ((n = s.Read(buf, 0, buf.Length)) > 0)) Contar(2, n);
+                }
+                catch (Exception e) { Fallo(e); if (!Cortar && (Fase == 2)) Thread.Sleep(300); }
+                finally { Soltar(r); }
+            }
+        }
+
+        static void Subir()
+        {
+            byte[] buf = new byte[65536];
+            new Random().NextBytes(buf);
+            const long largo = 25L * 1000 * 1000;
+            while (!Cortar && (Fase == 3))
+            {
+                HttpWebRequest r = null;
+                try
+                {
+                    r = Pedido(Url + "__up");
+                    r.Method = "POST";
+                    r.ContentType = "application/octet-stream";
+                    r.AllowWriteStreamBuffering = false;
+                    r.ContentLength = largo;
+                    Stream s = r.GetRequestStream();
+                    long mandado = 0;
+                    while (!Cortar && (Fase == 3) && (mandado < largo))
+                    {
+                        int n = (int)Math.Min(buf.Length, largo - mandado);
+                        s.Write(buf, 0, n);
+                        mandado += n;
+                        Contar(3, n);
+                    }
+                    if (mandado >= largo) { s.Close(); r.GetResponse().Close(); }
+                }
+                catch (Exception e) { Fallo(e); if (!Cortar && (Fase == 3)) Thread.Sleep(300); }
+                finally { Soltar(r); }
+            }
+        }
+
+        static double Mediana(List<double> l)
+        {
+            if (l.Count == 0) return -1;
+            List<double> c = new List<double>(l);
+            c.Sort();
+            int m = c.Count / 2;
+            return (c.Count % 2 == 1) ? c[m] : (c[m - 1] + c[m]) / 2.0;
+        }
+
+        // [fase, ping sin nada, ping bajando, ping subiendo (medianas en ms, -1 si no hay),
+        //  % perdidos (3), Mbps bajada, Mbps subida, pings contados (3), MB movidos, progreso de la fase 0 a 1]
+        public static double[] Resumen()
+        {
+            double[] r = new double[15];
+            int f = Fase;
+            r[0] = (f > 10) ? f - 10 : f;
+            lock (Cerrojo)
+            {
+                for (int i = 1; i <= 3; i++)
+                {
+                    r[i] = Mediana(Pings[i]);
+                    r[3 + i] = (Enviados[i] > 0) ? (100.0 * Perdidos[i] / Enviados[i]) : 0;
+                    r[8 + i] = Pings[i].Count;
+                }
+                for (int i = 2; i <= 3; i++)
+                {
+                    double seg = Segundos[i];
+                    if ((seg <= 0) && (f == i)) seg = Math.Max(0, (EnFase() - Rampa) / 1000.0);
+                    r[5 + i] = (seg > 0.5) ? (Interlocked.Read(ref Bytes[i]) * 8.0 / 1000000.0 / seg) : 0;
+                }
+            }
+            r[12] = Interlocked.Read(ref BytesTotal) / 1000000.0;
+            if ((f >= 1) && (f <= 3))
+            {
+                double p = EnFase() / Duracion[f];
+                if (Tope[f] > 0) p = Math.Max(p, (double)Interlocked.Read(ref BytesFase) / Tope[f]);
+                r[13] = Math.Min(1, p);
+            }
+            else if (f == 4) r[13] = 1;
+            return r;
+        }
+    }
+}
+'@
+
+function Nueva-FilaLag([string]$titulo) {
+    $b = New-Object Windows.Controls.Border
+    $b.CornerRadius = 10; $b.Background = (Pincel '#1E2129'); $b.Padding = '14,10'; $b.Margin = '0,0,0,6'
+    $g = New-Object Windows.Controls.DockPanel
+    $val = Nuevo-Texto '' 20 '#60A5FA' $true
+    $val.VerticalAlignment = 'Center'; $val.Margin = '12,0,4,0'; $val.TextWrapping = 'NoWrap'
+    [Windows.Controls.DockPanel]::SetDock($val, 'Right')
+    $g.Children.Add($val) | Out-Null
+    $tx = New-Object Windows.Controls.StackPanel
+    $n1 = Nuevo-Texto $titulo 13.5 '#FFFFFF' $true
+    $n1.Margin = '0,0,0,2'
+    $tx.Children.Add($n1) | Out-Null
+    $det = Nuevo-Texto 'Esperando.' 12 '#9AA0A6' $false
+    $tx.Children.Add($det) | Out-Null
+    $g.Children.Add($tx) | Out-Null
+    $b.Child = $g
+    $script:LagLista.Children.Add($b) | Out-Null
+    return @{ Val = $val; Det = $det }
+}
+
+# Cuanto sube el ping con la conexion llena: hasta 30 ms no se nota, hasta 100 se nota un poco, mas es lag
+function Color-Lag([double]$d) { if ($d -le 30) { '#81C995' } elseif ($d -le 100) { '#E5B567' } else { '#F28B82' } }
+
+function Actualizar-Lag {
+    $r = $null
+    try { $r = [XucaWin.Lag]::Resumen() } catch { return }
+    $fase = [int]$r[0]
+    $err = [string][XucaWin.Lag]::Error
+    $base = $r[1]
+    for ($i = 1; $i -le 3; $i++) {
+        $f = $script:LagFilas[$i]
+        if ($fase -lt $i) { continue }
+        # Si la prueba se corto, las cargas no dan un numero: con la conexion a medio llenar enganarian
+        if (($fase -ge 4) -and $err -and (($i -ge 2) -or ($r[9] -eq 0))) { $f.Val.Text = ''; $f.Det.Text = Con-Enie 'Sin medir.'; continue }
+        $ms = $r[$i]
+        if ($i -eq 1) {
+            if ($ms -gt 0) { $f.Val.Text = [string][int][math]::Round($ms) + ' ms' }
+            $f.Det.Text = $(if ($fase -eq 1) { (Con-Enie 'Midiendo tu ping sin usar internet...') } else { (Con-Enie 'Tu ping normal, sin usar internet.') })
+            continue
+        }
+        if (($ms -gt 0) -and ($base -gt 0)) {
+            $d = [math]::Max(0, [int][math]::Round($ms - $base))
+            $f.Val.Text = '+' + $d + ' ms'
+            $f.Val.Foreground = $script:bc.ConvertFromString((Tema-Letra (Color-Lag $d)))
+        }
+        $mbps = [int][math]::Round($r[5 + $i])
+        $acc = $(if ($i -eq 2) { 'baja' } else { 'sube' })
+        if ($fase -eq $i) {
+            $f.Det.Text = (Con-Enie $(if ($i -eq 2) { 'Bajando algo pesado...' } else { 'Subiendo algo pesado...' })) + ' ' + [int]($r[13] * 100) + '%'
+            if ($mbps -gt 0) { $f.Det.Text += ' (' + $mbps + ' Mbps)' }
+        } elseif ($ms -gt 0) {
+            $f.Det.Text = (Con-Enie 'Ping de') + ' ' + [int][math]::Round($ms) + ' ms ' + (Con-Enie ('mientras ' + $acc + ' a')) + ' ' + $mbps + ' Mbps.'
+            if ($r[3 + $i] -ge 2) { $f.Det.Text += ' ' + [int][math]::Round($r[3 + $i]) + (Con-Enie '% de paquetes perdidos.') }
+        }
+    }
+    if ($fase -lt 4) { return }
+    $script:LagTimer.Stop()
+    $script:LagBoton.IsEnabled = $true
+    $script:LagBoton.Content = Con-Enie 'Medir de nuevo'
+    $v = $script:LagVeredicto
+    $v.Visibility = 'Visible'
+    if ($err -eq 'ping') { $v.Text = Con-Enie 'No se pudo medir: tu red no deja hacer ping a Cloudflare ni a Google.'; $v.Foreground = $script:bc.ConvertFromString((Tema-Letra '#F28B82')); return }
+    if ($err -eq 'limite') { $v.Text = Con-Enie 'Cloudflare no deja hacer la prueba ahora porque se hicieron muchas seguidas. Volve a probar en unos minutos.'; $v.Foreground = $script:bc.ConvertFromString((Tema-Letra '#E5B567')); return }
+    if ($err) { $v.Text = Con-Enie 'No se pudo bajar o subir desde la prueba de velocidad de Cloudflare. Revisa que tengas internet y volve a probar.'; $v.Foreground = $script:bc.ConvertFromString((Tema-Letra '#F28B82')); return }
+    $peor = [math]::Max($r[2], $r[3]) - $base
+    $perd = [math]::Max($r[5], $r[6])
+    $txt = $(if ($peor -le 30) { 'Bien: tu conexion aguanta descargas y subidas sin que suba el ping. No hace falta tocar el router.' }
+        elseif ($peor -le 100) { 'Regular: cuando alguien baja o sube algo en tu casa, el ping te sube un poco. Si te molesta, activa en el router el QoS inteligente o SQM (puede llamarse Smart Queue, Cake o fq_codel) con el limite un 10% por debajo de tu velocidad.' }
+        else { 'Mal: cuando alguien baja o sube algo en tu casa, el ping se dispara y da lag aunque tu internet sea rapido. Activa en el router el QoS inteligente o SQM (puede llamarse Smart Queue, Cake o fq_codel) con el limite un 10% por debajo de tu velocidad. Si tu router no lo tiene, pausa las descargas mientras jugas.' })
+    $v.Text = Con-Enie $txt
+    if (($perd -ge 5) -and ($peor -le 100)) { $v.Text += ' ' + (Con-Enie 'Ojo: con la conexion llena se pierden paquetes, y eso tambien da lag.') }
+    $v.Foreground = $script:bc.ConvertFromString((Tema-Letra (Color-Lag $peor)))
+    $script:LagUso.Text = (Con-Enie 'Datos usados en la prueba:') + ' ' + [int][math]::Round($r[12]) + ' MB.'
+}
+
+function Medir-Lag {
+    if (-not ('XucaWin.Lag' -as [type])) {
+        $win.Cursor = [Windows.Input.Cursors]::Wait
+        try { Add-Type -TypeDefinition $CodigoLag -ErrorAction Stop }
+        catch { $win.Cursor = $null; Avisar 'Medir el lag por descargas' ((Con-Enie 'No se pudo preparar el medidor:') + ' ' + $_.Exception.Message); return }
+        $win.Cursor = $null
+    }
+    $w = Nuevo-Dialogo 620
+    $sp = New-Object Windows.Controls.StackPanel
+    $sp.Children.Add((Nuevo-Texto 'Medir el lag por descargas' 17 '#FFFFFF' $true)) | Out-Null
+    $msg = Nuevo-Texto 'Mide tu ping sin nada, despues mientras baja algo muy pesado y despues mientras sube algo muy pesado. Si con la conexion llena el ping se dispara, el lag viene de tu router (bufferbloat). Tarda unos 25 segundos: mientras tanto no uses internet en ninguna PC ni celular de tu casa.' 13 '#C3C8D0' $false
+    $msg.Margin = '0,6,0,12'; $msg.LineHeight = 19
+    $sp.Children.Add($msg) | Out-Null
+    $lista = New-Object Windows.Controls.StackPanel
+    $sp.Children.Add($lista) | Out-Null
+    $script:LagLista = $lista
+    $script:LagFilas = @{ 1 = (Nueva-FilaLag 'Sin nada'); 2 = (Nueva-FilaLag 'Bajando'); 3 = (Nueva-FilaLag 'Subiendo') }
+    $v = Nuevo-Texto '' 13 '#81C995' $true
+    $v.Margin = '2,8,0,0'; $v.LineHeight = 19; $v.Visibility = 'Collapsed'
+    $sp.Children.Add($v) | Out-Null
+    $script:LagVeredicto = $v
+    $pie = Nuevo-Texto 'Usa la prueba de velocidad de Cloudflare (hasta 1 GB de datos). Mide la cola de tu router, no el camino hasta el servidor del juego.' 11.5 '#9AA0A6' $false
+    $pie.Margin = '0,12,0,0'; $pie.LineHeight = 17
+    $sp.Children.Add($pie) | Out-Null
+    $uso = Nuevo-Texto '' 11.5 '#9AA0A6' $false
+    $sp.Children.Add($uso) | Out-Null
+    $script:LagUso = $uso
+    $bgo = Nuevo-Boton 'Empezar' '#60A5FA'; $bgo.IsDefault = $true
+    $script:LagBoton = $bgo
+    $bgo.Add_Click({
+        $script:LagBoton.IsEnabled = $false
+        $script:LagBoton.Content = Con-Enie 'Midiendo...'
+        $script:LagVeredicto.Visibility = 'Collapsed'; $script:LagUso.Text = ''
+        foreach ($f in $script:LagFilas.Values) { $f.Val.Text = ''; $f.Val.Foreground = $script:bc.ConvertFromString((Tema-Letra '#60A5FA')); $f.Det.Text = Con-Enie 'Esperando.' }
+        [XucaWin.Lag]::Empezar()
+        $script:LagTimer.Start()
+    })
+    $bno = Nuevo-Boton 'Cerrar'; $bno.IsCancel = $true
+    $bno.Add_Click({ [Windows.Window]::GetWindow($this).DialogResult = $false })
+    $sp.Children.Add((Fila-Botones @($bno) @($bgo))) | Out-Null
+    $script:LagTimer = New-Object Windows.Threading.DispatcherTimer
+    $script:LagTimer.Interval = [TimeSpan]::FromMilliseconds(250)
+    $script:LagTimer.Add_Tick({ Actualizar-Lag })
+    $w.Content.Child = $sp
+    try { [void]$w.ShowDialog() }
+    finally {
+        $script:LagTimer.Stop()
+        try { [XucaWin.Lag]::Parar() } catch { }
+        $script:LagLista = $null; $script:LagFilas = $null; $script:LagVeredicto = $null; $script:LagBoton = $null; $script:LagUso = $null
+    }
+}
+
+$bLag = Nuevo-Boton 'Medir' '#60A5FA'
+$bLag.Add_Click({ Medir-Lag })
+$spH.Children.Add((Nueva-Herramienta 'Medir el lag por descargas' 'mide tu ping sin nada, mientras baja algo pesado y mientras sube algo pesado, y te dice si tu router te da lag cuando alguien de tu casa usa internet (bufferbloat).' 'sabes si los picos de ping vienen de tu router y que activar en el para que no pase. Tambien te muestra tu velocidad de bajada y de subida.' 'usa unos 25 segundos de tu internet y hasta 1 GB de datos; no cambia nada en la PC ni en el router.' @($bLag))) | Out-Null
+
+# ------------------------------------------------------------
 # Antes y despues: una foto de como anda la PC antes de aplicar opciones y otra despues, lado a lado.
 # Si queres, tambien mide los FPS de un juego con PresentMon de Intel (gratis, codigo abierto). PresentMon lee los
 # eventos de Windows (ETW) y no se mete en el juego, asi que los antitrampas no lo marcan. Se baja la primera vez,
@@ -7812,72 +8245,73 @@ $Perfiles = @(
     },
     [pscustomobject]@{
         Id = 'opt'; Nombre = 'Optimizado'; Color = '#60A5FA'
-        Hace = 'todo lo de Seguro, y ademas deja Windows mas liviano: apaga la hibernacion (solo en PCs de escritorio con SSD), los efectos visuales y las transparencias, los sonidos, las apps basura de inicio, las tareas de diagnostico, el Asistente de compatibilidad y el Sensor de almacenamiento.'
+        Hace = 'todo lo de Seguro, y ademas deja Windows mas liviano: apaga la hibernacion (solo en PCs de escritorio con SSD), los efectos visuales y las transparencias, los sonidos, las apps basura de inicio, las tareas de diagnostico, el Asistente de compatibilidad, el Sensor de almacenamiento y la grabacion de juegos en segundo plano, saca la espera de los programas de inicio, acelera el apagado y quita los ajustes forzados del reloj que dejan guias viejas.'
         Ideal = 'cualquier PC que queres que ande mas rapida y liviana, sin tocar la seguridad ni los ajustes de juego.'
         NoToca = 'el antivirus, BitLocker, la integridad de memoria ni VBS, los drivers de Windows Update, ni los ajustes de juego competitivo (mouse, procesador, plan de energia, temporizador y red).'
         Adv = 'borrar las apps basura no tiene restablecimiento: si queres alguna, la reinstalas desde la Store. Antes de aplicar te pregunta que usas (OneDrive, apps, Copilot, ubicacion, programas al prender la PC) y eso lo deja como esta.'
-        D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'tp', 'eb', 'ia', 'iap', 'iao', 'sv', 'db', 'hib', 'fx', 'trn', 'sch', 'ini', 'tsk', 'fsb', 'upd')
-        G = @('tk', 'du', 'gm', 'ext', 'md', 'pca', 'stg')
+        D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'tp', 'eb', 'ia', 'iap', 'iao', 'sv', 'db', 'hib', 'fx', 'trn', 'sch', 'ini', 'tsk', 'fsb', 'upd', 'sud', 'rap')
+        G = @('tk', 'du', 'gm', 'ext', 'md', 'pca', 'stg', 'dvr', 'bcd')
     },
     [pscustomobject]@{
         Id = 'comp'; Nombre = 'Competitivo'; Color = '#60A5FA'
-        Hace = 'lo que mas FPS da por cada grado de mas, sin tocar la seguridad: mouse sin aceleracion, afinidad para tus juegos, temporizador al minimo, efectos visuales en rendimiento, sin grabacion de juegos ni Game Bar, DNS mas rapido, sin precarga de programas (con 16 GB y SSD), sin notificaciones en partida y sin programas de mas al arrancar (el icono de Defender incluido). No incluye lo que puede molestar al stream (prioridad alta, limpieza de RAM, GPU por hardware); si haces stream con OBS o TikTok LIVE Studio, usa NVENC o AMF. Antes de aplicar te pregunta que queres conservar (tu velocidad del mouse, tu DNS, los avisos, los programas al prender la PC) y antes de borrar la Game Bar.'
+        Hace = 'lo que mas FPS y menos latencia da sin tocar la seguridad: mouse sin aceleracion, afinidad y prioridad de red para tus juegos, juegos en ventana y pantalla completa con el modo moderno, temporizador al minimo, el procesador a maxima velocidad con la PC enchufada (Modo Nitro), sin ajustes forzados del reloj, sin ahorro de energia en USB, PCIe, la placa de red ni el WiFi, sin moderacion de interrupciones en la red, paquetes de red sin espera (Nagle), DNS mas rapido, Windows Update sin comerse tu internet ni repartir actualizaciones, efectos visuales en rendimiento, sin grabacion de juegos ni Game Bar, sin precarga de programas (con 16 GB y SSD), sin apps ni tareas de mantenimiento en segundo plano, sin notificaciones en partida y sin programas de mas al arrancar (el icono de Defender incluido). El antivirus sigue protegiendo igual, pero sus analisis usan menos CPU. No incluye lo que puede molestar al stream (prioridad alta, limpieza de RAM, GPU por hardware); si haces stream con OBS o TikTok LIVE Studio, usa NVENC o AMF. Antes de aplicar te pregunta que queres conservar (tu velocidad del mouse, tu DNS, los avisos, los programas al prender la PC y el Modo Nitro) y antes de borrar la Game Bar.'
         Ideal = 'jugar competitivo (Valorant, CS2, Fortnite, Warzone, Marvel Rivals, LoL y Deadlock) con la PC protegida. Los antitrampas de esos juegos siguen andando.'
-        NoToca = 'el antivirus (ni sus analisis), BitLocker, la integridad de memoria ni VBS, ni el plan de energia ni el procesador (nada de Alto rendimiento, Modo Nitro ni Baja latencia); tampoco borra apps.'
-        Adv = 'el Modo Nitro, el plan Alto rendimiento y la Baja latencia no estan incluidos a proposito: suben mucho la temperatura, incluso en reposo. Si los queres, activalos a mano en Gaming y mira las temperaturas.'
-        D = @('fx', 'trn', 'ini')
-        G = @('ms', 'tk', 'du', 'pj', 'afi', 'gm', 'xb', 'notif', 'pca', 'tr', 'sm', 'dns', 'md')
+        NoToca = 'BitLocker, la integridad de memoria ni VBS (Riot Vanguard y otros antitrampas pueden pedirlas prendidas), ni el plan de energia (nada de Alto rendimiento ni Baja latencia); tampoco apaga el antivirus ni borra apps.'
+        Adv = 'el Modo Nitro deja el procesador siempre a maxima velocidad con la PC enchufada: sube la temperatura y el ruido de los ventiladores, incluso sin jugar. Si preferis el procesador fresco o le hiciste undervolt u overclock, marcalo en la pregunta antes de aplicar. En los Ryzen X3D de dos bloques se saltea solo. El plan Alto rendimiento y la Baja latencia no estan incluidos a proposito: suben mucho la temperatura, incluso en reposo. Con las tareas de mantenimiento apagadas puede no llegarte Windows 11 26H2: restablecelas antes de actualizar.'
+        D = @('fx', 'trn', 'ini', 'do', 'apps', 'tsk')
+        G = @('ms', 'tk', 'du', 'pj', 'afi', 'cpu', 'gm', 'xb', 'notif', 'pca', 'tr', 'sm', 'dns', 'wub', 'md', 'nag', 'qos', 'fso', 'pe', 'usb', 'nic', 'nim', 'wro', 'wps', 'bcd', 'avl')
     },
     [pscustomobject]@{
         Id = 'ramlow'; Nombre = 'RAM liviana'; Color = '#60A5FA'
-        Hace = 'baja el uso de RAM de Windows sin tocar la seguridad: saca publicidad, telemetria, rastreo, Widgets y la IA de Windows, borra las apps basura, apaga las apps basura de inicio, las apps en segundo plano, los efectos visuales, el inicio rapido de Office y servicios que casi nadie usa (Billetera, NFC, zona wifi movil, control parental, diagnostico y mas), deja prendida la compresion de memoria y junta los servicios de Windows en menos procesos.'
+        Hace = 'baja el uso de RAM de Windows sin tocar la seguridad: saca publicidad, telemetria, rastreo, Widgets y la IA de Windows, borra las apps basura, apaga las apps basura de inicio, las apps en segundo plano, los efectos visuales, la grabacion de juegos en segundo plano, el inicio rapido de Office y servicios que casi nadie usa (Billetera, NFC, zona wifi movil, control parental, diagnostico y mas), deja prendida la compresion de memoria y junta los servicios de Windows en menos procesos.'
         Ideal = 'una PC con poca RAM (4 a 8 GB) que queres que arranque con el menor consumo posible, sin perder el antivirus.'
         NoToca = 'el antivirus, BitLocker, la integridad de memoria ni VBS, ni los ajustes de juego competitivo. Tampoco apaga los servicios de Xbox ni Gaming Services: Game Pass y Minecraft siguen andando.'
         Adv = 'la zona wifi movil deja de andar y Windows deja de buscar problemas solo. Borrar las apps basura no tiene restablecimiento. Juntar los servicios se aplica al reiniciar. En reposo ronda los 2,5 a 3 GB: bajar de ahi solo se logra con una imagen de Windows recortada.'
         Estima = '2,5 a 3,5 GB de RAM y 0 a 2 % de CPU, sin nada abierto en Windows 11 (estimado, no medido; depende del hardware y los drivers).'
         D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'tp', 'eb', 'ia', 'iap', 'iao', 'sv', 'rsv', 'svh', 'mc', 'ofb', 'db', 'fx', 'trn', 'sch', 'ini', 'tsk', 'cdp', 'clh', 'fsb', 'rap', 'sud', 'upd')
-        G = @('tk', 'du', 'gm', 'ext', 'md', 'pca', 'stg')
+        G = @('tk', 'du', 'gm', 'ext', 'md', 'pca', 'stg', 'dvr')
         # "Diagnostico en manual" (dia) paso a ser un servicio de "Servicios del Sistema": el perfil lo sigue apagando
         Rsv = @('dia')
     },
     [pscustomobject]@{
         Id = 'tiny'; Nombre = 'RAM minima'; Color = '#60A5FA'
-        Hace = 'lo mas cerca de un Windows recortado sin reinstalar: todo lo de RAM liviana y ademas apaga la hibernacion, Bluetooth, la impresion y el indice de busqueda, quita la Microsoft Store y los componentes viejos (Internet Explorer, WordPad, SMBv1, PowerShell 2), baja los servicios de usuario y de red local, la grabacion de juegos y el NVIDIA extra, y desactiva la integridad de memoria y VBS. Windows Update y BitLocker no se tocan: no liberan RAM y la PC sigue recibiendo parches de seguridad.'
+        Hace = 'lo mas cerca de un Windows recortado sin reinstalar: todo lo de RAM liviana y ademas apaga la hibernacion, Bluetooth, la impresion y el indice de busqueda, quita la Microsoft Store y los componentes viejos (Internet Explorer, WordPad, SMBv1, PowerShell 2), baja los servicios de usuario, de red local y de Xbox, LLMNR y NetBIOS, la grabacion de juegos y el NVIDIA extra, y desactiva la integridad de memoria y VBS. Tambien borra las caracteristicas de Windows que tenes apagadas, las copias de seguridad de las actualizaciones y los drivers viejos (sin vuelta atras: antes te pregunta). Windows Update y BitLocker no se tocan: no liberan RAM y la PC sigue recibiendo parches de seguridad.'
         Ideal = 'una PC vieja o con poca RAM que solo tiene que abrir uno o dos programas con el menor consumo posible, sabiendo lo que haces.'
         NoToca = 'Windows Update, BitLocker, el antivirus, los ajustes de juego competitivo, ni Edge ni Chrome. Crea un punto de restauracion antes de empezar.'
-        Adv = 'quedas sin Store, sin impresion y, si no lo usas, sin Bluetooth, y dejan de andar WSL, Docker y las maquinas virtuales. Si tenes Riot Vanguard, se borra: reinicia la PC antes de volver a instalarlo. Para pasar de ahi hace falta una ISO recortada (tiny11 o NTLite): desde una Windows instalada no se llega a 0,5 GB.'
+        Adv = 'quedas sin Store, sin Game Pass ni Minecraft, sin impresion y, si no lo usas, sin Bluetooth, y dejan de andar WSL, Docker y las maquinas virtuales. Si tenes Riot Vanguard, se borra: reinicia la PC antes de volver a instalarlo. Para pasar de ahi hace falta una ISO recortada (tiny11 o NTLite): desde una Windows instalada no se llega a 0,5 GB. Las caracteristicas, las copias de las actualizaciones y los drivers viejos no se pueden recuperar: si decis que no a los 3 carteles, se aplica todo lo demas sin eso.'
         Estima = 'alrededor de 3 GB de RAM en uso, sin nada abierto en Windows 11 (medido en una PC real; varia con el hardware y los drivers). Para bajar de ahi hace falta una ISO recortada (tiny11 o NTLite).'
-        D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'tp', 'eb', 'ia', 'iap', 'iao', 'sv', 'rsv', 'svh', 'mc', 'ofb', 'db', 'hib', 'fx', 'trn', 'sch', 'ini', 'tsk', 'cdp', 'clh', 'fsb', 'rap', 'sud', 'upd', 'rmin', 'nvx', 'nvt', 'thm', 'leg', 'apl', 'wer', 'bt', 'msx', 'old', 'usv')
+        D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'tp', 'eb', 'ia', 'iap', 'iao', 'sv', 'rsv', 'svh', 'mc', 'ofb', 'db', 'hib', 'fx', 'trn', 'sch', 'ini', 'tsk', 'cdp', 'clh', 'fsb', 'rap', 'sud', 'upd', 'rmin', 'nvx', 'nvt', 'thm', 'leg', 'apl', 'wer', 'bt', 'msx', 'old', 'usv', 'llm', 'xbs', 'dfe', 'rbs', 'drs')
         G = @('tk', 'du', 'gm', 'ext', 'hid', 'md', 'pca', 'stg', 'mi', 'vbs', 'wsr', 'dvr')
         # Opciones sueltas que pasaron a ser servicios de "Servicios del Sistema" (De en $Elegibles.rsv): el perfil los sigue apagando
         Rsv = @('rnet', 'rdp', 'dia')
     },
     [pscustomobject]@{
         Id = 'nbdeb'; Nombre = 'Debloat - Notebook'; Color = '#60A5FA'
-        Hace = 'lo de Seguro (sin publicidad, Bing, telemetria, rastreo, Widgets, IA de Windows, apps basura ni servicios que casi nadie usa), y ademas apaga las apps basura de inicio y los efectos visuales, y prioriza la bateria cuando la notebook no esta enchufada.'
+        Hace = 'lo de Seguro (sin publicidad, Bing, telemetria, rastreo, Widgets, IA de Windows, apps basura ni servicios que casi nadie usa), y ademas apaga las apps basura de inicio, los efectos visuales y la grabacion de juegos en segundo plano, y prioriza la bateria cuando la notebook no esta enchufada.'
         Ideal = 'una notebook para estudiar, trabajar o usar todos los dias: la bateria dura mas y anda mas liviana.'
         NoToca = 'la seguridad, la hibernacion (la notebook la usa cuando se queda sin bateria), los drivers de Windows Update, tus programas ni el rendimiento enchufada.'
         Adv = 'borrar las apps basura no tiene restablecimiento: si queres alguna, la reinstalas desde la Store.'
         D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'tp', 'eb', 'ia', 'iap', 'iao', 'sv', 'db', 'fx', 'trn', 'ini', 'tsk', 'upd')
-        G = @('tk', 'du', 'gm', 'ext', 'md', 'nb')
+        G = @('tk', 'du', 'gm', 'ext', 'md', 'nb', 'dvr')
     },
     [pscustomobject]@{
         Id = 'nbcomp'; Nombre = 'Competitivo - Notebook'; Color = '#60A5FA'
-        Hace = 'lo de Competitivo que no gasta bateria ni calienta de mas: mouse sin aceleracion, afinidad para tus juegos, menos latencia de red, DNS mas rapido, sin Game Bar, sin notificaciones en partida y sin programas de mas al arrancar. A bateria prioriza la duracion. No incluye lo que puede molestar al stream (prioridad alta, limpieza de RAM, GPU por hardware). Antes de aplicar te pregunta que queres conservar (tu velocidad del mouse, tu DNS, los avisos) y antes de borrar la Game Bar.'
+        Hace = 'lo de Competitivo que no gasta bateria ni calienta de mas: mouse sin aceleracion, afinidad y prioridad de red para tus juegos, juegos en ventana y pantalla completa con el modo moderno, paquetes de red sin espera, DNS mas rapido, Windows Update sin comerse tu internet ni repartir actualizaciones, sin ajustes forzados del reloj, sin Game Bar, sin apps ni tareas de mantenimiento en segundo plano, sin notificaciones en partida y sin programas de mas al arrancar. El antivirus sigue protegiendo igual, pero sus analisis usan menos CPU. A bateria prioriza la duracion. No incluye lo que puede molestar al stream (prioridad alta, limpieza de RAM, GPU por hardware). Antes de aplicar te pregunta que queres conservar (tu velocidad del mouse, tu DNS, los avisos) y antes de borrar la Game Bar.'
         Ideal = 'jugar competitivo en una notebook: enchufada rinde al maximo y a bateria dura mas.'
-        NoToca = 'el antivirus (ni sus analisis), la integridad de memoria ni VBS. Tampoco pone el plan Alto rendimiento, el temporizador al minimo ni apaga el ahorro de energia de USB, PCIe y red, porque gastan bateria todo el tiempo.'
-        Adv = 'para jugar, enchufa la notebook: a bateria rinde menos a proposito. El Modo Nitro y el plan Alto rendimiento no estan incluidos: en una notebook suben mucho la temperatura.'
-        D = @('ini')
-        G = @('ms', 'tk', 'du', 'pj', 'afi', 'gm', 'xb', 'notif', 'pca', 'sm', 'nag', 'dns', 'md', 'nb')
+        NoToca = 'la integridad de memoria ni VBS (Riot Vanguard y otros antitrampas pueden pedirlas prendidas), ni apaga el antivirus. Tampoco pone el plan Alto rendimiento, el temporizador al minimo ni apaga el ahorro de energia de USB, PCIe y red, porque gastan bateria todo el tiempo.'
+        Adv = 'para jugar, enchufa la notebook: a bateria rinde menos a proposito. El Modo Nitro y el plan Alto rendimiento no estan incluidos: en una notebook suben mucho la temperatura. Con las tareas de mantenimiento apagadas puede no llegarte Windows 11 26H2: restablecelas antes de actualizar.'
+        D = @('ini', 'do', 'apps', 'tsk')
+        G = @('ms', 'tk', 'du', 'pj', 'afi', 'gm', 'xb', 'notif', 'pca', 'sm', 'nag', 'dns', 'wub', 'md', 'nb', 'qos', 'fso', 'bcd', 'avl')
     },
     [pscustomobject]@{
         Id = 'full'; Nombre = 'Full Optimizado'; Color = '#F28B82'
-        Hace = 'Windows lo mas liviano posible: todo el debloat y la optimizacion del sistema, y ademas apaga BitLocker (antes te pregunta si lo queres mantener), Teredo y el indice de busqueda (Windows Search), y Windows Update deja de instalar drivers. No toca la integridad de memoria ni VBS.'
+        Hace = 'Windows lo mas liviano posible: todo el debloat y la optimizacion del sistema, y ademas apaga BitLocker (antes te pregunta si lo queres mantener), Teredo, el indice de busqueda (Windows Search), la integridad de memoria y VBS, la proteccion contra Spectre y Meltdown, servicios que casi nadie usa, los extras de NVIDIA, LLMNR y NetBIOS y el reporte de errores, junta los servicios de Windows en menos procesos, deja el antivirus usando menos CPU y Windows Update deja de instalar drivers. Tambien borra las copias de seguridad de las actualizaciones y los drivers viejos (sin vuelta atras: antes te pregunta).'
         Ideal = 'una PC justa o vieja que necesita todo el rendimiento del sistema, sabiendo lo que haces.'
-        NoToca = 'la integridad de memoria ni VBS, los ajustes de juego competitivo (mouse, prioridad, afinidad, plan de energia, temporizador y red), ni Edge ni Chrome. Crea un punto de restauracion antes de empezar.'
-        Adv = 'si apagas BitLocker, se borra Riot Vanguard y se cierra Riot (lo reinstalas abriendo el cliente de Riot): REINICIA LA PC SIN FALTA antes de volver a instalarlo (o abrir VALORANT o LoL), o pueden salir errores y bucles de instalacion. Los drivers los actualizas vos, salvo que en las preguntas elijas que Windows Update los siga instalando.'
-        D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'tp', 'eb', 'su', 'ia', 'iap', 'iao', 'hib', 'fx', 'trn', 'sch', 'sv', 'wud', 'db', 'bl', 'ter', 'ini', 'tsk', 'cdp', 'clh', 'fsb', 'rap', 'sud', 'upd', 'old')
-        G = @('tk', 'du', 'gm', 'ext', 'hid', 'md', 'pj', 'xb', 'gf', 'pca', 'ram', 'sm', 'stg', 'wsr')
+        NoToca = 'los ajustes de juego competitivo (mouse, prioridad, afinidad, plan de energia, temporizador y red), ni Edge ni Chrome. Crea un punto de restauracion antes de empezar.'
+        Adv = 'si apagas BitLocker, la integridad de memoria o VBS, se borra Riot Vanguard y se cierra Riot (lo reinstalas abriendo el cliente de Riot): REINICIA LA PC SIN FALTA antes de volver a instalarlo (o abrir VALORANT o LoL), o pueden salir errores y bucles de instalacion. Sin la proteccion contra Spectre y Meltdown, un programa o una pagina maliciosa podria leer datos de la memoria: si usas la PC para el banco o el trabajo, decilo en las preguntas. Los drivers los actualizas vos, salvo que en las preguntas elijas que Windows Update los siga instalando. Las copias de las actualizaciones y los drivers viejos no se pueden recuperar: si decis que no a los 3 carteles, se aplica todo lo demas sin eso.'
+        D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'tp', 'eb', 'su', 'ia', 'iap', 'iao', 'hib', 'fx', 'trn', 'sch', 'sv', 'wud', 'db', 'bl', 'ter', 'ini', 'tsk', 'cdp', 'clh', 'fsb', 'rap', 'sud', 'upd', 'old', 'rsv', 'svh', 'ofb', 'nvx', 'nvt', 'llm', 'wer', 'rbs', 'drs')
+        G = @('tk', 'du', 'gm', 'ext', 'hid', 'md', 'pj', 'xb', 'gf', 'pca', 'ram', 'sm', 'stg', 'wsr', 'bcd', 'mi', 'vbs', 'avl', 'spc')
+        Rsv = @('dia')
     }
 )
 
@@ -8022,6 +8456,8 @@ function Perfil-Omite([string]$k) {
     # Notebook: nada que gaste bateria todo el tiempo ni que apague Bluetooth
     if ($script:EsNotebook -and ($k -in 'Debloat|bt', 'Gaming|idle', 'Gaming|pe', 'Gaming|pci')) { return $true }
     if (($k -eq 'Debloat|hib') -and (-not $script:SinBateria)) { return $true }
+    # Ryzen X3D de dos bloques: el driver de AMD necesita el plan Equilibrado para estacionar el bloque sin V-Cache
+    if (($k -eq 'Gaming|cpu') -and $script:CpuLeida -and $script:CpuLeida.Gb -and $script:CpuLeida.Gb.Necesaria) { return $true }
     return ((($k -eq 'Debloat|hib') -or ($k -eq 'Gaming|wsr')) -and $script:HddPC)
 }
 function Faltan-Perfil($pf) {
@@ -8099,6 +8535,11 @@ $PreguntasPerfil = @(
     @{ Req = @('Gaming|wsr'); Titulo = 'Indice de busqueda'; Desc = 'Busco archivos seguido desde el Inicio o el Explorador, o uso Outlook. Windows Search queda prendido.'; Desmarcar = @('Gaming|wsr') }
     @{ Req = @('Gaming|ms'); Titulo = 'Mi velocidad del mouse'; Desc = 'Ya elegi la velocidad del puntero de Windows a mi gusto. Brio no toca el mouse.'; Desmarcar = @('Gaming|ms') }
     @{ Req = @('Gaming|dns'); Titulo = 'Mi DNS'; Desc = 'Uso un DNS propio (Pi-hole, NextDNS, AdGuard, control parental o el del trabajo). Brio no lo cambia.'; Desmarcar = @('Gaming|dns') }
+    @{ Req = @('Gaming|vbs'); Titulo = 'WSL, Docker o maquinas virtuales'; Desc = 'Uso WSL, Docker, Hyper-V, el Sandbox de Windows o maquinas virtuales. VBS queda prendido (la integridad de memoria se apaga igual).'; Desmarcar = @('Gaming|vbs') }
+    @{ Req = @('Gaming|spc'); Titulo = 'Banco, trabajo o contrasenas'; Desc = 'Uso esta PC para el banco o el trabajo, o guardo contrasenas en el navegador. La proteccion contra Spectre y Meltdown queda prendida.'; Desmarcar = @('Gaming|spc') }
+    @{ Req = @('Debloat|nvx'); Titulo = 'Overlay de NVIDIA'; Desc = 'Uso el overlay, ShadowPlay o los filtros de la app de NVIDIA. Los extras de NVIDIA quedan prendidos.'; Desmarcar = @('Debloat|nvx') }
+    @{ Req = @('Debloat|llm'); Titulo = 'Impresora o NAS por nombre'; Desc = 'Entro a una impresora, un NAS u otra PC de mi casa por su nombre. LLMNR y NetBIOS quedan prendidos.'; Desmarcar = @('Debloat|llm') }
+    @{ Req = @('Gaming|cpu'); Titulo = 'Procesador fresco o con undervolt'; Desc = 'Prefiero el procesador fresco y silencioso, o le hice undervolt u overclock. El Modo Nitro queda apagado (deja el procesador siempre a maxima velocidad y calienta mas, incluso sin jugar).'; Desmarcar = @('Gaming|cpu') }
     @{ Req = @('Gaming|notif'); Titulo = 'Avisos en pantalla'; Desc = 'Quiero seguir viendo los avisos de Discord, el correo y las invitaciones de Xbox.'; Desmarcar = @('Gaming|notif') }
 )
 function Casilla-Marcada([string]$k) { $a, $b = $k -split '\|'; return [bool]($Casillas[$a][$b] -and ($Casillas[$a][$b].IsChecked -eq $true)) }
@@ -8797,6 +9238,7 @@ function Entrar-Menus {
     if ($Paginas[$script:Pagina]) { Desplegar $Paginas[$script:Pagina] }
     if (-not $script:InicioAnotado) {
         $script:InicioAnotado = $true
+        $script:EnIntro = $false
         Marca-Inicio 'entran los menus'
         try { [IO.File]::WriteAllLines((Join-Path $env:ProgramData 'Brio\tiempos_inicio.txt'), [string[]]$TiemposInicio.ToArray()) } catch { }
     }
@@ -8838,6 +9280,7 @@ function Refrescar-Estado([scriptblock]$despues, [bool]$fondo = $false) {
     $sync = [hashtable]::Synchronized(@{ Info = $null; Hecho = 0; Total = ($lista.Count + 5); Paso = ''; Listo = $false; Resultados = $null; Prio = @(); TareaAfi = $false; FuncCpu = $FuncCpu; Cpu = $null; FuncJuegos = $FuncJuegos; Juegos = $null; EsperaMs = $LecturaEsperaMs; Saltar = @($script:LecturaSaltar) })
     $sync.Parcial = [hashtable]::Synchronized(@{}); $sync.EnCurso = [hashtable]::Synchronized(@{})
     $sync.SinRespuesta = [Collections.ArrayList]::Synchronized((New-Object Collections.ArrayList))
+    if ($fondo -and (-not $script:LecturaMarcada)) { Marca-Inicio 'empieza la lectura de Windows' }
     $ps = [powershell]::Create()
     [void]$ps.AddScript($CodigoLectura).AddArgument($FuncLectura).AddArgument($lista).AddArgument($sync)
     $script:Lectura = @{ PS = $ps; Handle = $ps.BeginInvoke(); Sync = $sync; Hecho = -1; Quieta = [Diagnostics.Stopwatch]::StartNew() }
@@ -8853,6 +9296,8 @@ function Mostrar-LecturaFondo {
 }
 $script:LecturaFondo = $false
 $script:LecturaOtraVez = $false
+$script:EnIntro = $false
+$script:LecturaMarcada = $false
 
 $lecturaTimer.Add_Tick({
     $l = $script:Lectura
@@ -8871,6 +9316,8 @@ $lecturaTimer.Add_Tick({
         $script:LecturaTrabada = $true
         $s = Cortar-Lectura $s
     } else {
+        # De fondo: lo leido se vuelca cuando la app se libera y ya entraron los menus (si no, la intro se trabaria al poner las etiquetas)
+        if ($script:LecturaFondo -and ($script:Ocupado -or $script:EnIntro)) { return }
         $lecturaTimer.Stop()
         try { $l.PS.EndInvoke($l.Handle) | Out-Null } catch { }
         try { $l.PS.Dispose() } catch { }
@@ -8879,6 +9326,11 @@ $lecturaTimer.Add_Tick({
     # Mientras se leia de fondo aplicaste algo: lo leido puede estar viejo, se lee otra vez
     if ($script:LecturaOtraVez) { $script:LecturaOtraVez = $false; Refrescar-Estado $script:DespuesLectura; return }
     Aplicar-Lectura $s
+    if (-not $script:LecturaMarcada) {
+        $script:LecturaMarcada = $true
+        Marca-Inicio 'lectura de Windows lista'
+        if ($script:InicioAnotado) { try { [IO.File]::WriteAllLines((Join-Path $env:ProgramData 'Brio\tiempos_inicio.txt'), [string[]]$TiemposInicio.ToArray()) } catch { } }
+    }
     if ($script:LecturaFondo) {
         # De fondo: queda todo listo sin mostrar nada (los juegos nuevos se suman cuando entres a una pagina de ajustes)
         $script:LecturaFondo = $false
@@ -8915,6 +9367,7 @@ function Cortar-Lectura($s) {
 
 # Lo que cambia la afinidad y la Game Bar con TU procesador (lo calcula el .bat de gaming)
 function Actualizar-Cpu($cpu) {
+    $script:CpuLeida = $cpu
     foreach ($ct in $script:CpuTxt.Values) { $ct.Inlines.Clear(); $ct.Visibility = 'Collapsed' }
     if ($script:XbIcono) { $script:XbIcono.Visibility = 'Collapsed'; $script:XbIcono.ToolTip = $null }
     if (-not $cpu) { return }
@@ -9191,6 +9644,7 @@ function Upd-Iniciar([bool]$bajar) {
 
 # Se llama al abrir la app (antes de leer Windows)
 function Buscar-Actualizacion {
+    if (-not $script:InicioAnotado) { $script:EnIntro = $true }
     Bloquear $true
     Mostrar-Carga 'Buscando actualizaciones' $false
     Modo-Splash $true
@@ -10735,12 +11189,12 @@ $win.Add_ContentRendered({ Marca-Inicio 'ventana dibujada'; Buscar-Actualizacion
 # Un rato despues de abrir se lee Windows de fondo (sin pantalla de carga): asi el ! de las desactualizadas sale en el menu
 # sin tener que entrar a la pagina. Si entras a una pagina de ajustes mientras tanto, se muestra la carga hasta que termine.
 $leerFondo = New-Object Windows.Threading.DispatcherTimer
-$leerFondo.Interval = [TimeSpan]::FromMilliseconds(1500)
+$leerFondo.Interval = [TimeSpan]::FromMilliseconds(300)
 $leerFondo.Add_Tick({
     $leerFondo.Stop()
     if ($script:Leido -or $script:Lectura) { return }
-    # Si la app sigue ocupada (por ejemplo, la intro todavia se esta yendo), se prueba de nuevo en un rato en vez de no leer
-    if ($script:Ocupado) { $leerFondo.Start(); return }
+    # Durante la intro se lee igual (en hilos de prioridad baja). Si la app esta ocupada con otra cosa (aplicando, por ejemplo), se prueba de nuevo en un rato
+    if ($script:Ocupado -and (-not $script:EnIntro)) { $leerFondo.Interval = [TimeSpan]::FromMilliseconds(1500); $leerFondo.Start(); return }
     Refrescar-Estado $null $true
 })
 

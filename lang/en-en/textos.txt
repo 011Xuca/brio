@@ -1824,8 +1824,8 @@ en: If the driver doesn't support it, after restarting you may see a black scree
 es: Debloat - Notebook
 en: Debloat - Laptop
 
-es: lo de Seguro (sin publicidad, Bing, telemetria, rastreo, Widgets, IA de Windows, apps basura ni servicios que casi nadie usa), y ademas apaga las apps basura de inicio y los efectos visuales, y prioriza la bateria cuando la notebook no esta enchufada.
-en: everything in Safe (no ads, Bing, telemetry, tracking, Widgets, Windows AI, bloatware apps or services almost nobody uses), and it also turns off bloatware startup apps and visual effects, and prioritizes battery when the laptop isn't plugged in.
+es: lo de Seguro (sin publicidad, Bing, telemetria, rastreo, Widgets, IA de Windows, apps basura ni servicios que casi nadie usa), y ademas apaga las apps basura de inicio, los efectos visuales y la grabacion de juegos en segundo plano, y prioriza la bateria cuando la notebook no esta enchufada.
+en: everything in Safe (no ads, Bing, telemetry, tracking, Widgets, Windows AI, bloatware apps or services almost nobody uses), and it also turns off bloatware startup apps, visual effects and background game recording, and prioritizes battery when the laptop isn't plugged in.
 
 es: una notebook para estudiar, trabajar o usar todos los dias: la bateria dura mas y anda mas liviana.
 en: a laptop for studying, working or everyday use: the battery lasts longer and it runs lighter.
@@ -3698,23 +3698,23 @@ en: Delete anyway
 es: Sin estas
 en: Skip these
 
-es: el Modo Nitro, el plan Alto rendimiento y la Baja latencia no estan incluidos a proposito: suben mucho la temperatura, incluso en reposo. Si los queres, activalos a mano en Gaming y mira las temperaturas.
-en: Nitro Mode, the High performance plan and Low latency are left out on purpose: they raise the temperature a lot, even at idle. If you want them, turn them on by hand in Gamer zone and watch the temperatures.
+es: el Modo Nitro deja el procesador siempre a maxima velocidad con la PC enchufada: sube la temperatura y el ruido de los ventiladores, incluso sin jugar. Si preferis el procesador fresco o le hiciste undervolt u overclock, marcalo en la pregunta antes de aplicar. En los Ryzen X3D de dos bloques se saltea solo. El plan Alto rendimiento y la Baja latencia no estan incluidos a proposito: suben mucho la temperatura, incluso en reposo. Con las tareas de mantenimiento apagadas puede no llegarte Windows 11 26H2: restablecelas antes de actualizar.
+en: Nitro Mode keeps the processor at full speed while plugged in: it raises the temperature and the fan noise, even when you are not playing. If you prefer a cooler processor or you undervolted or overclocked it, check it in the question before applying. On dual-block Ryzen X3D it is skipped on its own. The High performance plan and Low latency are left out on purpose: they raise the temperature a lot, even at idle. With the maintenance tasks off, Windows 11 26H2 may not reach you: reset them before updating.
 
-es: el antivirus (ni sus analisis), BitLocker, la integridad de memoria ni VBS, ni el plan de energia ni el procesador (nada de Alto rendimiento, Modo Nitro ni Baja latencia); tampoco borra apps.
-en: the antivirus (or its scans), BitLocker, memory integrity or VBS, or the power plan or the processor (no High performance, Nitro Mode or Low latency); it does not delete apps either.
+es: BitLocker, la integridad de memoria ni VBS (Riot Vanguard y otros antitrampas pueden pedirlas prendidas), ni el plan de energia (nada de Alto rendimiento ni Baja latencia); tampoco apaga el antivirus ni borra apps.
+en: BitLocker, memory integrity or VBS (Riot Vanguard and other anti-cheats may require them on), or the power plan (no High performance or Low latency); it does not turn off the antivirus or delete apps either.
 
 es: Windows lo mas liviano posible: todo el debloat y la optimizacion del sistema, y ademas apaga BitLocker, Teredo y Windows Search. No toca la integridad de memoria ni VBS.
 en: Windows as light as possible: all of the debloat and system optimization, and it also turns off BitLocker, Teredo and Windows Search. It does not touch memory integrity or VBS.
 
-es: la integridad de memoria ni VBS, los ajustes de juego competitivo (mouse, prioridad, afinidad, plan de energia, temporizador y red), ni Edge ni Chrome. Crea un punto de restauracion antes de empezar.
-en: memory integrity or VBS, the competitive gaming tweaks (mouse, priority, affinity, power plan, timer and network), or Edge or Chrome. It creates a restore point before starting.
+es: los ajustes de juego competitivo (mouse, prioridad, afinidad, plan de energia, temporizador y red), ni Edge ni Chrome. Crea un punto de restauracion antes de empezar.
+en: the competitive gaming tweaks (mouse, priority, affinity, power plan, timer and network), or Edge or Chrome. It creates a restore point before starting.
 
-es: para jugar, enchufa la notebook: a bateria rinde menos a proposito. El Modo Nitro y el plan Alto rendimiento no estan incluidos: en una notebook suben mucho la temperatura.
-en: to play, plug the laptop in: on battery it performs worse on purpose. Nitro Mode and the High performance plan are left out: on a laptop they raise the temperature a lot.
+es: para jugar, enchufa la notebook: a bateria rinde menos a proposito. El Modo Nitro y el plan Alto rendimiento no estan incluidos: en una notebook suben mucho la temperatura. Con las tareas de mantenimiento apagadas puede no llegarte Windows 11 26H2: restablecelas antes de actualizar.
+en: to play, plug the laptop in: on battery it performs worse on purpose. Nitro Mode and the High performance plan are left out: on a laptop they raise the temperature a lot. With the maintenance tasks off, Windows 11 26H2 may not reach you: reset them before updating.
 
-es: el antivirus (ni sus analisis), la integridad de memoria ni VBS. Tampoco pone el plan Alto rendimiento, el temporizador al minimo ni apaga el ahorro de energia de USB, PCIe y red, porque gastan bateria todo el tiempo.
-en: the antivirus (or its scans), memory integrity or VBS. It does not set the High performance plan, the minimum timer or turn off USB, PCIe and network power saving either, because they drain the battery all the time.
+es: la integridad de memoria ni VBS (Riot Vanguard y otros antitrampas pueden pedirlas prendidas), ni apaga el antivirus. Tampoco pone el plan Alto rendimiento, el temporizador al minimo ni apaga el ahorro de energia de USB, PCIe y red, porque gastan bateria todo el tiempo.
+en: memory integrity or VBS (Riot Vanguard and other anti-cheats may require them on), and it does not turn off the antivirus. It does not set the High performance plan, the minimum timer or turn off USB, PCIe and network power saving either, because they drain the battery all the time.
 
 es: 2,5 a 3,5 GB de RAM y 0 a 2 % de CPU, sin nada abierto en Windows 11 (estimado, no medido; depende del hardware y los drivers).
 en: 2.5 to 3.5 GB of RAM and 0 to 2% of CPU, with nothing open, on Windows 11 (estimated, not measured; it depends on the hardware and drivers).
@@ -4730,8 +4730,8 @@ en: security, the processor, drivers or your programs: it only deletes what come
 es: borrar las apps basura no tiene restablecimiento: si queres alguna, la reinstalas desde la Store. Antes de aplicar te pregunta que usas (OneDrive, apps, Copilot, ubicacion) y eso lo deja como esta.
 en: deleting bloatware apps can't be reset: if you want one back, reinstall it from the Store. Before applying it asks what you use (OneDrive, apps, Copilot, location) and leaves that as it is.
 
-es: todo lo de Seguro, y ademas deja Windows mas liviano: apaga la hibernacion (solo en PCs de escritorio con SSD), los efectos visuales y las transparencias, los sonidos, las apps basura de inicio, las tareas de diagnostico, el Asistente de compatibilidad y el Sensor de almacenamiento.
-en: everything in Safe, and it also makes Windows lighter: turns off hibernation (only on desktop PCs with an SSD), visual effects and transparency, sounds, bloatware startup apps, diagnostic tasks, the Compatibility Assistant and Storage Sense.
+es: todo lo de Seguro, y ademas deja Windows mas liviano: apaga la hibernacion (solo en PCs de escritorio con SSD), los efectos visuales y las transparencias, los sonidos, las apps basura de inicio, las tareas de diagnostico, el Asistente de compatibilidad, el Sensor de almacenamiento y la grabacion de juegos en segundo plano, saca la espera de los programas de inicio, acelera el apagado y quita los ajustes forzados del reloj que dejan guias viejas.
+en: everything in Safe, and it also makes Windows lighter: turns off hibernation (only on desktop PCs with an SSD), visual effects and transparency, sounds, bloatware startup apps, diagnostic tasks, the Compatibility Assistant, Storage Sense and background game recording, removes the startup programs delay, speeds up shutdown and removes the forced clock settings old guides leave behind.
 
 es: el antivirus, BitLocker, la integridad de memoria ni VBS, los drivers de Windows Update, ni los ajustes de juego competitivo (mouse, procesador, plan de energia, temporizador y red).
 en: the antivirus, BitLocker, memory integrity or VBS, Windows Update drivers, or the competitive gaming tweaks (mouse, processor, power plan, timer and network).
@@ -4739,29 +4739,29 @@ en: the antivirus, BitLocker, memory integrity or VBS, Windows Update drivers, o
 es: borrar las apps basura no tiene restablecimiento: si queres alguna, la reinstalas desde la Store. Antes de aplicar te pregunta que usas (OneDrive, apps, Copilot, ubicacion, programas al prender la PC) y eso lo deja como esta.
 en: deleting bloatware apps can't be reset: if you want one back, reinstall it from the Store. Before applying it asks what you use (OneDrive, apps, Copilot, location, startup programs) and leaves that as it is.
 
-es: lo que mas FPS da por cada grado de mas, sin tocar la seguridad: mouse sin aceleracion, afinidad para tus juegos, temporizador al minimo, efectos visuales en rendimiento, sin grabacion de juegos ni Game Bar, DNS mas rapido, sin precarga de programas (con 16 GB y SSD), sin notificaciones en partida y sin programas de mas al arrancar (el icono de Defender incluido). No incluye lo que puede molestar al stream (prioridad alta, limpieza de RAM, GPU por hardware); si haces stream con OBS o TikTok LIVE Studio, usa NVENC o AMF. Antes de aplicar te pregunta que queres conservar (tu velocidad del mouse, tu DNS, los avisos, los programas al prender la PC) y antes de borrar la Game Bar.
-en: the most FPS for each extra degree, without touching security: mouse without acceleration, affinity for your games, timer at minimum, visual effects set for performance, no game recording or Game Bar, faster DNS, no program preloading (with 16 GB and SSD), no notifications mid-match and no extra programs at startup (the Defender icon included). It leaves out what can bother streaming (high priority, RAM cleaning, hardware GPU); if you stream with OBS or TikTok LIVE Studio, use NVENC or AMF. Before applying it asks what you want to keep (your mouse speed, your DNS, notifications, startup programs) and before deleting the Game Bar.
+es: lo que mas FPS y menos latencia da sin tocar la seguridad: mouse sin aceleracion, afinidad y prioridad de red para tus juegos, juegos en ventana y pantalla completa con el modo moderno, temporizador al minimo, el procesador a maxima velocidad con la PC enchufada (Modo Nitro), sin ajustes forzados del reloj, sin ahorro de energia en USB, PCIe, la placa de red ni el WiFi, sin moderacion de interrupciones en la red, paquetes de red sin espera (Nagle), DNS mas rapido, Windows Update sin comerse tu internet ni repartir actualizaciones, efectos visuales en rendimiento, sin grabacion de juegos ni Game Bar, sin precarga de programas (con 16 GB y SSD), sin apps ni tareas de mantenimiento en segundo plano, sin notificaciones en partida y sin programas de mas al arrancar (el icono de Defender incluido). El antivirus sigue protegiendo igual, pero sus analisis usan menos CPU. No incluye lo que puede molestar al stream (prioridad alta, limpieza de RAM, GPU por hardware); si haces stream con OBS o TikTok LIVE Studio, usa NVENC o AMF. Antes de aplicar te pregunta que queres conservar (tu velocidad del mouse, tu DNS, los avisos, los programas al prender la PC y el Modo Nitro) y antes de borrar la Game Bar.
+en: the most FPS and the least latency without touching security: mouse without acceleration, affinity and network priority for your games, windowed and fullscreen games with the modern mode, timer at minimum, the processor at full speed while plugged in (Nitro Mode), no forced clock settings, no power saving on USB, PCIe, the network card or WiFi, no interrupt moderation on the network, network packets without waiting (Nagle), faster DNS, Windows Update not eating your internet or sharing updates, visual effects set for performance, no game recording or Game Bar, no program preloading (with 16 GB and SSD), no background apps or maintenance tasks, no notifications mid-match and no extra programs at startup (the Defender icon included). The antivirus keeps protecting the same, but its scans use less CPU. It leaves out what can bother streaming (high priority, RAM cleaning, hardware GPU); if you stream with OBS or TikTok LIVE Studio, use NVENC or AMF. Before applying it asks what you want to keep (your mouse speed, your DNS, notifications, startup programs and Nitro Mode) and before deleting the Game Bar.
 
-es: baja el uso de RAM de Windows sin tocar la seguridad: saca publicidad, telemetria, rastreo, Widgets y la IA de Windows, borra las apps basura, apaga las apps basura de inicio, las apps en segundo plano, los efectos visuales, el inicio rapido de Office y servicios que casi nadie usa (Billetera, NFC, zona wifi movil, control parental, diagnostico y mas), deja prendida la compresion de memoria y junta los servicios de Windows en menos procesos.
-en: lowers Windows RAM use without touching security: removes ads, telemetry, tracking, Widgets and Windows AI, deletes bloatware apps, turns off bloatware startup apps, background apps, visual effects, Office fast startup and services almost nobody uses (Wallet, NFC, mobile hotspot, parental controls, diagnostics and more), keeps memory compression on and groups Windows services into fewer processes.
+es: baja el uso de RAM de Windows sin tocar la seguridad: saca publicidad, telemetria, rastreo, Widgets y la IA de Windows, borra las apps basura, apaga las apps basura de inicio, las apps en segundo plano, los efectos visuales, la grabacion de juegos en segundo plano, el inicio rapido de Office y servicios que casi nadie usa (Billetera, NFC, zona wifi movil, control parental, diagnostico y mas), deja prendida la compresion de memoria y junta los servicios de Windows en menos procesos.
+en: lowers Windows RAM use without touching security: removes ads, telemetry, tracking, Widgets and Windows AI, deletes bloatware apps, turns off bloatware startup apps, background apps, visual effects, background game recording, Office fast startup and services almost nobody uses (Wallet, NFC, mobile hotspot, parental controls, diagnostics and more), keeps memory compression on and groups Windows services into fewer processes.
 
-es: lo mas cerca de un Windows recortado sin reinstalar: todo lo de RAM liviana y ademas apaga la hibernacion, Bluetooth, la impresion y el indice de busqueda, quita la Microsoft Store y los componentes viejos (Internet Explorer, WordPad, SMBv1, PowerShell 2), baja los servicios de usuario y de red local, la grabacion de juegos y el NVIDIA extra, y desactiva la integridad de memoria y VBS. Windows Update y BitLocker no se tocan: no liberan RAM y la PC sigue recibiendo parches de seguridad.
-en: as close as it gets to a stripped-down Windows without reinstalling: everything in Light RAM and it also turns off hibernation, Bluetooth, printing and the search index, removes the Microsoft Store and old components (Internet Explorer, WordPad, SMBv1, PowerShell 2), lowers user and local network services, game recording and NVIDIA extras, and disables memory integrity and VBS. Windows Update and BitLocker aren't touched: they don't free RAM and the PC keeps getting security patches.
+es: lo mas cerca de un Windows recortado sin reinstalar: todo lo de RAM liviana y ademas apaga la hibernacion, Bluetooth, la impresion y el indice de busqueda, quita la Microsoft Store y los componentes viejos (Internet Explorer, WordPad, SMBv1, PowerShell 2), baja los servicios de usuario, de red local y de Xbox, LLMNR y NetBIOS, la grabacion de juegos y el NVIDIA extra, y desactiva la integridad de memoria y VBS. Tambien borra las caracteristicas de Windows que tenes apagadas, las copias de seguridad de las actualizaciones y los drivers viejos (sin vuelta atras: antes te pregunta). Windows Update y BitLocker no se tocan: no liberan RAM y la PC sigue recibiendo parches de seguridad.
+en: as close as it gets to a stripped-down Windows without reinstalling: everything in Light RAM and it also turns off hibernation, Bluetooth, printing and the search index, removes the Microsoft Store and old components (Internet Explorer, WordPad, SMBv1, PowerShell 2), lowers user, local network and Xbox services, LLMNR and NetBIOS, game recording and NVIDIA extras, and disables memory integrity and VBS. It also deletes the Windows features you have turned off, the update backups and old drivers (no way back: it asks first). Windows Update and BitLocker aren't touched: they don't free RAM and the PC keeps getting security patches.
 
 es: Windows Update, BitLocker, el antivirus, los ajustes de juego competitivo, ni Edge ni Chrome. Crea un punto de restauracion antes de empezar.
 en: Windows Update, BitLocker, the antivirus, the competitive gaming tweaks, or Edge or Chrome. It creates a restore point before starting.
 
-es: quedas sin Store, sin impresion y, si no lo usas, sin Bluetooth, y dejan de andar WSL, Docker y las maquinas virtuales. Si tenes Riot Vanguard, se borra: reinicia la PC antes de volver a instalarlo. Para pasar de ahi hace falta una ISO recortada (tiny11 o NTLite): desde una Windows instalada no se llega a 0,5 GB.
-en: you're left without the Store, without printing and, if you don't use it, without Bluetooth, and WSL, Docker and virtual machines stop working. If you have Riot Vanguard, it gets removed: restart the PC before reinstalling it. Going further needs a stripped-down ISO (tiny11 or NTLite): from an installed Windows you can't get to 0.5 GB.
+es: quedas sin Store, sin Game Pass ni Minecraft, sin impresion y, si no lo usas, sin Bluetooth, y dejan de andar WSL, Docker y las maquinas virtuales. Si tenes Riot Vanguard, se borra: reinicia la PC antes de volver a instalarlo. Para pasar de ahi hace falta una ISO recortada (tiny11 o NTLite): desde una Windows instalada no se llega a 0,5 GB. Las caracteristicas, las copias de las actualizaciones y los drivers viejos no se pueden recuperar: si decis que no a los 3 carteles, se aplica todo lo demas sin eso.
+en: you're left without the Store, without Game Pass or Minecraft, without printing and, if you don't use it, without Bluetooth, and WSL, Docker and virtual machines stop working. If you have Riot Vanguard, it gets removed: restart the PC before reinstalling it. Going further needs a stripped-down ISO (tiny11 or NTLite): from an installed Windows you can't get to 0.5 GB. The features, update backups and old drivers can't be recovered: if you say no to the 3 warnings, everything else applies without that.
 
-es: lo de Competitivo que no gasta bateria ni calienta de mas: mouse sin aceleracion, afinidad para tus juegos, menos latencia de red, DNS mas rapido, sin Game Bar, sin notificaciones en partida y sin programas de mas al arrancar. A bateria prioriza la duracion. No incluye lo que puede molestar al stream (prioridad alta, limpieza de RAM, GPU por hardware). Antes de aplicar te pregunta que queres conservar (tu velocidad del mouse, tu DNS, los avisos) y antes de borrar la Game Bar.
-en: what in Competitive doesn't drain battery or overheat: mouse without acceleration, affinity for your games, lower network latency, faster DNS, no Game Bar, no notifications mid-match and no extra programs at startup. On battery it prioritizes battery life. It leaves out what can bother streaming (high priority, RAM cleaning, hardware GPU). Before applying it asks what you want to keep (your mouse speed, your DNS, notifications) and before deleting the Game Bar.
+es: lo de Competitivo que no gasta bateria ni calienta de mas: mouse sin aceleracion, afinidad y prioridad de red para tus juegos, juegos en ventana y pantalla completa con el modo moderno, paquetes de red sin espera, DNS mas rapido, Windows Update sin comerse tu internet ni repartir actualizaciones, sin ajustes forzados del reloj, sin Game Bar, sin apps ni tareas de mantenimiento en segundo plano, sin notificaciones en partida y sin programas de mas al arrancar. El antivirus sigue protegiendo igual, pero sus analisis usan menos CPU. A bateria prioriza la duracion. No incluye lo que puede molestar al stream (prioridad alta, limpieza de RAM, GPU por hardware). Antes de aplicar te pregunta que queres conservar (tu velocidad del mouse, tu DNS, los avisos) y antes de borrar la Game Bar.
+en: what in Competitive doesn't drain battery or overheat: mouse without acceleration, affinity and network priority for your games, windowed and fullscreen games with the modern mode, network packets without waiting, faster DNS, Windows Update not eating your internet or sharing updates, no forced clock settings, no Game Bar, no background apps or maintenance tasks, no notifications mid-match and no extra programs at startup. The antivirus keeps protecting the same, but its scans use less CPU. On battery it prioritizes battery life. It leaves out what can bother streaming (high priority, RAM cleaning, hardware GPU). Before applying it asks what you want to keep (your mouse speed, your DNS, notifications) and before deleting the Game Bar.
 
-es: Windows lo mas liviano posible: todo el debloat y la optimizacion del sistema, y ademas apaga BitLocker (antes te pregunta si lo queres mantener), Teredo y el indice de busqueda (Windows Search), y Windows Update deja de instalar drivers. No toca la integridad de memoria ni VBS.
-en: Windows as light as possible: all the debloat and system optimization, and it also turns off BitLocker (it first asks if you want to keep it), Teredo and the search index (Windows Search), and Windows Update stops installing drivers. It doesn't touch memory integrity or VBS.
+es: Windows lo mas liviano posible: todo el debloat y la optimizacion del sistema, y ademas apaga BitLocker (antes te pregunta si lo queres mantener), Teredo, el indice de busqueda (Windows Search), la integridad de memoria y VBS, la proteccion contra Spectre y Meltdown, servicios que casi nadie usa, los extras de NVIDIA, LLMNR y NetBIOS y el reporte de errores, junta los servicios de Windows en menos procesos, deja el antivirus usando menos CPU y Windows Update deja de instalar drivers. Tambien borra las copias de seguridad de las actualizaciones y los drivers viejos (sin vuelta atras: antes te pregunta).
+en: Windows as light as possible: all the debloat and system optimization, and it also turns off BitLocker (it first asks if you want to keep it), Teredo, the search index (Windows Search), memory integrity and VBS, the Spectre and Meltdown protection, services almost nobody uses, the NVIDIA extras, LLMNR and NetBIOS and error reporting, groups Windows services into fewer processes, keeps the antivirus using less CPU, and Windows Update stops installing drivers. It also deletes the update backups and old drivers (no way back: it asks first).
 
-es: si apagas BitLocker, se borra Riot Vanguard y se cierra Riot (lo reinstalas abriendo el cliente de Riot): REINICIA LA PC SIN FALTA antes de volver a instalarlo (o abrir VALORANT o LoL), o pueden salir errores y bucles de instalacion. Los drivers los actualizas vos, salvo que en las preguntas elijas que Windows Update los siga instalando.
-en: if you turn off BitLocker, Riot Vanguard gets deleted and Riot closes (you reinstall it by opening the Riot client): RESTART THE PC WITHOUT FAIL before reinstalling it (or opening VALORANT or LoL), or errors and install loops can happen. You update drivers yourself, unless in the questions you choose to keep Windows Update installing them.
+es: si apagas BitLocker, la integridad de memoria o VBS, se borra Riot Vanguard y se cierra Riot (lo reinstalas abriendo el cliente de Riot): REINICIA LA PC SIN FALTA antes de volver a instalarlo (o abrir VALORANT o LoL), o pueden salir errores y bucles de instalacion. Sin la proteccion contra Spectre y Meltdown, un programa o una pagina maliciosa podria leer datos de la memoria: si usas la PC para el banco o el trabajo, decilo en las preguntas. Los drivers los actualizas vos, salvo que en las preguntas elijas que Windows Update los siga instalando. Las copias de las actualizaciones y los drivers viejos no se pueden recuperar: si decis que no a los 3 carteles, se aplica todo lo demas sin eso.
+en: if you turn off BitLocker, memory integrity or VBS, Riot Vanguard gets deleted and Riot closes (you reinstall it by opening the Riot client): RESTART THE PC WITHOUT FAIL before reinstalling it (or opening VALORANT or LoL), or errors and install loops can happen. Without the Spectre and Meltdown protection, a malicious program or web page could read data from memory: if you use the PC for banking or work, say so in the questions. You update drivers yourself, unless in the questions you choose to keep Windows Update installing them. The update backups and old drivers can't be recovered: if you say no to the 3 warnings, everything else applies without that.
 
 es: Tiene la alerta porque apaga la integridad de memoria y VBS, quita la Microsoft Store y desinstala Riot Vanguard (lo reinstalas abriendo el cliente de Riot).
 en: It has the warning because it turns off memory integrity and VBS, removes the Microsoft Store and uninstalls Riot Vanguard (you reinstall it by opening the Riot client).
@@ -5240,3 +5240,83 @@ es: Listo: se guardo el despues.
 en: Done: the after is saved.
 es: Ya tenes el antes. Aplica lo que quieras, reinicia la PC y toca Medir el despues.
 en: You already have the before. Apply what you want, restart the PC and tap Measure after.
+
+# v1.0.16: medidor de lag por descargas y tope a Windows Update
+es: Medir el lag por descargas
+en: Measure lag from downloads
+es: Midiendo tu ping sin usar internet...
+en: Measuring your ping without using the internet...
+es: Tu ping normal, sin usar internet.
+en: Your normal ping, without using the internet.
+es: Ping de
+en: Ping of
+es: % de paquetes perdidos.
+en: % of packets lost.
+es: No se pudo medir: tu red no deja hacer ping a Cloudflare ni a Google.
+en: Couldn't measure: your network doesn't allow pinging Cloudflare or Google.
+es: No se pudo bajar o subir desde la prueba de velocidad de Cloudflare. Revisa que tengas internet y volve a probar.
+en: Couldn't download or upload from Cloudflare's speed test. Check that you have internet and try again.
+es: Ojo: con la conexion llena se pierden paquetes, y eso tambien da lag.
+en: Heads up: with the connection full, packets get lost, and that causes lag too.
+es: Datos usados en la prueba:
+en: Data used by the test:
+es: Midiendo...
+en: Measuring...
+es: mide tu ping sin nada, mientras baja algo pesado y mientras sube algo pesado, y te dice si tu router te da lag cuando alguien de tu casa usa internet (bufferbloat).
+en: measures your ping with nothing going on, while something heavy downloads and while something heavy uploads, and tells you if your router gives you lag when someone at home uses the internet (bufferbloat).
+es: sabes si los picos de ping vienen de tu router y que activar en el para que no pase. Tambien te muestra tu velocidad de bajada y de subida.
+en: you find out if your ping spikes come from your router and what to turn on in it so it stops. It also shows your download and upload speed.
+es: usa unos 25 segundos de tu internet y hasta 1 GB de datos; no cambia nada en la PC ni en el router.
+en: it uses about 25 seconds of your internet and up to 1 GB of data; it changes nothing on the PC or the router.
+es: Esperando.
+en: Waiting.
+es: Mide tu ping sin nada, despues mientras baja algo muy pesado y despues mientras sube algo muy pesado. Si con la conexion llena el ping se dispara, el lag viene de tu router (bufferbloat). Tarda unos 25 segundos: mientras tanto no uses internet en ninguna PC ni celular de tu casa.
+en: It measures your ping with nothing going on, then while something very heavy downloads and then while something very heavy uploads. If the ping shoots up with the connection full, the lag comes from your router (bufferbloat). It takes about 25 seconds: meanwhile, don't use the internet on any PC or phone at home.
+es: Usa la prueba de velocidad de Cloudflare (hasta 1 GB de datos). Mide la cola de tu router, no el camino hasta el servidor del juego.
+en: It uses Cloudflare's speed test (up to 1 GB of data). It measures your router's queue, not the route to the game server.
+es: Bien: tu conexion aguanta descargas y subidas sin que suba el ping. No hace falta tocar el router.
+en: Good: your connection handles downloads and uploads without the ping going up. No need to touch the router.
+es: Regular: cuando alguien baja o sube algo en tu casa, el ping te sube un poco. Si te molesta, activa en el router el QoS inteligente o SQM (puede llamarse Smart Queue, Cake o fq_codel) con el limite un 10% por debajo de tu velocidad.
+en: So-so: when someone at home downloads or uploads something, your ping goes up a bit. If it bothers you, turn on smart QoS or SQM in the router (it may be called Smart Queue, Cake or fq_codel) with the limit 10% below your speed.
+es: Mal: cuando alguien baja o sube algo en tu casa, el ping se dispara y da lag aunque tu internet sea rapido. Activa en el router el QoS inteligente o SQM (puede llamarse Smart Queue, Cake o fq_codel) con el limite un 10% por debajo de tu velocidad. Si tu router no lo tiene, pausa las descargas mientras jugas.
+en: Bad: when someone at home downloads or uploads something, your ping shoots up and you get lag even if your internet is fast. Turn on smart QoS or SQM in the router (it may be called Smart Queue, Cake or fq_codel) with the limit 10% below your speed. If your router doesn't have it, pause downloads while you play.
+es: Sin nada
+en: Nothing going on
+es: Bajando
+en: Downloading
+es: Subiendo
+en: Uploading
+es: Bajando algo pesado...
+en: Downloading something heavy...
+es: Subiendo algo pesado...
+en: Uploading something heavy...
+es: mientras baja a
+en: while downloading at
+es: mientras sube a
+en: while uploading at
+es: Tope a las descargas de fondo de Windows Update
+en: Cap on Windows Update background downloads
+es: Cloudflare no deja hacer la prueba ahora porque se hicieron muchas seguidas. Volve a probar en unos minutos.
+en: Cloudflare won't allow the test right now because too many were run in a row. Try again in a few minutes.
+es: Sin medir.
+en: Not measured.
+es: WSL, Docker o maquinas virtuales
+en: WSL, Docker or virtual machines
+es: Uso WSL, Docker, Hyper-V, el Sandbox de Windows o maquinas virtuales. VBS queda prendido (la integridad de memoria se apaga igual).
+en: I use WSL, Docker, Hyper-V, Windows Sandbox or virtual machines. VBS stays on (memory integrity is turned off anyway).
+es: Banco, trabajo o contrasenas
+en: Banking, work or passwords
+es: Uso esta PC para el banco o el trabajo, o guardo contrasenas en el navegador. La proteccion contra Spectre y Meltdown queda prendida.
+en: I use this PC for banking or work, or I save passwords in the browser. The Spectre and Meltdown protection stays on.
+es: Overlay de NVIDIA
+en: NVIDIA overlay
+es: Uso el overlay, ShadowPlay o los filtros de la app de NVIDIA. Los extras de NVIDIA quedan prendidos.
+en: I use the overlay, ShadowPlay or the filters of the NVIDIA app. The NVIDIA extras stay on.
+es: Impresora o NAS por nombre
+en: Printer or NAS by name
+es: Entro a una impresora, un NAS u otra PC de mi casa por su nombre. LLMNR y NetBIOS quedan prendidos.
+en: I reach a printer, a NAS or another PC at home by its name. LLMNR and NetBIOS stay on.
+es: Procesador fresco o con undervolt
+en: Cool processor or undervolted
+es: Prefiero el procesador fresco y silencioso, o le hice undervolt u overclock. El Modo Nitro queda apagado (deja el procesador siempre a maxima velocidad y calienta mas, incluso sin jugar).
+en: I prefer a cool and quiet processor, or I undervolted or overclocked it. Nitro Mode stays off (it keeps the processor at full speed and runs hotter, even when not playing).

@@ -43,6 +43,16 @@
     },
     {
       "q": {
+        "es": "¿Brío baja el ping?",
+        "en": "Does Brío lower your ping?"
+      },
+      "a": {
+        "es": "No puede acortar el camino hasta el servidor del juego: eso lo hacen servicios pagos que mandan tu conexión por sus propios servidores. Lo que sí hace es que tu PC no te sume lag: en Zona gamer están <b>Prioridad de red para tus juegos</b>, <b>Desactivar el algoritmo de Nagle</b>, el ahorro de energía de la placa de red apagado, el <b>DNS más rápido</b> y un <b>tope a las descargas de fondo de Windows Update</b>. Y en Herramientas, <b>Medir el lag por descargas</b> te dice si el ping se dispara cuando alguien baja algo o mira videos en tu casa: si pasa, el problema es el router y te dice qué activar (QoS o SQM). Los ajustes tipo MTU, TTL o autotuning no cambian el ping de los juegos, así que Brío no los trae.",
+        "en": "It can't shorten the path to the game server: paid services that send your connection through their own servers do that. What it does is keep your PC from adding lag: Gamer zone has <b>Network priority for your games</b>, <b>Disable Nagle's algorithm</b>, network card power saving off, the <b>Fastest DNS</b> and a <b>cap on Windows Update background downloads</b>. And in Tools, <b>Measure lag from downloads</b> tells you whether your ping spikes when someone downloads something or watches videos at home: if it does, the problem is the router, and it tells you what to turn on (QoS or SQM). Tweaks like MTU, TTL or autotuning don't change game ping, so Brío doesn't include them."
+      }
+    },
+    {
+      "q": {
         "es": "¿Rompe Xbox, Game Pass o Minecraft?",
         "en": "Does it break Xbox, Game Pass or Minecraft?"
       },
