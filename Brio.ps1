@@ -6312,7 +6312,7 @@ function Nueva-FilaPolling($p) {
     $g.Children.Add($tx) | Out-Null
     $b.Child = $g
     $script:PollLista.Children.Add($b) | Out-Null
-    return @{ Hz = $hz; Det = $det }
+    return @{ Hz = $hz; Det = $det; Ultimo = 0 }
 }
 
 # " (puede hasta 8000 Hz)" si el aparato puede mas de lo que se midio
@@ -6333,11 +6333,23 @@ function Actualizar-Polling {
         }
         # Teclado: hacen falta unos 50 avisos (apretar y soltar) para ver en que grilla caen
         if ($p.Tipo -eq 3) {
-            if ($p.Hz -gt 0) {
-                $r = [int]$p.Hz
-                $f.Hz.Text = [string]$r + ' Hz'
-                $f.Det.Text = (Con-Enie 'Medido apretando teclas') + (Hasta-Polling $p.Max $r) + '. ' + (Con-Enie (Consejo-Polling 3 $r))
-            } elseif ($p.Muestras -ge [XucaWin.Polling]::MinTeclado) { $f.Det.Text = (Con-Enie 'No se pudo medir todavia: segui apretando teclas rapido, o proba por cable.') }
+            # Una vez que dio un numero no vuelve a "midiendo" por unas teclas dudosas: se queda con el ultimo
+            $r = [int]$p.Hz
+            if (($r -le 0) -and $f.Ultimo) { $r = $f.Ultimo }
+            if ($r -gt 0) {
+                $f.Ultimo = $r
+                # Si las teclas caen en una grilla mas gruesa que la que pide el teclado, ese es su ritmo de verdad. Si caen en
+                # cualquier momento de las preguntas de Windows y el teclado pide mas de 1000 (pasa con un teclado de 8000 Hz puesto
+                # en 4000 en su programa), el ritmo lo maneja el teclado por dentro: no se puede medir y no se muestra un numero.
+                $tope = $(if ($p.Max -gt 0) { $p.Max } else { 8000 })
+                if (($r -ge $tope) -and ($tope -gt 1000)) {
+                    $f.Hz.Text = Con-Enie 'No medible'
+                    $f.Det.Text = Con-Enie 'Tu teclado maneja por dentro el ritmo que elegiste en su programa (por ejemplo 4000 Hz), y desde Windows no se puede medir. El que vale es el que figura en su programa.'
+                } else {
+                    $f.Hz.Text = [string]$r + ' Hz'
+                    $f.Det.Text = (Con-Enie 'Medido apretando teclas') + (Hasta-Polling $p.Max $r) + '. ' + (Con-Enie (Consejo-Polling 3 $r))
+                }
+            } elseif ($p.Muestras -ge [XucaWin.Polling]::MinTeclado) { $f.Hz.Text = '...'; $f.Det.Text = (Con-Enie 'No se pudo medir todavia: segui apretando teclas rapido, o proba por cable.') }
             elseif ($p.Muestras -gt 0) { $f.Det.Text = (Con-Enie 'Midiendo: segui apretando muchas teclas rapido.') + ' (' + $p.Muestras + ' ' + (Con-Enie 'de') + ' ' + [XucaWin.Polling]::MinTeclado + ')' }
             else { $f.Det.Text = (Con-Enie 'Apreta muchas teclas rapido, varias a la vez, unos segundos.') }
             continue

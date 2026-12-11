@@ -5104,6 +5104,10 @@ es: puede hasta
 en: can go up to
 es: Medido apretando teclas
 en: Measured from your key presses
+es: No medible
+en: Not measurable
+es: Tu teclado maneja por dentro el ritmo que elegiste en su programa (por ejemplo 4000 Hz), y desde Windows no se puede medir. El que vale es el que figura en su programa.
+en: Your keyboard handles the rate you picked in its software (for example 4000 Hz) internally, and it can't be measured from Windows. The one that counts is the one shown in its software.
 es: No se pudo medir todavia: segui apretando teclas rapido, o proba por cable.
 en: Couldn't measure it yet: keep pressing keys fast, or try with a cable.
 es: Midiendo: segui apretando muchas teclas rapido.
