@@ -5720,10 +5720,11 @@ $cardGpu.Child.Children.Add($script:GpuEstado) | Out-Null
 $spH.Children.Add($cardGpu) | Out-Null
 Actualizar-GpuCard
 
-# ---------- Medir el polling de mouse y joystick ----------
+# ---------- Medir el polling de mouse, teclado y joystick ----------
 # Cuenta cuantas veces por segundo le avisa a la PC cada mouse y joystick mientras lo moves (el polling, en Hz). Solo mide.
 # Mouse y joysticks HID (los de PlayStation y la mayoria de los genericos) por raw input de Windows; los de Xbox por XInput.
-# El teclado no se puede medir asi: solo avisa cuando apretas o soltas una tecla.
+# El teclado solo avisa cuando apretas o soltas una tecla: se mide por el momento en que llega cada aviso (ver HzTeclado).
+# De los aparatos USB tambien se lee hasta cuanto pueden: lo que le piden a Windows al conectarse.
 $CodigoPolling = @'
 using System;
 using System.Collections.Generic;
@@ -5743,6 +5744,10 @@ namespace XucaWin
         public double Hz;
         public int Ventanas;
         public bool Activo;
+        // Hasta cuantos Hz puede el aparato: lo que le pide a Windows al conectarse por USB. 0 si no se sabe (Bluetooth, Xbox)
+        public int Max;
+        // Teclado: cuantos avisos lleva (hacen falta MinTeclado para dar un numero)
+        public int Muestras;
     }
 
     public static class Polling
@@ -5759,11 +5764,33 @@ namespace XucaWin
             public List<double> Tasas = new List<double>();
         }
 
+        // Teclado (tipo 3). No se guarda que tecla apretaste: solo en que momento llego cada aviso, y que teclas siguen
+        // apretadas (para no contar la repeticion que hace Windows cuando dejas una tecla apretada).
+        class Tec
+        {
+            public string Id;
+            public string Ruta;
+            public long Ultimo;
+            public long UltimoEvento;
+            public List<double> Difs = new List<double>();
+            public HashSet<int> Abajo = new HashSet<int>();
+        }
+
+        public const int MinTeclado = 50;
+
         [StructLayout(LayoutKind.Sequential)]
         struct RAWINPUTDEVICE { public ushort UsagePage; public ushort Usage; public uint Flags; public IntPtr Target; }
 
         [StructLayout(LayoutKind.Sequential)]
         struct XINPUT_STATE { public uint Paquete; public ushort Botones; public byte LT; public byte RT; public short LX; public short LY; public short RX; public short RY; }
+
+        delegate IntPtr WndProcD(IntPtr h, uint m, IntPtr w, IntPtr l);
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        struct WNDCLASSEX { public uint cbSize; public uint style; public WndProcD lpfnWndProc; public int cbClsExtra; public int cbWndExtra; public IntPtr hInstance; public IntPtr hIcon; public IntPtr hCursor; public IntPtr hbrBackground; public string lpszMenuName; public string lpszClassName; public IntPtr hIconSm; }
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct MSG { public IntPtr Hwnd; public uint Msg; public IntPtr W; public IntPtr L; public uint Time; public int X; public int Y; }
 
         [DllImport("user32.dll", SetLastError = true)]
         static extern bool RegisterRawInputDevices(RAWINPUTDEVICE[] d, uint n, uint size);
@@ -5773,14 +5800,57 @@ namespace XucaWin
         static extern uint GetRawInputDeviceInfo(IntPtr h, uint cmd, StringBuilder data, ref uint size);
         [DllImport("xinput1_4.dll")]
         static extern uint XInputGetState(uint slot, out XINPUT_STATE st);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        static extern ushort RegisterClassExW(ref WNDCLASSEX c);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        static extern IntPtr CreateWindowExW(uint ex, string cls, string name, uint style, int x, int y, int w, int h, IntPtr parent, IntPtr menu, IntPtr inst, IntPtr p);
+        [DllImport("user32.dll")]
+        static extern IntPtr DefWindowProcW(IntPtr h, uint m, IntPtr w, IntPtr l);
+        [DllImport("user32.dll")]
+        static extern int GetMessageW(out MSG m, IntPtr h, uint a, uint b);
+        [DllImport("user32.dll")]
+        static extern IntPtr DispatchMessageW(ref MSG m);
+        [DllImport("user32.dll")]
+        static extern bool DestroyWindow(IntPtr h);
+        [DllImport("user32.dll")]
+        static extern bool PostThreadMessageW(uint id, uint m, IntPtr w, IntPtr l);
+        [DllImport("kernel32.dll")]
+        static extern uint GetCurrentThreadId();
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+        static extern IntPtr GetModuleHandleW(string n);
+        [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
+        static extern int CM_Locate_DevNodeW(out uint dn, string id, uint flags);
+        [DllImport("cfgmgr32.dll")]
+        static extern int CM_Get_Parent(out uint parent, uint dn, uint flags);
+        [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
+        static extern int CM_Get_Device_IDW(uint dn, StringBuilder buf, int len, uint flags);
+        [DllImport("cfgmgr32.dll")]
+        static extern int CM_Get_DevNode_Registry_PropertyW(uint dn, uint prop, out uint type, ref uint val, ref uint len, uint flags);
+        [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
+        static extern int CM_Get_Device_Interface_List_SizeW(out uint len, ref Guid g, string id, uint flags);
+        [DllImport("cfgmgr32.dll", CharSet = CharSet.Unicode)]
+        static extern int CM_Get_Device_Interface_ListW(ref Guid g, string id, char[] buf, uint len, uint flags);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern IntPtr CreateFileW(string p, uint acc, uint share, IntPtr sa, uint disp, uint flags, IntPtr t);
+        [DllImport("kernel32.dll", SetLastError = true)]
+        static extern bool DeviceIoControl(IntPtr h, uint code, byte[] inb, int inl, byte[] outb, int outl, out int ret, IntPtr ov);
+        [DllImport("kernel32.dll")]
+        static extern bool CloseHandle(IntPtr h);
 
         static readonly object Sync = new object();
         static Dictionary<string, Dev> Devs = new Dictionary<string, Dev>();
+        static Dictionary<string, Tec> Tecs = new Dictionary<string, Tec>();
+        static Dictionary<string, int> Maximos = new Dictionary<string, int>();
         static Dictionary<IntPtr, string> Rutas = new Dictionary<IntPtr, string>();
+        static Dictionary<IntPtr, string> RutasTec = new Dictionary<IntPtr, string>();
         static HwndSource Fuente;
         static HwndSourceHook Gancho;
         static IntPtr Buf = IntPtr.Zero;
+        static IntPtr BufTec = IntPtr.Zero;
         static Thread Hilo;
+        static Thread HiloTec;
+        static uint IdHiloTec;
+        static WndProcD ProcTec;
         static volatile bool Corriendo;
         // Solo para probar el medidor: lo que manda SendInput llega sin aparato y normalmente se ignora
         public static bool AceptarSinteticos = false;
@@ -5793,13 +5863,16 @@ namespace XucaWin
             return RegisterRawInputDevices(r, 3, (uint)Marshal.SizeOf(typeof(RAWINPUTDEVICE)));
         }
 
-        // Mouse (uso 2), joystick (4) y gamepad (5), aunque la ventana no este al frente (RIDEV_INPUTSINK)
+        // Mouse (uso 2), joystick (4) y gamepad (5), aunque la ventana no este al frente (RIDEV_INPUTSINK).
+        // El teclado (uso 6) se escucha en un hilo aparte con prioridad alta: ahi lo que se mide es el momento exacto de cada aviso.
         public static bool Empezar(IntPtr hwnd)
         {
             Parar();
-            lock (Sync) { Devs.Clear(); }
+            lock (Sync) { Devs.Clear(); Tecs.Clear(); Maximos.Clear(); }
             Rutas.Clear();
+            RutasTec.Clear();
             if (Buf == IntPtr.Zero) Buf = Marshal.AllocHGlobal(64);
+            if (BufTec == IntPtr.Zero) BufTec = Marshal.AllocHGlobal(64);
             bool ok = Registrar(hwnd, 0x100);
             Fuente = HwndSource.FromHwnd(hwnd);
             if (Fuente != null) { Gancho = new HwndSourceHook(Hook); Fuente.AddHook(Gancho); }
@@ -5807,12 +5880,24 @@ namespace XucaWin
             Hilo = new Thread(BucleXInput);
             Hilo.IsBackground = true;
             Hilo.Start();
+            ManualResetEvent listo = new ManualResetEvent(false);
+            HiloTec = new Thread(BucleTeclado);
+            HiloTec.IsBackground = true;
+            HiloTec.Priority = ThreadPriority.Highest;
+            HiloTec.Start(listo);
+            listo.WaitOne(2000);
             return ok && (Fuente != null);
         }
 
         public static void Parar()
         {
             Corriendo = false;
+            if (HiloTec != null)
+            {
+                if (IdHiloTec != 0) PostThreadMessageW(IdHiloTec, 0x0012, IntPtr.Zero, IntPtr.Zero);
+                try { HiloTec.Join(1000); } catch { }
+                HiloTec = null; IdHiloTec = 0;
+            }
             if ((Fuente != null) && (Gancho != null))
             {
                 try { Fuente.RemoveHook(Gancho); } catch { }
@@ -5833,17 +5918,17 @@ namespace XucaWin
             IntPtr dev = Marshal.ReadIntPtr(Buf, 8);
             if ((dev == IntPtr.Zero) && !AceptarSinteticos) return IntPtr.Zero;
             if (tipo == 1) return IntPtr.Zero;
-            string ruta = RutaDe(dev);
+            string ruta = RutaDe(dev, Rutas);
             // Los joysticks de Xbox tambien se ven como HID (con IG_ en la ruta): esos los mide XInput
             if ((tipo == 2) && (ruta.IndexOf("IG_", StringComparison.OrdinalIgnoreCase) >= 0)) return IntPtr.Zero;
             Evento("h" + dev.ToInt64().ToString(), ruta, (tipo == 0) ? 0 : 1, ts);
             return IntPtr.Zero;
         }
 
-        static string RutaDe(IntPtr dev)
+        static string RutaDe(IntPtr dev, Dictionary<IntPtr, string> cache)
         {
             string r;
-            if (Rutas.TryGetValue(dev, out r)) return r;
+            if (cache.TryGetValue(dev, out r)) return r;
             r = "";
             if (dev != IntPtr.Zero)
             {
@@ -5855,7 +5940,7 @@ namespace XucaWin
                     if (GetRawInputDeviceInfo(dev, 0x20000007, sb, ref n) != uint.MaxValue) r = sb.ToString();
                 }
             }
-            Rutas[dev] = r;
+            cache[dev] = r;
             return r;
         }
 
@@ -5883,6 +5968,208 @@ namespace XucaWin
                 }
             }
         }
+
+        // Ventana invisible (solo de mensajes) que recibe en este hilo las teclas de todos los teclados
+        static void BucleTeclado(object o)
+        {
+            ManualResetEvent listo = (ManualResetEvent)o;
+            IntPtr h = IntPtr.Zero;
+            try
+            {
+                IdHiloTec = GetCurrentThreadId();
+                if (ProcTec == null)
+                {
+                    ProcTec = new WndProcD(ProcTeclado);
+                    WNDCLASSEX c = new WNDCLASSEX();
+                    c.cbSize = (uint)Marshal.SizeOf(typeof(WNDCLASSEX));
+                    c.lpfnWndProc = ProcTec;
+                    c.hInstance = GetModuleHandleW(null);
+                    c.lpszClassName = "XucaPollingTeclado";
+                    RegisterClassExW(ref c);
+                }
+                h = CreateWindowExW(0, "XucaPollingTeclado", "", 0, 0, 0, 0, 0, new IntPtr(-3), IntPtr.Zero, GetModuleHandleW(null), IntPtr.Zero);
+                if (h != IntPtr.Zero)
+                {
+                    RAWINPUTDEVICE[] r = new RAWINPUTDEVICE[1];
+                    r[0].UsagePage = 1; r[0].Usage = 6; r[0].Flags = 0x100; r[0].Target = h;
+                    RegisterRawInputDevices(r, 1, (uint)Marshal.SizeOf(typeof(RAWINPUTDEVICE)));
+                }
+            }
+            catch { }
+            finally { listo.Set(); }
+            if (h == IntPtr.Zero) return;
+            MSG m;
+            while (GetMessageW(out m, IntPtr.Zero, 0, 0) > 0) DispatchMessageW(ref m);
+            RAWINPUTDEVICE[] q = new RAWINPUTDEVICE[1];
+            q[0].UsagePage = 1; q[0].Usage = 6; q[0].Flags = 1; q[0].Target = IntPtr.Zero;
+            RegisterRawInputDevices(q, 1, (uint)Marshal.SizeOf(typeof(RAWINPUTDEVICE)));
+            DestroyWindow(h);
+        }
+
+        static IntPtr ProcTeclado(IntPtr h, uint msg, IntPtr w, IntPtr l)
+        {
+            if (msg == 0x00FF)
+            {
+                long ts = Stopwatch.GetTimestamp();
+                try { Tecla(l, ts); } catch { }
+            }
+            return DefWindowProcW(h, msg, w, l);
+        }
+
+        static void Tecla(IntPtr l, long ts)
+        {
+            int hs = 8 + IntPtr.Size * 2;
+            uint size = 64;
+            if (GetRawInputData(l, 0x10000003, BufTec, ref size, (uint)hs) == uint.MaxValue) return;
+            if (Marshal.ReadInt32(BufTec, 0) != 1) return;
+            IntPtr dev = Marshal.ReadIntPtr(BufTec, 8);
+            if ((dev == IntPtr.Zero) && !AceptarSinteticos) return;
+            int make = Marshal.ReadInt16(BufTec, hs) & 0xFFFF;
+            int flags = Marshal.ReadInt16(BufTec, hs + 2) & 0xFFFF;
+            int vk = Marshal.ReadInt16(BufTec, hs + 6) & 0xFF;
+            int tecla = (vk << 20) | ((flags & 6) << 16) | make;
+            string ruta = RutaDe(dev, RutasTec);
+            EventoTec("t" + Grupo(ruta, dev), ruta, tecla, (flags & 1) != 0, ts);
+        }
+
+        // Las partes de un mismo teclado (teclas comunes, multimedia...) tienen el mismo VID y PID: van juntas
+        static string Grupo(string ruta, IntPtr dev)
+        {
+            int v = ruta.IndexOf("VID_", StringComparison.OrdinalIgnoreCase);
+            int p = ruta.IndexOf("PID_", StringComparison.OrdinalIgnoreCase);
+            if ((v >= 0) && (p > v) && (p + 8 <= ruta.Length)) return (ruta.Substring(v, 8) + ruta.Substring(p, 8)).ToUpperInvariant();
+            return dev.ToInt64().ToString();
+        }
+
+        static void EventoTec(string id, string ruta, int tecla, bool suelta, long ts)
+        {
+            lock (Sync)
+            {
+                Tec t;
+                if (!Tecs.TryGetValue(id, out t)) { t = new Tec(); t.Id = id; t.Ruta = ruta; Tecs[id] = t; }
+                // Si dejas una tecla apretada, Windows la repite por su cuenta sin que el teclado avise: eso no cuenta
+                if (suelta) t.Abajo.Remove(tecla);
+                else if (!t.Abajo.Add(tecla)) return;
+                long previo = t.UltimoEvento;
+                t.UltimoEvento = ts;
+                // Varias teclas en el mismo aviso llegan pegadas, una atras de otra: cuentan como uno solo (el momento de la primera)
+                if ((previo != 0) && ((ts - previo) * 1000000.0 / Stopwatch.Frequency < 110)) return;
+                if (t.Ultimo != 0)
+                {
+                    double d = (ts - t.Ultimo) * 1000000.0 / Stopwatch.Frequency;
+                    if (d < 100000) { t.Difs.Add(d); if (t.Difs.Count > 800) t.Difs.RemoveAt(0); }
+                }
+                t.Ultimo = ts;
+            }
+        }
+
+        // El teclado no avisa todo el tiempo (solo cuando apretas o soltas), pero cuando avisa lo hace en la grilla de su
+        // polling: a 1000 Hz cada aviso cae justo en un milisegundo, a 8000 Hz en un octavo de milisegundo. Entonces la
+        // distancia entre dos avisos es siempre un multiplo de esa grilla. Se prueba de la grilla mas gruesa (125 Hz) a la mas
+        // fina, y la primera en la que caen casi todos es la del teclado. Si no cae en ninguna, avisa mas seguido que cada
+        // 0,25 ms: es lo maximo que pide el teclado. Se usan las distancias y no los momentos sueltos porque el reloj de la
+        // placa USB y el de Windows se van separando de a poco.
+        static readonly int[] Grillas = new int[] { 8000, 4000, 2000, 1000, 500, 250, 125 };
+
+        static int HzTeclado(List<double> difs, int max)
+        {
+            int n = difs.Count;
+            if (n < MinTeclado) return 0;
+            // Con la grilla justa casi todos caen en fase (mas de 0,8 en las pruebas); al azar no se pasa de 0,45 con 50 avisos
+            double umbral = Math.Max(0.45, 3.0 / Math.Sqrt(n));
+            foreach (int p in Grillas)
+            {
+                double c = 0, s = 0;
+                foreach (double d in difs) { double a = 2 * Math.PI * d / p; c += Math.Cos(a); s += Math.Sin(a); }
+                if (Math.Sqrt(c * c + s * s) / n > umbral)
+                {
+                    int hz = 1000000 / p;
+                    return ((max > 0) && (hz > max)) ? max : hz;
+                }
+            }
+            return (max > 4000) ? max : 0;
+        }
+
+        // Hasta cuantos Hz puede un aparato USB: el intervalo que pide su entrada (bInterval) en el descriptor que le
+        // da a Windows al conectarse. Se le pregunta a traves del hub USB donde esta enchufado, igual que USBView. Solo lee.
+        static string IdDe(uint dn) { StringBuilder sb = new StringBuilder(512); return (CM_Get_Device_IDW(dn, sb, 512, 0) == 0) ? sb.ToString() : ""; }
+
+        static int Maximo(string ruta)
+        {
+            if (!ruta.StartsWith(@"\\?\")) return 0;
+            string id = ruta.Substring(4);
+            int g = id.LastIndexOf("#{");
+            if (g > 0) id = id.Substring(0, g);
+            id = id.Replace('#', '\\');
+            uint dn;
+            if (CM_Locate_DevNodeW(out dn, id, 0) != 0) return 0;
+            int mi = -1;
+            string usb = null;
+            for (int n = 0; n < 6; n++)
+            {
+                uint p;
+                if (CM_Get_Parent(out p, dn, 0) != 0) break;
+                dn = p;
+                string pid = IdDe(dn);
+                if (!pid.StartsWith("USB\\", StringComparison.OrdinalIgnoreCase)) continue;
+                int m = pid.IndexOf("&MI_", StringComparison.OrdinalIgnoreCase);
+                if (m >= 0) { if ((mi < 0) && (m + 6 <= pid.Length)) mi = Convert.ToInt32(pid.Substring(m + 4, 2), 16); continue; }
+                usb = pid; break;
+            }
+            if (usb == null) return 0;
+            uint tipo, puerto = 0, largo = 4;
+            if (CM_Get_DevNode_Registry_PropertyW(dn, 0x1D, out tipo, ref puerto, ref largo, 0) != 0) return 0;
+            uint hub;
+            if (CM_Get_Parent(out hub, dn, 0) != 0) return 0;
+            Guid gHub = new Guid("f18a0e88-c30c-11d0-8815-00a0c906bed8");
+            uint tam;
+            if ((CM_Get_Device_Interface_List_SizeW(out tam, ref gHub, IdDe(hub), 0) != 0) || (tam < 2)) return 0;
+            char[] lst = new char[tam];
+            if (CM_Get_Device_Interface_ListW(ref gHub, IdDe(hub), lst, tam, 0) != 0) return 0;
+            string rutaHub = new string(lst).Split('\0')[0];
+            IntPtr h = CreateFileW(rutaHub, 0x40000000, 0x2, IntPtr.Zero, 3, 0, IntPtr.Zero);
+            if (h == new IntPtr(-1)) return 0;
+            try
+            {
+                int ret;
+                byte[] info = new byte[512];
+                BitConverter.GetBytes(puerto).CopyTo(info, 0);
+                if (!DeviceIoControl(h, 0x220448, info, info.Length, info, info.Length, out ret, IntPtr.Zero)) return 0;
+                // Que el puerto sea de este aparato (mismo VID y PID)
+                string vp = string.Format("VID_{0:X4}&PID_{1:X4}", BitConverter.ToUInt16(info, 12), BitConverter.ToUInt16(info, 14));
+                if (usb.IndexOf(vp, StringComparison.OrdinalIgnoreCase) < 0) return 0;
+                int vel = info[23];
+                byte[] req = new byte[12 + 4096];
+                BitConverter.GetBytes(puerto).CopyTo(req, 0);
+                req[4] = 0x80; req[5] = 6; req[7] = 2;
+                BitConverter.GetBytes((ushort)4096).CopyTo(req, 10);
+                if (!DeviceIoControl(h, 0x220410, req, req.Length, req, req.Length, out ret, IntPtr.Zero) || (ret < 12 + 9)) return 0;
+                int fin = 12 + Math.Min(ret - 12, (int)BitConverter.ToUInt16(req, 14));
+                int intf = -1, alt = 0, clase = 0, interval = 0;
+                for (int i = 12; i + 7 <= fin; )
+                {
+                    int len = req[i], t = req[i + 1];
+                    if (len < 2) break;
+                    if (t == 4) { intf = req[i + 2]; alt = req[i + 3]; clase = req[i + 5]; }
+                    else if ((t == 5) && (alt == 0) && (interval == 0))
+                    {
+                        int dir = req[i + 2], attr = req[i + 3];
+                        if (((dir & 0x80) != 0) && ((attr & 3) == 3) && ((mi < 0) ? (clase == 3) : (intf == mi))) interval = req[i + 6];
+                    }
+                    i += len;
+                }
+                if (interval <= 0) return 0;
+                // USB 2.0 o mas rapido: cada 2^(bInterval-1) octavos de milisegundo. USB 1.1: cada bInterval ms (Windows lo
+                // redondea para abajo a 1, 2, 4, 8, 16 o 32 ms)
+                if (vel >= 2) return (interval > 16) ? 0 : (8000 >> (interval - 1));
+                int ms = 1;
+                while ((ms * 2 <= interval) && (ms < 32)) ms *= 2;
+                return 1000 / ms;
+            }
+            finally { CloseHandle(h); }
+        }
+
+        static int MaxDe(string ruta) { int m; return (!string.IsNullOrEmpty(ruta) && Maximos.TryGetValue(ruta, out m)) ? m : 0; }
 
         // Joysticks de Xbox: cada estado nuevo del joystick (dwPacketNumber cambia) cuenta como un aviso
         static void BucleXInput()
@@ -5917,6 +6204,14 @@ namespace XucaWin
 
         public static PollInfo[] Datos()
         {
+            // Hasta cuanto puede cada aparato se lee una sola vez y afuera del lock (le pregunta al aparato por USB)
+            List<string> faltan = new List<string>();
+            lock (Sync)
+            {
+                foreach (Dev d in Devs.Values) if (!string.IsNullOrEmpty(d.Ruta) && !Maximos.ContainsKey(d.Ruta) && !faltan.Contains(d.Ruta)) faltan.Add(d.Ruta);
+                foreach (Tec t in Tecs.Values) if (!string.IsNullOrEmpty(t.Ruta) && !Maximos.ContainsKey(t.Ruta) && !faltan.Contains(t.Ruta)) faltan.Add(t.Ruta);
+            }
+            foreach (string ru in faltan) { int m = 0; try { m = Maximo(ru); } catch { } lock (Sync) { Maximos[ru] = m; } }
             lock (Sync)
             {
                 long ahora = Stopwatch.GetTimestamp();
@@ -5924,10 +6219,19 @@ namespace XucaWin
                 foreach (Dev d in Devs.Values)
                 {
                     PollInfo p = new PollInfo();
-                    p.Id = d.Id; p.Ruta = d.Ruta; p.Tipo = d.Tipo; p.Ventanas = d.Tasas.Count;
+                    p.Id = d.Id; p.Ruta = d.Ruta; p.Tipo = d.Tipo; p.Ventanas = d.Tasas.Count; p.Max = MaxDe(d.Ruta);
                     p.Activo = (ahora - d.Ultimo) < (Stopwatch.Frequency / 3);
                     // Uno de los mas altos (percentil 80): moviendolo despacio el aparato no avisa en cada vuelta y da menos de lo real
                     if (d.Tasas.Count > 0) { List<double> o = new List<double>(d.Tasas); o.Sort(); p.Hz = o[o.Count - 1 - o.Count / 5]; }
+                    r.Add(p);
+                }
+                foreach (Tec t in Tecs.Values)
+                {
+                    PollInfo p = new PollInfo();
+                    p.Id = t.Id; p.Ruta = t.Ruta; p.Tipo = 3; p.Max = MaxDe(t.Ruta); p.Muestras = t.Difs.Count;
+                    p.Activo = (ahora - t.UltimoEvento) < Stopwatch.Frequency;
+                    p.Hz = HzTeclado(t.Difs, p.Max);
+                    p.Ventanas = (p.Hz > 0) ? 2 : 0;
                     r.Add(p);
                 }
                 return r.ToArray();
@@ -5959,6 +6263,12 @@ function Polling-Redondo([double]$hz) {
 }
 
 function Consejo-Polling([int]$tipo, [int]$hz) {
+    if ($tipo -eq 3) {
+        if ($hz -le 180) { return 'Lento para jugar: si es un teclado gamer, subilo a 1000 Hz en el programa de la marca.' }
+        if ($hz -le 700) { return 'Anda bien. Si tu teclado lo permite, 1000 Hz es mejor para jugar (se cambia en el programa de la marca).' }
+        if ($hz -le 1500) { return 'Ideal para jugar.' }
+        return 'Muy rapido. En el teclado casi no carga el procesador: solo avisa cuando apretas o soltas una tecla.'
+    }
     if ($tipo -eq 0) {
         if ($hz -le 180) { return 'Lento para jugar: si es un mouse gamer, subilo a 1000 Hz en el programa de la marca (G Hub, Synapse, iCUE...).' }
         if ($hz -le 700) { return 'Anda bien. Si tu mouse lo permite, 1000 Hz es mejor para jugar (se cambia en el programa de la marca).' }
@@ -5975,7 +6285,7 @@ function Nueva-FilaPolling($p) {
     else {
         $nombre = Nombre-Aparato $p.Ruta
         if (-not $nombre) {
-            $nombre = $(if ($p.Tipo -eq 0) { 'Mouse' } else { 'Joystick' })
+            $nombre = $(switch ($p.Tipo) { 0 { 'Mouse' } 3 { 'Teclado' } default { 'Joystick' } })
             if ($p.Ruta -match '(?i)VID[_&](?:0002)?([0-9a-f]{4})[^#]*?PID[_&]([0-9a-f]{4})') { $nombre += ' (ID ' + ($Matches[1] + ':' + $Matches[2]).ToUpper() + ')' }
         }
     }
@@ -5991,7 +6301,7 @@ function Nueva-FilaPolling($p) {
     $n1 = Nuevo-Texto $nombre 13.5 '#FFFFFF' $true
     $n1.Margin = '0,0,8,2'; $n1.TextWrapping = 'NoWrap'; $n1.TextTrimming = 'CharacterEllipsis'; $n1.MaxWidth = 330
     $l1.Children.Add($n1) | Out-Null
-    $chip = $(switch ($p.Tipo) { 0 { 'Mouse' } 1 { 'Joystick' } default { 'Xbox' } })
+    $chip = $(switch ($p.Tipo) { 0 { 'Mouse' } 1 { 'Joystick' } 3 { 'Teclado' } default { 'Xbox' } })
     $c1 = Nuevo-Chip $chip '#60A5FA' '' ''
     $c1.Margin = '0,0,6,2'
     $l1.Children.Add($c1) | Out-Null
@@ -6005,6 +6315,12 @@ function Nueva-FilaPolling($p) {
     return @{ Hz = $hz; Det = $det }
 }
 
+# " (puede hasta 8000 Hz)" si el aparato puede mas de lo que se midio
+function Hasta-Polling([int]$max, [int]$hz) {
+    if ($max -le ($hz * 1.15)) { return '' }
+    return ' (' + (Con-Enie 'puede hasta') + ' ' + $max + ' Hz)'
+}
+
 function Actualizar-Polling {
     $datos = @()
     try { $datos = @([XucaWin.Polling]::Datos()) } catch { return }
@@ -6015,10 +6331,21 @@ function Actualizar-Polling {
             $f = Nueva-FilaPolling $p
             $script:PollFilas[$p.Id] = $f
         }
+        # Teclado: hacen falta unos 50 avisos (apretar y soltar) para ver en que grilla caen
+        if ($p.Tipo -eq 3) {
+            if ($p.Hz -gt 0) {
+                $r = [int]$p.Hz
+                $f.Hz.Text = [string]$r + ' Hz'
+                $f.Det.Text = (Con-Enie 'Medido apretando teclas') + (Hasta-Polling $p.Max $r) + '. ' + (Con-Enie (Consejo-Polling 3 $r))
+            } elseif ($p.Muestras -ge [XucaWin.Polling]::MinTeclado) { $f.Det.Text = (Con-Enie 'No se pudo medir todavia: segui apretando teclas rapido, o proba por cable.') }
+            elseif ($p.Muestras -gt 0) { $f.Det.Text = (Con-Enie 'Midiendo: segui apretando muchas teclas rapido.') + ' (' + $p.Muestras + ' ' + (Con-Enie 'de') + ' ' + [XucaWin.Polling]::MinTeclado + ')' }
+            else { $f.Det.Text = (Con-Enie 'Apreta muchas teclas rapido, varias a la vez, unos segundos.') }
+            continue
+        }
         if ($p.Ventanas -ge 2) {
             $r = Polling-Redondo $p.Hz
             $f.Hz.Text = [string]$r + ' Hz'
-            $f.Det.Text = (Con-Enie 'Medido:') + ' ' + [string][int][math]::Round($p.Hz) + ' Hz. ' + (Con-Enie (Consejo-Polling $p.Tipo $r))
+            $f.Det.Text = (Con-Enie 'Medido:') + ' ' + [string][int][math]::Round($p.Hz) + ' Hz' + (Hasta-Polling $p.Max $r) + '. ' + (Con-Enie (Consejo-Polling $p.Tipo $r))
         } elseif ($p.Activo) { $f.Det.Text = (Con-Enie 'Midiendo: segui moviendolo rapido, sin parar.') }
         else { $f.Det.Text = (Con-Enie 'Movelo rapido y sin parar unos segundos para medirlo.') }
     }
@@ -6037,13 +6364,13 @@ function Medir-Polling {
     $cab = New-Object Windows.Controls.StackPanel
     [Windows.Controls.DockPanel]::SetDock($cab, 'Top')
     $cab.Children.Add((Nuevo-Texto 'Medir el polling' 17 '#FFFFFF' $true)) | Out-Null
-    $msg = Nuevo-Texto 'Move el mouse en circulos rapido, o las palancas del joystick, sin parar unos segundos. Cada aparato aparece aca con cuantas veces por segundo le avisa a la PC (Hz). No hace falta que la ventana este al frente.' 12.5 '#C3C8D0' $false
+    $msg = Nuevo-Texto 'Move el mouse en circulos rapido, las palancas del joystick, o apreta muchas teclas rapido (varias a la vez), sin parar unos segundos. Cada aparato aparece aca con cuantas veces por segundo le avisa a la PC (Hz). Con el teclado, deja esta ventana al frente para no escribir en otro lado.' 12.5 '#C3C8D0' $false
     $msg.Margin = '0,6,0,12'; $msg.LineHeight = 19
     $cab.Children.Add($msg) | Out-Null
     $dock.Children.Add($cab) | Out-Null
     $abajo = New-Object Windows.Controls.StackPanel
     [Windows.Controls.DockPanel]::SetDock($abajo, 'Bottom')
-    $pie = Nuevo-Texto 'El teclado no se puede medir asi: solo avisa cuando apretas o soltas una tecla. El polling lo decide cada aparato y se cambia en el programa de su marca; los programas que lo fuerzan instalan un driver que los antitrampas (Vanguard, FACEIT) no dejan usar.' 11.5 '#9AA0A6' $false
+    $pie = Nuevo-Texto 'El polling lo decide cada aparato y se cambia en el programa de su marca; los programas que lo fuerzan instalan un driver no oficial que puede chocar con los antitrampas (Vanguard, FACEIT).' 11.5 '#9AA0A6' $false
     $pie.Margin = '0,10,0,0'; $pie.LineHeight = 17
     $abajo.Children.Add($pie) | Out-Null
     $bok = Nuevo-Boton 'Listo' '#60A5FA'; $bok.IsDefault = $true; $bok.IsCancel = $true
@@ -6056,7 +6383,7 @@ function Medir-Polling {
     Scroll-Suave $sv
     $sv.Content = $lista
     $dock.Children.Add($sv) | Out-Null
-    $vacio = Nuevo-Texto 'Esperando que muevas el mouse o el joystick...' 13 '#9AA0A6' $false
+    $vacio = Nuevo-Texto 'Esperando que muevas el mouse o el joystick, o que apretes teclas...' 13 '#9AA0A6' $false
     $vacio.Margin = '0,40,0,0'; $vacio.HorizontalAlignment = 'Center'
     $lista.Children.Add($vacio) | Out-Null
     $script:PollLista = $lista; $script:PollVacio = $vacio; $script:PollFilas = @{}
@@ -6065,9 +6392,13 @@ function Medir-Polling {
     $script:PollTimer.Add_Tick({ Actualizar-Polling })
     $w.Add_SourceInitialized({
         $h = (New-Object Windows.Interop.WindowInteropHelper $this).Handle
-        if (-not [XucaWin.Polling]::Empezar($h)) { $script:PollVacio.Text = (Con-Enie 'Windows no dejo escuchar el mouse y los joysticks. Cerra y volve a probar.') }
+        if (-not [XucaWin.Polling]::Empezar($h)) { $script:PollVacio.Text = (Con-Enie 'Windows no dejo escuchar el mouse, el teclado y los joysticks. Cerra y volve a probar.') }
         $script:PollTimer.Start()
     })
+    # Mientras mide, las teclas no hacen nada en esta ventana: si no, aporreando el teclado un Enter o un Esc la cierra.
+    # Alt+F4 sigue cerrandola.
+    $w.Add_PreviewKeyDown({ param($s, $e) if (-not (($e.Key -eq 'System') -and ($e.SystemKey -eq 'F4'))) { $e.Handled = $true } })
+    $w.Add_PreviewKeyUp({ param($s, $e) $e.Handled = $true })
     $w.Content.Child = $dock
     try { [void]$w.ShowDialog() }
     finally {
@@ -6079,7 +6410,7 @@ function Medir-Polling {
 
 $bPoll = Nuevo-Boton 'Medir' '#60A5FA'
 $bPoll.Add_Click({ Medir-Polling })
-$spH.Children.Add((Nueva-Herramienta 'Medir el polling de mouse y joystick' 'te muestra cuantas veces por segundo le avisa a la PC cada mouse y joystick que muevas (el polling, en Hz) y si conviene subirlo.' 'sabes si tu mouse esta en 125 Hz (lento para jugar) o en 1000 Hz, sin instalar nada. Sirve con joysticks de PlayStation, de Xbox y genericos.' 'solo mide: el polling lo decide cada aparato y se cambia en el programa de su marca. El teclado no se puede medir asi.' @($bPoll))) | Out-Null
+$spH.Children.Add((Nueva-Herramienta 'Medir el polling de mouse, teclado y joystick' 'te muestra cuantas veces por segundo le avisa a la PC cada mouse, teclado y joystick que uses (el polling, en Hz) y si conviene subirlo.' 'sabes si tu mouse o tu teclado estan en 125 Hz (lento para jugar) o en 1000 Hz o mas, y hasta cuanto pueden, sin instalar nada. Sirve con joysticks de PlayStation, de Xbox y genericos.' 'solo mide: el polling lo decide cada aparato y se cambia en el programa de su marca.' @($bPoll))) | Out-Null
 
 # ------------------------------------------------------------
 # Antes y despues: una foto de como anda la PC antes de aplicar opciones y otra despues, lado a lado.

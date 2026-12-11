@@ -5056,26 +5056,26 @@ es: Mis redes
 en: My socials
 
 # v1.0.16: medidor de polling
-es: Medir el polling de mouse y joystick
-en: Measure mouse and controller polling
-es: te muestra cuantas veces por segundo le avisa a la PC cada mouse y joystick que muevas (el polling, en Hz) y si conviene subirlo.
-en: shows how many times per second each mouse and controller you move reports to the PC (the polling rate, in Hz) and whether it's worth raising it.
-es: sabes si tu mouse esta en 125 Hz (lento para jugar) o en 1000 Hz, sin instalar nada. Sirve con joysticks de PlayStation, de Xbox y genericos.
-en: you find out whether your mouse is at 125 Hz (slow for gaming) or 1000 Hz, without installing anything. It works with PlayStation, Xbox and generic controllers.
-es: solo mide: el polling lo decide cada aparato y se cambia en el programa de su marca. El teclado no se puede medir asi.
-en: it only measures: each device decides its polling rate, and you change it in its brand's software. The keyboard can't be measured this way.
+es: Medir el polling de mouse, teclado y joystick
+en: Measure mouse, keyboard and controller polling
+es: te muestra cuantas veces por segundo le avisa a la PC cada mouse, teclado y joystick que uses (el polling, en Hz) y si conviene subirlo.
+en: shows how many times per second each mouse, keyboard and controller you use reports to the PC (the polling rate, in Hz) and whether it's worth raising it.
+es: sabes si tu mouse o tu teclado estan en 125 Hz (lento para jugar) o en 1000 Hz o mas, y hasta cuanto pueden, sin instalar nada. Sirve con joysticks de PlayStation, de Xbox y genericos.
+en: you find out whether your mouse or keyboard is at 125 Hz (slow for gaming) or at 1000 Hz or more, and how high it can go, without installing anything. It works with PlayStation, Xbox and generic controllers.
+es: solo mide: el polling lo decide cada aparato y se cambia en el programa de su marca.
+en: it only measures: each device decides its polling rate, and you change it in its brand's software.
 es: Medir
 en: Measure
 es: Medir el polling
 en: Measure polling
-es: Move el mouse en circulos rapido, o las palancas del joystick, sin parar unos segundos. Cada aparato aparece aca con cuantas veces por segundo le avisa a la PC (Hz). No hace falta que la ventana este al frente.
-en: Move the mouse in fast circles, or the controller's sticks, without stopping for a few seconds. Each device shows up here with how many times per second it reports to the PC (Hz). The window doesn't need to be in front.
-es: El teclado no se puede medir asi: solo avisa cuando apretas o soltas una tecla. El polling lo decide cada aparato y se cambia en el programa de su marca; los programas que lo fuerzan instalan un driver que los antitrampas (Vanguard, FACEIT) no dejan usar.
-en: The keyboard can't be measured this way: it only reports when you press or release a key. Each device decides its polling rate and you change it in its brand's software; programs that force it install a driver that anti-cheats (Vanguard, FACEIT) don't allow.
-es: Esperando que muevas el mouse o el joystick...
-en: Waiting for you to move the mouse or the controller...
-es: Windows no dejo escuchar el mouse y los joysticks. Cerra y volve a probar.
-en: Windows didn't allow listening to the mouse and controllers. Close it and try again.
+es: Move el mouse en circulos rapido, las palancas del joystick, o apreta muchas teclas rapido (varias a la vez), sin parar unos segundos. Cada aparato aparece aca con cuantas veces por segundo le avisa a la PC (Hz). Con el teclado, deja esta ventana al frente para no escribir en otro lado.
+en: Move the mouse in fast circles, the controller's sticks, or press lots of keys fast (several at once), without stopping for a few seconds. Each device shows up here with how many times per second it reports to the PC (Hz). With the keyboard, keep this window in front so you don't type somewhere else.
+es: El polling lo decide cada aparato y se cambia en el programa de su marca; los programas que lo fuerzan instalan un driver no oficial que puede chocar con los antitrampas (Vanguard, FACEIT).
+en: Each device decides its polling rate and you change it in its brand's software; programs that force it install an unofficial driver that may clash with anti-cheats (Vanguard, FACEIT).
+es: Esperando que muevas el mouse o el joystick, o que apretes teclas...
+en: Waiting for you to move the mouse or the controller, or to press keys...
+es: Windows no dejo escuchar el mouse, el teclado y los joysticks. Cerra y volve a probar.
+en: Windows didn't allow listening to the mouse, the keyboard and the controllers. Close it and try again.
 es: No se pudo preparar el medidor:
 en: Couldn't prepare the meter:
 es: Medido:
@@ -5098,6 +5098,24 @@ es: Bien para jugar.
 en: Good for gaming.
 es: Joystick de Xbox
 en: Xbox controller
+
+# v1.0.16: medidor de polling, teclado
+es: puede hasta
+en: can go up to
+es: Medido apretando teclas
+en: Measured from your key presses
+es: No se pudo medir todavia: segui apretando teclas rapido, o proba por cable.
+en: Couldn't measure it yet: keep pressing keys fast, or try with a cable.
+es: Midiendo: segui apretando muchas teclas rapido.
+en: Measuring: keep pressing lots of keys fast.
+es: Apreta muchas teclas rapido, varias a la vez, unos segundos.
+en: Press lots of keys fast, several at once, for a few seconds.
+es: Lento para jugar: si es un teclado gamer, subilo a 1000 Hz en el programa de la marca.
+en: Slow for gaming: if it's a gaming keyboard, raise it to 1000 Hz in the brand's software.
+es: Anda bien. Si tu teclado lo permite, 1000 Hz es mejor para jugar (se cambia en el programa de la marca).
+en: It works fine. If your keyboard allows it, 1000 Hz is better for gaming (you change it in the brand's software).
+es: Muy rapido. En el teclado casi no carga el procesador: solo avisa cuando apretas o soltas una tecla.
+en: Very fast. On a keyboard it barely loads the processor: it only reports when you press or release a key.
 
 # v1.0.16: antes y despues
 es: Despues de aplicar
