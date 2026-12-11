@@ -4395,6 +4395,23 @@ $ListaOpciones = @(
         }
     },
     @{
+        Id = 'wub'; Seccion = 'ENERGIA Y RED'
+        Q = '- Desea que Windows Update no use mas de la mitad de tu internet cuando baja solo? (Menos picos de ping si se pone a bajar mientras jugas)'
+        Hace = 'le pone un tope a las descargas que Windows Update y la Microsoft Store hacen solas, de fondo: usan como mucho la mitad de tu internet. Lo que bajas vos a mano (un juego de la Store, una actualizacion que tocaste) no tiene tope.'
+        Favor = 'si Windows se pone a bajar una actualizacion grande mientras jugas, le deja lugar al juego: menos picos de ping y menos lag.'
+        Contra = 'las actualizaciones que se bajan solas tardan un poco mas. Con un internet muy rapido casi no se nota ninguna de las dos cosas.'
+        S = {
+            Opt-Ini 'Tope a las descargas de fondo de Windows Update'
+            Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization' 'DOPercentageMaxBackgroundBandwidth' 'REG_DWORD' '50'
+            Opt-Fin 'Las descargas de fondo de Windows Update usan como mucho la mitad de tu internet'
+        }
+        R = {
+            Opt-Ini 'Tope a las descargas de fondo de Windows Update (restaurar)'
+            Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization' 'DOPercentageMaxBackgroundBandwidth'
+            Opt-Fin 'Las descargas de fondo de Windows Update vuelven a usar lo que necesiten'
+        }
+    },
+    @{
         Id = 'dns'; Seccion = 'DNS'
         Q = '- Desea cambiar el DNS por el mas rapido para tu conexion, y que se cambie solo si deja de andar? (R vuelve al DNS que tenias)'
         Hace = 'mide Cloudflare, Google, Quad9 y OpenDNS desde tu conexion y pone el mas rapido. Ademas deja una tarea de Windows que se ejecuta cuando la red cambia, cuando Windows detecta que no hay internet y una vez por hora: si el DNS se cayo, prueba los demas y cambia al mas rapido; si anda pero hay otro claramente mas rapido, se pasa a ese (nunca con un juego de tu lista abierto); si ninguno responde, vuelve a tu DNS de antes para descartar que sea la lista, y cuando la lista vuelve a andar la retoma.'

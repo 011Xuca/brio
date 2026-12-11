@@ -484,6 +484,12 @@ Hace: turns off Nagle's algorithm on your network connections: Windows sends eac
 Favor: it can lower ping by a few milliseconds in games that use TCP, like Minecraft or MMO and strategy games.
 Contra: most modern shooters use UDP and notice no change; on slow connections network use may go up a bit. It leaves a Windows task (BrioRed) that runs only when you connect to a network, and is removed when you restore.
 
+[Gaming wub]
+Titulo: Cap on Windows Update background downloads
+Hace: caps the downloads Windows Update and the Microsoft Store make on their own, in the background: they use at most half of your internet. What you download yourself (a game from the Store, an update you clicked) has no cap.
+Favor: if Windows starts downloading a big update while you play, it leaves room for the game: fewer ping spikes and less lag.
+Contra: updates that download on their own take a bit longer. With very fast internet you barely notice either one.
+
 [Gaming dns]
 Titulo: Fastest DNS
 Hace: measures Cloudflare, Google, Quad9 and OpenDNS from your connection and sets the fastest. It also leaves a Windows task that runs when the network changes, when Windows detects there is no internet and once an hour: if the DNS went down, it tests the others and switches to the fastest; if it works but another one is clearly faster, it switches to that one (never while a game from your list is open); if none answers, it goes back to your previous DNS to rule out the list, and picks the list up again when it works.
