@@ -289,7 +289,7 @@ Contra: on the desktop the mouse may feel different until you get used to it.
 
 [Gaming vpf]
 Titulo: Fixed pointer speed
-Hace: a small background program adjusts the Windows pointer speed every time you change resolution, so the mouse moves the same as at your monitor's native resolution. You choose the base speed from 1 to 20 (10 is the Windows one) and it turns off mouse acceleration. It only affects the Windows pointer: games with direct input (raw input) are not touched.
+Hace: BrioFondo, Brio's only background program, adjusts the Windows pointer speed every time you change resolution, so the mouse moves the same as at your monitor's native resolution. You choose the base speed from 1 to 20 (10 is the Windows one) and it turns off mouse acceleration. It only affects the Windows pointer: games with direct input (raw input) are not touched.
 Favor: old games, launchers and emulators that use the Windows pointer feel similar to the native resolution.
 Contra: the speed changes by itself when you change resolution, on the desktop too; it is not used together with Competitive mouse.
 
@@ -301,13 +301,13 @@ Contra: if you use any of these features for accessibility, turn it on manually 
 
 [Gaming dtk]
 Titulo: Unstick keyboard
-Hace: a small background program releases Alt, Ctrl, Shift and Windows when they stay pressed without you touching anything, and adds the Ctrl + Alt + K shortcut to release them and restart text input (ctfmon) whenever you want.
+Hace: BrioFondo, Brio's only background program, releases Alt, Ctrl, Shift and Windows when they stay pressed without you touching anything, and adds the Ctrl + Alt + K shortcut to release them and restart text input (ctfmon) whenever you want.
 Favor: if the keyboard gets stuck mid-match (shortcuts pop up while typing, the mouse selects too much), it fixes itself or with the shortcut, without leaving the game.
 Contra: a key held for more than 30 seconds with no other input is released by itself.
 
 [Gaming foc]
 Titulo: Focus mode
-Hace: a small background program ignores the Windows key on its own and ALL its shortcuts while a game is in full screen. If you build your list with "Edit Focus mode games", it only acts while you are in one of those games, full screen or windowed. Only 3 shortcuts keep working: Win + Tab (task view), Win + D (shows the desktop, minimizes everything) and Win + Shift + Left or Right (moves the window to the other monitor). With Ctrl + Alt + F it does this always, until you repeat the shortcut (it beeps).
+Hace: BrioFondo, Brio's only background program, ignores the Windows key on its own and ALL its shortcuts while a game is in full screen. If you build your list with "Edit Focus mode games", it only acts while you are in one of those games, full screen or windowed. Only 3 shortcuts keep working: Win + Tab (task view), Win + D (shows the desktop, minimizes everything) and Win + Shift + Left or Right (moves the window to the other monitor). With Ctrl + Alt + F it does this always, until you repeat the shortcut (it beeps).
 Favor: an accidental tap on the Windows key no longer kicks you out of the match or opens the Start menu. Outside games the key works as usual.
 Contra: while it is acting, the other Windows shortcuts (Win + E, Win + Shift + S, Win + G...) don't work. It is a program that watches the keyboard: if a game gives you trouble, reset it.
 
@@ -336,7 +336,7 @@ Contra: if the CPU reaches 100 percent, background stuff may stutter a bit (for 
 
 [Gaming afi]
 Titulo: CPU affinity
-Hace: a small background program puts your games on the best cores and moves Discord, Spotify and the browser to others.
+Hace: BrioFondo, Brio's only background program, puts your games on the best cores and moves Discord, Spotify and the browser to others.
 Favor: background stuff doesn't steal cores from the game: steadier frametimes and less stutter, especially in Minecraft.
 Contra: while you play, background stuff runs a bit slower.
 
@@ -434,11 +434,11 @@ Contra: Windows no longer warns you or offers to fix old programs that fail.
 Titulo: Timer resolution
 Hace: keeps the Windows timer fixed at 0.5 ms for the whole system (aka TimerResolution).
 Favor: less latency and steadier frame times.
-Contra: more power use and heat, especially on laptops.
+Contra: more power use and heat, especially on laptops. It is kept by BrioFondo, Brio's only background program (it starts when you sign in).
 
 [Gaming ram]
 Titulo: Automatic RAM cleanup (Standby List)
-Hace: a small background program empties the standby memory (files Windows keeps in free RAM to reopen them quickly) when less than 1024 MB is free.
+Hace: BrioFondo, Brio's only background program, empties the standby memory (files Windows keeps in free RAM to reopen them quickly) when less than 1024 MB is free.
 Favor: can prevent stutter in games that hitch when that cache fills the RAM.
 Contra: what was in that cache is read from disk again next time. On most PCs Windows already frees that memory by itself when a game needs it.
 
@@ -492,7 +492,7 @@ Contra: updates that download on their own take a bit longer. With very fast int
 
 [Gaming dns]
 Titulo: Fastest DNS
-Hace: measures Cloudflare, Google, Quad9 and OpenDNS from your connection and sets the fastest. It also leaves a Windows task that runs when the network changes, when Windows detects there is no internet and once an hour: if the DNS went down, it tests the others and switches to the fastest; if it works but another one is clearly faster, it switches to that one (never while a game from your list is open); if none answers, it goes back to your previous DNS to rule out the list, and picks the list up again when it works.
+Hace: measures Cloudflare, Google, Quad9 and OpenDNS from your connection and sets the fastest. It also leaves a Windows task that runs when you turn on the PC, when the network changes, when Windows detects there is no internet and once an hour. When you turn on the PC it switches to the fastest one at that moment; if the DNS went down, it tests the others and switches to the fastest; if it works but another one is clearly faster, it switches to that one (never while a game from your list is open); if none answers, it goes back to your previous DNS to rule out the list, and picks the list up again when it works.
 Favor: logins, matchmaking and web pages load faster, and if your DNS goes down you don't lose web pages even though you still have internet.
 Contra: it doesn't lower in-game ping. It leaves a Windows scheduled task (BrioDNS) that is removed when you restore. It looks after the adapters Brio changed and the ones that connect later with automatic DNS; if one has a DNS set by hand, it doesn't touch it.
 

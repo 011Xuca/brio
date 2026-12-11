@@ -881,6 +881,22 @@ function Prog-Estado([string]$tarea, [string]$exe, [string]$cod) {
     if (Ver-Igual (Join-Path $env:ProgramData ('Brio\' + $exe)) $cod) { return $true }
     return 'vieja'
 }
+# BrioFondo, el unico programa de Brio en segundo plano: $true si la parte esta en fondo.txt y BrioFondo es el de esta version,
+# 'vieja' si quedo el programa suelto de una version anterior ($suelto, por ejemplo BrioTimer) o BrioFondo es viejo, $false si no esta
+function Fondo-Estado([string]$mod, [string]$suelto) {
+    $f = Join-Path $env:ProgramData 'Brio\fondo.txt'
+    $en = (Test-Path -LiteralPath $f) -and (@(Get-Content -LiteralPath $f -ErrorAction SilentlyContinue | ForEach-Object { $_.Trim() }) -contains $mod)
+    if ($en -and (Hay-Tarea 'BrioFondo')) {
+        if ($suelto -and (Hay-Tarea $suelto)) { return 'vieja' }
+        if ((-not $CodFondo) -or (-not (Get-Command Ver-Igual -ErrorAction SilentlyContinue))) { return $true }
+        if (Ver-Igual (Join-Path $env:ProgramData 'Brio\BrioFondo.exe') $CodFondo) { return $true }
+        return 'vieja'
+    }
+    if ($suelto -and (Hay-Tarea $suelto)) { return 'vieja' }
+    return $false
+}
+# Si la parte esta puesta (aunque sea con el programa viejo)
+function Fondo-Corre([string]$mod, [string]$suelto) { $e = Fondo-Estado $mod $suelto; if ($e -is [bool]) { return $e }; return [bool]$e }
 function Inicio-Conteo {
     if (-not (Get-Command Inicio-Lista -ErrorAction SilentlyContinue)) { return $null }
     $basura = @(Inicio-Lista | Where-Object { -not $_.Dejar })
@@ -1266,7 +1282,7 @@ $Chequeos = @{
         $false
     }
     'Gaming|pri'    = { (Prio-Actuales).Count -gt 0 }
-    'Gaming|afi'    = { Prog-Estado 'BrioAfinidad' 'BrioAfinidad.exe' $CodAfi }
+    'Gaming|afi'    = { Fondo-Estado 'afinidad' 'BrioAfinidad' }
     'Gaming|pw'     = { $global:XPlan -eq '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c' }
     # Con la copia de tus valores, o (si ya estaban asi y no se guardo copia) con los 4 ajustes principales leidos del plan
     'Gaming|cpu'    = {
@@ -1310,12 +1326,12 @@ $Chequeos = @{
         @($ids | Where-Object { (Leer-Reg ('HKLM:\SYSTEM\CurrentControlSet\Enum\' + $_ + '\Device Parameters\Interrupt Management\MessageSignaledInterruptProperties') 'MSISupported') -ne 1 }).Count -eq 0
     }
     'Gaming|pca'    = { (Leer-Svc 'PcaSvc') -eq 4 }
-    'Gaming|tr'     = { if ((Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\kernel' 'GlobalTimerResolutionRequests') -ne 1) { $false } else { Prog-Estado 'BrioTimer' 'BrioTimer.exe' $CodTimer } }
-    'Gaming|ram'    = { Prog-Estado 'BrioRAM' 'BrioRAM.exe' $CodRam }
-    'Gaming|dtk'    = { Prog-Estado 'BrioTeclado' 'BrioTeclado.exe' $CodBrioTeclado }
+    'Gaming|tr'     = { if ((Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\kernel' 'GlobalTimerResolutionRequests') -ne 1) { $false } else { Fondo-Estado 'timer' 'BrioTimer' } }
+    'Gaming|ram'    = { Fondo-Estado 'ram' 'BrioRAM' }
+    'Gaming|dtk'    = { Fondo-Estado 'teclado' 'BrioTeclado' }
     # Aplicado con el programa, o con las teclas apagadas desde el registro por una version anterior (restaurar saca las dos cosas)
     'Gaming|foc'    = {
-        $p = Prog-Estado 'BrioFoco' 'BrioFoco.exe' $CodBrioFoco
+        $p = Fondo-Estado 'foco' 'BrioFoco'
         if ($p) { return $p }
         $m = (Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\Keyboard Layout' -ErrorAction SilentlyContinue).'Scancode Map'
         if ($m -isnot [byte[]]) { return $false }
@@ -1324,7 +1340,7 @@ $Chequeos = @{
     }
     # Las dos teclas Windows (scancode E05B y E05C) mapeadas a nada en el Scancode Map (entradas de 4 bytes desde el byte 12)
     'Gaming|fsm'    = { $m = (Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\Keyboard Layout' -ErrorAction SilentlyContinue).'Scancode Map'; if ($m -isnot [byte[]]) { return $false }; $o = @(for ($i = 12; $i -lt ($m.Count - 4); $i += 4) { if ([BitConverter]::ToUInt16($m, $i) -eq 0) { [int][BitConverter]::ToUInt16($m, $i + 2) } }); ($o -contains 0xE05B) -and ($o -contains 0xE05C) }
-    'Gaming|vpf'    = { Prog-Estado 'BrioPuntero' 'BrioPuntero.exe' $CodBrioPuntero }
+    'Gaming|vpf'    = { Fondo-Estado 'puntero' 'BrioPuntero' }
     'Gaming|sm'     = { (Leer-Svc 'SysMain') -eq 4 }
     # v1.0.15: USB, PCI Express y discos otra vez juntos. El ahorro de USB viene prendido en Windows: apagado sin las otras dos partes
     # (las aplicaste cuando estaban separadas) sale "Desactualizada"
@@ -1370,7 +1386,7 @@ $Chequeos = @{
         if (@(Get-ChildItem -LiteralPath $d -Filter 'dns_*.txt' -ErrorAction SilentlyContinue).Count -eq 0) { return $false }
         if (-not (Hay-Tarea 'BrioDNS')) { return 'vieja' }
         $l = [string](Get-Content -LiteralPath (Join-Path $d 'autodns.ps1') -TotalCount 1 -ErrorAction SilentlyContinue)
-        if ($l -notlike '# BrioDNS v5*') { return 'vieja' }
+        if ($l -notlike '# BrioDNS v6*') { return 'vieja' }
         return $true
     }
     # Ademas del registro se mira lo que Windows tiene corriendo: si ya se reinicio y sigue activo, no esta aplicado
@@ -1646,7 +1662,7 @@ $Procesador = {
     Lap 'Procesador'
     try { $Sync.Prio = @(Prio-Actuales) } catch { $Sync.Prio = @() }
     Lap 'Prioridad actual'
-    try { $Sync.TareaAfi = (Hay-Tarea 'BrioAfinidad') } catch { $Sync.TareaAfi = $false }
+    try { $Sync.TareaAfi = (Fondo-Corre 'afinidad' 'BrioAfinidad') } catch { $Sync.TareaAfi = $false }
     Lap 'Tarea de afinidad'
     Sumar
     $clase
@@ -3227,7 +3243,7 @@ function Editar-Foco {
     Guardar-Listas $L.juegos $L.fondo $null $sel
     Actualizar-Resumenes
     $aviso = $(if ($sel.Count -eq 0) { 'Sin juegos elegidos: el Modo foco actua con cualquier juego a pantalla completa.' }
-        elseif (Hay-Tarea 'BrioFoco') { 'Lista guardada. El Modo foco ya la usa.' }
+        elseif (Fondo-Corre 'foco' 'BrioFoco') { 'Lista guardada. El Modo foco ya la usa.' }
         else { 'Lista guardada. Se usa cuando apliques "Modo foco".' })
     $ui.Estado.Text = (Con-Enie $aviso)
 }
@@ -3421,7 +3437,7 @@ function Aplicar-ListaActiva([bool]$pri, [bool]$afi) {
     # La prioridad de red usa la misma lista de juegos: si ya esta aplicada, se rehace con la lista nueva
     $qos = $pri -and ($script:Estados['Gaming|qos'] -eq $true)
     $pri = $pri -and (@(Prio-Actuales).Count -gt 0)
-    $afi = $afi -and (Hay-Tarea 'BrioAfinidad')
+    $afi = $afi -and (Fondo-Corre 'afinidad' 'BrioAfinidad')
     if (-not ($pri -or $afi -or $qos)) { $ui.Estado.Text = (Con-Enie 'Lista guardada. Se usa cuando apliques "Prioridad alta", "Afinidad" o "Prioridad de red".'); return }
     $L = Leer-Listas
     $jug = @(Procesos-De (Cat-Juegos) $L.juegos)
@@ -8254,7 +8270,7 @@ $Perfiles = @(
     },
     [pscustomobject]@{
         Id = 'comp'; Nombre = 'Competitivo'; Color = '#60A5FA'
-        Hace = 'lo que mas FPS y menos latencia da sin tocar la seguridad: mouse sin aceleracion, afinidad y prioridad de red para tus juegos, juegos en ventana y pantalla completa con el modo moderno, temporizador al minimo, el procesador a maxima velocidad con la PC enchufada (Modo Nitro), sin ajustes forzados del reloj, sin ahorro de energia en USB, PCIe, la placa de red ni el WiFi, sin moderacion de interrupciones en la red, paquetes de red sin espera (Nagle), DNS mas rapido, Windows Update sin comerse tu internet ni repartir actualizaciones, efectos visuales en rendimiento, sin grabacion de juegos ni Game Bar, sin precarga de programas (con 16 GB y SSD), sin apps ni tareas de mantenimiento en segundo plano, sin notificaciones en partida y sin programas de mas al arrancar (el icono de Defender incluido). El antivirus sigue protegiendo igual, pero sus analisis usan menos CPU. No incluye lo que puede molestar al stream (prioridad alta, limpieza de RAM, GPU por hardware); si haces stream con OBS o TikTok LIVE Studio, usa NVENC o AMF. Antes de aplicar te pregunta que queres conservar (tu velocidad del mouse, tu DNS, los avisos, los programas al prender la PC y el Modo Nitro) y antes de borrar la Game Bar.'
+        Hace = 'lo que mas FPS y menos latencia da sin tocar la seguridad: mouse sin aceleracion, prioridad de red para tus juegos, la afinidad de CPU (sola si en tu procesador el cambio es grande; si no, te pregunta), juegos en ventana y pantalla completa con el modo moderno, temporizador al minimo, el procesador a maxima velocidad con la PC enchufada (Modo Nitro), sin ajustes forzados del reloj, sin ahorro de energia en USB, PCIe, la placa de red ni el WiFi, sin moderacion de interrupciones en la red, paquetes de red sin espera (Nagle), DNS mas rapido, Windows Update sin comerse tu internet ni repartir actualizaciones, efectos visuales en rendimiento, sin grabacion de juegos ni Game Bar, sin precarga de programas (con 16 GB y SSD), sin apps ni tareas de mantenimiento en segundo plano, sin notificaciones en partida y sin programas de mas al arrancar (el icono de Defender incluido). El antivirus sigue protegiendo igual, pero sus analisis usan menos CPU. No incluye lo que puede molestar al stream (prioridad alta, limpieza de RAM, GPU por hardware); si haces stream con OBS o TikTok LIVE Studio, usa NVENC o AMF. Antes de aplicar te pregunta que queres conservar (tu velocidad del mouse, tu DNS, los avisos, los programas al prender la PC y el Modo Nitro) y antes de borrar la Game Bar.'
         Ideal = 'jugar competitivo (Valorant, CS2, Fortnite, Warzone, Marvel Rivals, LoL y Deadlock) con la PC protegida. Los antitrampas de esos juegos siguen andando.'
         NoToca = 'BitLocker, la integridad de memoria ni VBS (Riot Vanguard y otros antitrampas pueden pedirlas prendidas), ni el plan de energia (nada de Alto rendimiento ni Baja latencia); tampoco apaga el antivirus ni borra apps.'
         Adv = 'el Modo Nitro deja el procesador siempre a maxima velocidad con la PC enchufada: sube la temperatura y el ruido de los ventiladores, incluso sin jugar. Si preferis el procesador fresco o le hiciste undervolt u overclock, marcalo en la pregunta antes de aplicar. En los Ryzen X3D de dos bloques se saltea solo. El plan Alto rendimiento y la Baja latencia no estan incluidos a proposito: suben mucho la temperatura, incluso en reposo. Con las tareas de mantenimiento apagadas puede no llegarte Windows 11 26H2: restablecelas antes de actualizar.'
@@ -8296,7 +8312,7 @@ $Perfiles = @(
     },
     [pscustomobject]@{
         Id = 'nbcomp'; Nombre = 'Competitivo - Notebook'; Color = '#60A5FA'
-        Hace = 'lo de Competitivo que no gasta bateria ni calienta de mas: mouse sin aceleracion, afinidad y prioridad de red para tus juegos, juegos en ventana y pantalla completa con el modo moderno, paquetes de red sin espera, DNS mas rapido, Windows Update sin comerse tu internet ni repartir actualizaciones, sin ajustes forzados del reloj, sin Game Bar, sin apps ni tareas de mantenimiento en segundo plano, sin notificaciones en partida y sin programas de mas al arrancar. El antivirus sigue protegiendo igual, pero sus analisis usan menos CPU. A bateria prioriza la duracion. No incluye lo que puede molestar al stream (prioridad alta, limpieza de RAM, GPU por hardware). Antes de aplicar te pregunta que queres conservar (tu velocidad del mouse, tu DNS, los avisos) y antes de borrar la Game Bar.'
+        Hace = 'lo de Competitivo que no gasta bateria ni calienta de mas: mouse sin aceleracion, prioridad de red para tus juegos, la afinidad de CPU (sola si en tu procesador el cambio es grande; si no, te pregunta), juegos en ventana y pantalla completa con el modo moderno, paquetes de red sin espera, DNS mas rapido, Windows Update sin comerse tu internet ni repartir actualizaciones, sin ajustes forzados del reloj, sin Game Bar, sin apps ni tareas de mantenimiento en segundo plano, sin notificaciones en partida y sin programas de mas al arrancar. El antivirus sigue protegiendo igual, pero sus analisis usan menos CPU. A bateria prioriza la duracion. No incluye lo que puede molestar al stream (prioridad alta, limpieza de RAM, GPU por hardware). Antes de aplicar te pregunta que queres conservar (tu velocidad del mouse, tu DNS, los avisos) y antes de borrar la Game Bar.'
         Ideal = 'jugar competitivo en una notebook: enchufada rinde al maximo y a bateria dura mas.'
         NoToca = 'la integridad de memoria ni VBS (Riot Vanguard y otros antitrampas pueden pedirlas prendidas), ni apaga el antivirus. Tampoco pone el plan Alto rendimiento, el temporizador al minimo ni apaga el ahorro de energia de USB, PCIe y red, porque gastan bateria todo el tiempo.'
         Adv = 'para jugar, enchufa la notebook: a bateria rinde menos a proposito. El Modo Nitro y el plan Alto rendimiento no estan incluidos: en una notebook suben mucho la temperatura. Con las tareas de mantenimiento apagadas puede no llegarte Windows 11 26H2: restablecelas antes de actualizar.'
@@ -8451,6 +8467,17 @@ function Actualizar-InfoPC($i) {
 # Lo que los perfiles no marcan segun la PC (siguen disponibles a mano):
 # - hibernacion en notebook: evita perder lo abierto cuando se agota la bateria
 # - hibernacion y Windows Search en un disco HDD: sin el Inicio rapido el arranque tarda mucho mas, y sin el indice la busqueda recorre todo el disco
+# Cuanto cambia la afinidad de CPU en tu procesador (GRANDE, MEDIANO, CHICO o vacio si todavia no se leyo)
+function Afi-Nivel { if ($script:CpuLeida -and $script:CpuLeida.Afi) { return [string]$script:CpuLeida.Afi.Nivel }; return '' }
+# Texto de la pregunta de la afinidad: cuanto cambia en tu procesador, lo que puede mejorar y lo que puede empeorar
+function Desc-Afinidad {
+    $a = $(if ($script:CpuLeida) { $script:CpuLeida.Afi } else { $null })
+    if ((-not $a) -or (-not $a.Nivel)) { return (Con-Enie 'No se pudo leer tu procesador. Deja el juego en unos nucleos y lo de fondo en otros: en algunos procesadores da menos tirones y en otros, si el juego quiere usar todos los nucleos, puede dar tirones.') }
+    $t = [string]::Format((Con-Enie 'En tu procesador el cambio es {0}.'), (Con-Enie ([string]$a.Nivel)).ToLower())
+    if ($a.Favor) { $t += ' ' + (Con-Enie 'Puede mejorar: ') + (Con-Enie ([string]$a.Favor)) }
+    if ($a.Contra) { $t += ' ' + (Con-Enie 'Puede empeorar: ') + (Con-Enie ([string]$a.Contra)) }
+    return $t
+}
 function Perfil-Omite([string]$k) {
     if (-not $script:Leido) { return $false }
     # Notebook: nada que gaste bateria todo el tiempo ni que apague Bluetooth
@@ -8507,6 +8534,9 @@ function Marcar-Perfil([string]$id, [bool]$directo = $false) {
             $cb = $Casillas[$par[0]][$oid]
             if (-not $cb) { continue }
             if ($script:NoDisp.ContainsKey($k) -or ($script:Estados[$k] -eq $true) -or $script:DrvFalta.ContainsKey($k) -or (Perfil-Omite $k)) { continue }
+            # Afinidad de CPU: se marca sola solo si en tu procesador el cambio es grande. Si no, en "Marcar y revisar" queda sin marcar
+            # y "Aplicar perfil" te pregunta (limitar los nucleos puede dar tirones si el juego quiere usarlos todos)
+            if (($k -eq 'Gaming|afi') -and (-not $directo) -and ((Afi-Nivel) -ne 'GRANDE')) { continue }
             $cb.IsChecked = $true; $n++
         }
     }
@@ -8539,6 +8569,8 @@ $PreguntasPerfil = @(
     @{ Req = @('Gaming|spc'); Titulo = 'Banco, trabajo o contrasenas'; Desc = 'Uso esta PC para el banco o el trabajo, o guardo contrasenas en el navegador. La proteccion contra Spectre y Meltdown queda prendida.'; Desmarcar = @('Gaming|spc') }
     @{ Req = @('Debloat|nvx'); Titulo = 'Overlay de NVIDIA'; Desc = 'Uso el overlay, ShadowPlay o los filtros de la app de NVIDIA. Los extras de NVIDIA quedan prendidos.'; Desmarcar = @('Debloat|nvx') }
     @{ Req = @('Debloat|llm'); Titulo = 'Impresora o NAS por nombre'; Desc = 'Entro a una impresora, un NAS u otra PC de mi casa por su nombre. LLMNR y NetBIOS quedan prendidos.'; Desmarcar = @('Debloat|llm') }
+    # Sumar = se aplica solo si la marcas (las demas se aplican si no las marcas). Si = solo aparece cuando da $true
+    @{ Req = @('Gaming|afi'); Sumar = $true; Si = { (Afi-Nivel) -ne 'GRANDE' }; Titulo = 'Afinidad de CPU'; Desc = { Desc-Afinidad }; Desmarcar = @('Gaming|afi') }
     @{ Req = @('Gaming|cpu'); Titulo = 'Procesador fresco o con undervolt'; Desc = 'Prefiero el procesador fresco y silencioso, o le hice undervolt u overclock. El Modo Nitro queda apagado (deja el procesador siempre a maxima velocidad y calienta mas, incluso sin jugar).'; Desmarcar = @('Gaming|cpu') }
     @{ Req = @('Gaming|notif'); Titulo = 'Avisos en pantalla'; Desc = 'Quiero seguir viendo los avisos de Discord, el correo y las invitaciones de Xbox.'; Desmarcar = @('Gaming|notif') }
 )
@@ -8546,26 +8578,35 @@ function Casilla-Marcada([string]$k) { $a, $b = $k -split '\|'; return [bool]($C
 # Devuelve $false si tocas Cancelar (no se aplica nada)
 function Preguntar-Perfil([string]$nombre) {
     $script:PerfilDejar = @()
-    $items = @($PreguntasPerfil | Where-Object { @($_.Req | Where-Object { Casilla-Marcada $_ }).Count -gt 0 })
+    $items = @($PreguntasPerfil | Where-Object { (@($_.Req | Where-Object { Casilla-Marcada $_ }).Count -gt 0) -and ((-not $_.Si) -or (& $_.Si)) })
     if ($items.Count -eq 0) { return $true }
+    $cons = @($items | Where-Object { -not $_.Sumar }); $sum = @($items | Where-Object { $_.Sumar })
     $w = Nuevo-Dialogo 580
     $sp = New-Object Windows.Controls.StackPanel
     $tit = Nuevo-Texto '' 17 '#FFFFFF' $true
     $tit.Text = (Con-Enie 'Antes de aplicar') + ' "' + (Con-Enie $nombre) + '"'
     $sp.Children.Add($tit) | Out-Null
-    $intro = Nuevo-Texto 'Marca lo que usas o queres conservar: eso queda como esta. Lo que no marques se aplica como dice el perfil.' 13 '#C3C8D0' $false
+    $intro = Nuevo-Texto $(if ($cons.Count -gt 0) { 'Marca lo que usas o queres conservar: eso queda como esta. Lo que no marques se aplica como dice el perfil.' } else { 'Esto depende de tu procesador: marcalo solo si lo queres aplicar.' }) 13 '#C3C8D0' $false
     $intro.Margin = '0,6,0,10'; $intro.LineHeight = 20
     $sp.Children.Add($intro) | Out-Null
     $lista = New-Object Windows.Controls.StackPanel
     $script:PregCb = New-Object System.Collections.Generic.List[object]
-    foreach ($q in $items) {
+    foreach ($q in @($cons) + @($sum)) {
+        # Antes de las que se suman, un titulito (solo si tambien hay de las otras)
+        if ($q.Sumar -and ($cons.Count -gt 0) -and ($q -eq $sum[0])) {
+            $hs = Nuevo-Texto 'Segun tu PC' 13.5 '#60A5FA' $true; $hs.Margin = '2,12,4,0'
+            $lista.Children.Add($hs) | Out-Null
+            $hd = Nuevo-Texto 'Esto depende de tu procesador: marcalo solo si lo queres aplicar.' 12 '#C3C8D0' $false; $hd.Margin = '2,2,4,2'
+            $lista.Children.Add($hd) | Out-Null
+        }
         $cb = New-Object Windows.Controls.CheckBox
         $cb.Margin = '2,5,4,5'; $cb.VerticalContentAlignment = 'Top'
         $cb.IsChecked = [bool]($q.Notebook -and $script:EsNotebook)
         $tb = New-Object Windows.Controls.TextBlock
         $tb.TextWrapping = 'Wrap'
         $r1 = New-Object Windows.Documents.Run((Con-Enie $q.Titulo)); $r1.Foreground = (Pincel '#FFFFFF'); $r1.FontSize = 13.5; $r1.FontWeight = 'SemiBold'
-        $r2 = New-Object Windows.Documents.Run((Con-Enie $q.Desc)); $r2.Foreground = (Pincel '#9AA0A6'); $r2.FontSize = 12
+        $dsc = $(if ($q.Desc -is [scriptblock]) { [string](& $q.Desc) } else { Con-Enie $q.Desc })
+        $r2 = New-Object Windows.Documents.Run($dsc); $r2.Foreground = (Pincel '#9AA0A6'); $r2.FontSize = 12
         $tb.Inlines.Add($r1); $tb.Inlines.Add((New-Object Windows.Documents.LineBreak)); $tb.Inlines.Add($r2)
         $cb.Content = $tb
         $lista.Children.Add($cb) | Out-Null
@@ -8584,7 +8625,8 @@ function Preguntar-Perfil([string]$nombre) {
     $elegidas = $script:PregCb; $script:PregCb = $null
     if (-not $ok) { return $false }
     foreach ($x in $elegidas) {
-        if ($x.Cb.IsChecked -ne $true) { continue }
+        # Las que se suman se aplican solo si las marcaste; las demas, si no las marcaste
+        if ([bool]$x.Q.Sumar -eq ($x.Cb.IsChecked -eq $true)) { continue }
         foreach ($k in @($x.Q.Desmarcar)) { if (-not $k) { continue }; $a, $b = $k -split '\|'; if ($Casillas[$a][$b]) { $Casillas[$a][$b].IsChecked = $false } }
         if ($x.Q.Dejar) { $script:PerfilDejar += $x.Q.Dejar }
     }
@@ -9455,11 +9497,12 @@ function Aplicar-Lectura($s) {
     }
     else { $script:EstadoLeido = 'No se pudo leer el estado de Windows. Proba con "Volver a leer los ajustes".'; $script:LeidoPag = $null }
     $script:Leido = $true
-    # Programitas de Gaming (BrioAfinidad, BrioRAM, BrioTimer, BrioTeclado, BrioFoco) que puso una version vieja: se actualizan solos
+    # Partes de BrioFondo (afinidad, RAM, temporizador, teclado, modo foco, puntero) con un programa viejo: se actualizan solas.
+    # Tambien pasa los programas sueltos de versiones anteriores (BrioTimer, BrioRAM...) a BrioFondo.
     $script:Viejas = @($viejos)
     try { Actualizar-IconosViejas } catch { }
     try { Actualizar-Viejos } catch { }
-    $script:ProgViejos = @($viejos | Where-Object { $_ -in 'Gaming|afi', 'Gaming|ram', 'Gaming|tr', 'Gaming|dtk', 'Gaming|foc' })
+    $script:ProgViejos = @($viejos | Where-Object { $_ -in 'Gaming|afi', 'Gaming|ram', 'Gaming|tr', 'Gaming|dtk', 'Gaming|foc', 'Gaming|vpf' })
     if (($script:ProgViejos.Count -gt 0) -and (-not $script:ProgActualizados)) { $progTimer.Start() }
 }
 
@@ -9480,9 +9523,13 @@ $progTimer.Add_Tick({
         $jug = @(Procesos-De (Cat-Juegos) $L.juegos); $fon = @(Procesos-De $AfiFondoCat $L.fondo)
         if ($jug.Count -eq 0) { $v.Remove('XR_afi') } else { $v['AFIAPP'] = '1'; $v['AFIJ'] = ($jug -join ','); if ($fon.Count -gt 0) { $v['AFIF'] = ($fon -join ',') } }
     }
+    # La velocidad del puntero se vuelve a aplicar con la base que elegiste
+    if ($v.ContainsKey('XR_vpf')) {
+        $pb = 0; foreach ($l in @(Get-Content -LiteralPath (Join-Path $BrioDir 'puntero.cfg') -ErrorAction SilentlyContinue)) { if ($l -match '^base=(\d+)\s*$') { $pb = [int]$Matches[1] } }
+        if ($pb -ge 1) { $v['PTRBASE'] = [string]$pb } else { $v.Remove('XR_vpf') }
+    }
     if ($v.Count -eq 0) { return }
-    $nom = @($script:ProgViejos | ForEach-Object { @{ 'Gaming|afi' = 'BrioAfinidad'; 'Gaming|ram' = 'BrioRAM'; 'Gaming|tr' = 'BrioTimer'; 'Gaming|dtk' = 'BrioTeclado'; 'Gaming|foc' = 'BrioFoco' }[$_] }) -join ', '
-    $ui.Estado.Text = (Con-Enie ('Actualizando ' + $nom + ' a la version nueva (la vieja se cierra sola)...'))
+    $ui.Estado.Text = (Con-Enie 'Actualizando los programas de Brio en segundo plano: ahora corren todos juntos en uno solo, BrioFondo...')
     $script:HerrTitulo = 'Programas de Brio actualizados'
     Correr @([pscustomobject]@{ Nombre = 'Programas de Brio'; Ruta = $Rutas.Gaming; Vars = $v; Cambios = $v.Keys.Where({ $_ -like 'XR_*' }).Count; Visible = $false; Tipo = 'herroculta' }) $false 'Actualizando los programas de Brio'
 })

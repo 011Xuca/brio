@@ -102,8 +102,10 @@ $dnsCand = [ordered]@{
 #    tambien pasa al mas rapido, con su copia. Si tiene un DNS puesto a mano (Pi-hole, el del trabajo), no se toca.
 #  - v5: si el DNS anda pero otro de la lista es claramente mas rapido (por lo menos 15 ms y un 25% menos), se pasa a ese.
 #    Con un juego de tu lista abierto no se cambia (queda para la revision siguiente). Si el DNS se cae, se cambia igual.
+#  - v6: al prender la PC (o al iniciar sesion, tambien con el inicio rapido de Windows) espera a que haya internet y pasa al mas
+#    rapido con un margen chico (2 ms y un 10% menos), una sola vez por encendido. Anota el resultado en autodns.log.
 $DnsAutoScript = @'
-# BrioDNS v5 (la app mira esta linea: si cambia como funciona el script, subir el numero aca y en el chequeo de Brio.ps1)
+# BrioDNS v6 (la app mira esta linea: si cambia como funciona el script, subir el numero aca y en el chequeo de Brio.ps1)
 $ErrorActionPreference = 'SilentlyContinue'
 # Windows tarda unos segundos en terminar de acomodar la red despues del aviso
 Start-Sleep -Seconds 20
@@ -166,6 +168,22 @@ function Hay-Internet {
     }
     return $false
 }
+
+# Al prender la PC la red puede tardar en estar lista: se espera hasta 2 minutos a que haya internet
+for ($i = 0; ($i -lt 12) -and (-not (Hay-Internet)); $i++) { Start-Sleep -Seconds 10 }
+# Recien prendida la PC o recien iniciada la sesion (con el inicio rapido de Windows, prender no reinicia el sistema).
+# Se hace una sola vez por encendido: la marca guarda cuando arranco Windows y cuando empezo la sesion.
+$alPrender = $false; $marcaPrender = $null
+try {
+    $arr = (Get-CimInstance Win32_OperatingSystem).LastBootUpTime
+    $ses = $(try { @(Get-Process -Name explorer -ErrorAction Stop | Sort-Object StartTime)[0].StartTime } catch { $null })
+    $ahora = Get-Date
+    $reciente = (($ahora - $arr).TotalMinutes -lt 10) -or ($ses -and (($ahora - $ses).TotalMinutes -lt 10))
+    $marcaPrender = $arr.ToString('o') + '|' + $(if ($ses) { $ses.ToString('o') } else { '' })
+    $hecha = [string](Get-Content -LiteralPath (Join-Path $dir 'dns_prender.txt') -TotalCount 1)
+    $alPrender = $reciente -and ($hecha -ne $marcaPrender)
+} catch { }
+function Marcar-Prender { if ($alPrender -and $marcaPrender) { Set-Content -LiteralPath (Join-Path $dir 'dns_prender.txt') -Value $marcaPrender } }
 
 function Original([string]$guid) {
     $b = Join-Path $dir ('dns_' + $guid + '.txt')
@@ -236,13 +254,17 @@ if ($sano -and ($enOriginal.Count -eq 0)) {
         if ($null -ne $ms) { $otros += [pscustomobject]@{ Nombre = $k; Ms = $ms } }
     }
     $otros = @($otros | Sort-Object Ms)
-    if ($otros.Count -eq 0) { exit }
+    $tiempos = ((@([pscustomobject]@{ Nombre = $actual; Ms = $msAct }) + $otros | Sort-Object Ms | ForEach-Object { $_.Nombre + ' ' + $_.Ms + ' ms' }) -join ', ')
+    if ($otros.Count -eq 0) { if ($alPrender) { Anotar ('al prender la PC: ' + $tiempos + '. Sigue ' + $actual); Marcar-Prender }; exit }
     $mejor = $otros[0]
-    # Margen para no saltar de uno a otro por diferencias chicas: 15 ms y un 25% menos, como minimo
-    if (($mejor.Ms + [math]::Max(15, $msAct * 0.25)) -ge $msAct) { exit }
+    # Margen para no saltar de uno a otro por diferencias chicas: 15 ms y un 25% menos, como minimo.
+    # Al prender la PC alcanza con 2 ms y un 10% menos: es una sola vez y todavia no estas jugando
+    $margen = $(if ($alPrender) { [math]::Max(2, $msAct * 0.10) } else { [math]::Max(15, $msAct * 0.25) })
+    if (($mejor.Ms + $margen) -ge $msAct) { if ($alPrender) { Anotar ('al prender la PC: ' + $tiempos + '. Sigue ' + $actual); Marcar-Prender }; exit }
     # Se vuelve a mirar justo antes de cambiar: la medicion tarda unos segundos
     if (Jugando) { exit }
-    Anotar ('el DNS ' + $actual + ' tarda ' + $msAct + ' ms y ' + $mejor.Nombre + ' ' + $mejor.Ms + ' ms: se pasa a ' + $mejor.Nombre)
+    Anotar ($(if ($alPrender) { 'al prender la PC: ' + $tiempos + '. ' } else { '' }) + 'el DNS ' + $actual + ' tarda ' + $msAct + ' ms y ' + $mejor.Nombre + ' ' + $mejor.Ms + ' ms: se pasa a ' + $mejor.Nombre)
+    Marcar-Prender
     foreach ($m in $activas) {
         if (Poner-Dns $m @($cand[$mejor.Nombre])) { Anotar ($m.Nombre + ': ahora usa ' + $mejor.Nombre) }
         else { Anotar ($m.Nombre + ': no se pudo pasar a ' + $mejor.Nombre) }
@@ -323,20 +345,22 @@ function Dns-Auto-On {
             '<Select Path="Microsoft-Windows-NlaSvc/Operational">*[System[(EventID=4004)]]</Select></Query></QueryList>'
         # v5: ademas, una vez por hora, para ver si hay un DNS claramente mas rapido (sin duracion = se repite siempre)
         $t3 = New-ScheduledTaskTrigger -Once -At ((Get-Date).AddMinutes(30)) -RepetitionInterval (New-TimeSpan -Hours 1)
+        # v6: tambien al iniciar sesion. Con el inicio rapido de Windows, prender la PC no dispara "al iniciar el sistema"
+        $t4 = New-ScheduledTaskTrigger -AtLogOn
         $pri = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
         $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 10)
-        Register-ScheduledTask -TaskName $DnsAutoTarea -Action $acc -Trigger @($t1, $t2, $t3) -Principal $pri -Settings $set -Force -ErrorAction Stop | Out-Null
+        Register-ScheduledTask -TaskName $DnsAutoTarea -Action $acc -Trigger @($t1, $t2, $t3, $t4) -Principal $pri -Settings $set -Force -ErrorAction Stop | Out-Null
     } catch { Log 'FALLO' ('no se pudo crear la tarea del DNS automatico: ' + $_.Exception.Message); return 1 }
     # Recien se eligio el DNS: se borran las marcas de una caida anterior
     Get-ChildItem -LiteralPath $dir -Filter 'dns_*.flag' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
-    if (Get-ScheduledTask -TaskName $DnsAutoTarea -ErrorAction SilentlyContinue) { Log 'OK' 'verificado: tarea BrioDNS creada (revisa el DNS cuando Windows avisa que cambio la red y una vez por hora)'; return 0 }
+    if (Get-ScheduledTask -TaskName $DnsAutoTarea -ErrorAction SilentlyContinue) { Log 'OK' 'verificado: tarea BrioDNS creada (revisa el DNS al prender la PC, cuando Windows avisa que cambio la red y una vez por hora)'; return 0 }
     Log 'FALLO' 'la tarea BrioDNS no quedo creada'; return 1
 }
 function Dns-Auto-Off {
     $dir = Join-Path $env:ProgramData 'Brio'
     $t = Get-ScheduledTask -TaskName $DnsAutoTarea -ErrorAction SilentlyContinue
     if ($t) { Stop-ScheduledTask -TaskName $DnsAutoTarea -ErrorAction SilentlyContinue; Unregister-ScheduledTask -TaskName $DnsAutoTarea -Confirm:$false -ErrorAction SilentlyContinue }
-    Remove-Item -LiteralPath (Join-Path $dir 'autodns.ps1'), (Join-Path $dir 'autodns.log'), (Join-Path $dir 'autodns_ultima.txt') -Force -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath (Join-Path $dir 'autodns.ps1'), (Join-Path $dir 'autodns.log'), (Join-Path $dir 'autodns_ultima.txt'), (Join-Path $dir 'dns_prender.txt') -Force -ErrorAction SilentlyContinue
     Get-ChildItem -LiteralPath $dir -Filter 'dns_*.flag' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
     if (Get-ScheduledTask -TaskName $DnsAutoTarea -ErrorAction SilentlyContinue) { Log 'FALLO' 'la tarea BrioDNS no se pudo borrar'; return 1 }
     if ($t) { Log 'OK' 'verificado: tarea BrioDNS borrada' }
@@ -494,12 +518,12 @@ function Afi-Nombres([string]$txt) {
 }
 
 # >>> XUCA-PROGRAMAS (la app copia todo lo que esta entre estas dos marcas para saber si el programa instalado es el de esta version)
-# Codigo de los programitas que se instalan en ProgramData\Brio (temporizador, limpiador de RAM, afinidad, destrabador de teclado y modo foco).
+# Codigo de los programitas de ProgramData\Brio (temporizador, limpiador de RAM, afinidad, destrabador de teclado, modo foco y puntero).
 # Al instalarlos se guarda al lado un .ver con la huella del codigo. Si una version nueva del script cambia el codigo,
 # la huella no coincide: la app lo muestra como no aplicado y al aplicarlo se vuelve a instalar el nuevo.
 $CodTimer = 'using System.Runtime.InteropServices; using System.Threading; public class P { [DllImport("ntdll.dll")] public static extern int NtSetTimerResolution(uint d, bool s, out uint c); public static void Main() { uint c; NtSetTimerResolution(5000, true, out c); Thread.Sleep(Timeout.Infinite); } }'
 $CodRam = 'using System; using System.Runtime.InteropServices; using System.Threading; public class P { [DllImport("ntdll.dll")] public static extern int NtSetSystemInformation(int i, ref int n, int l); [DllImport("advapi32.dll", SetLastError=true)] static extern bool OpenProcessToken(IntPtr p, uint d, out IntPtr t); [DllImport("advapi32.dll")] static extern bool LookupPrivilegeValue(string s, string n, out long l); [DllImport("advapi32.dll")] static extern bool AdjustTokenPrivileges(IntPtr t, bool d, ref TP n, uint b, IntPtr p, IntPtr r); [DllImport("kernel32.dll")] static extern IntPtr GetCurrentProcess(); [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx(ref MS b); [StructLayout(LayoutKind.Sequential)] struct MS { public uint d; public uint l; public ulong tp; public ulong ap; public ulong tpf; public ulong apf; public ulong tv; public ulong av; public ulong aev; } [StructLayout(LayoutKind.Sequential, Pack=1)] struct TP { public uint c; public long l; public uint a; } public static void Main() { IntPtr t; if (OpenProcessToken(GetCurrentProcess(), 40, out t)) { TP tp = new TP(); tp.c = 1; tp.a = 2; LookupPrivilegeValue(null, "SeProfileSingleProcessPrivilege", out tp.l); AdjustTokenPrivileges(t, false, ref tp, 0, IntPtr.Zero, IntPtr.Zero); } while(true) { MS m = new MS(); m.d = (uint)Marshal.SizeOf(typeof(MS)); if (GlobalMemoryStatusEx(ref m)) { if ((m.ap / 1048576) < 1024) { int c = 4; NtSetSystemInformation(80, ref c, 4); } } Thread.Sleep(10000); } } }'
-$CodAfi = 'using System; using System.Collections.Generic; using System.Diagnostics; using System.IO; using System.Threading; public class P { static long juego, liviano, fondo, todo; static HashSet<string> juegos = new HashSet<string>(StringComparer.OrdinalIgnoreCase); static HashSet<string> livianos = new HashSet<string>(StringComparer.OrdinalIgnoreCase); static HashSet<string> apps = new HashSet<string>(StringComparer.OrdinalIgnoreCase); static void Lista(HashSet<string> h, string v) { foreach (string n in v.Split((char)44)) { string x = n.Trim(); if (x.Length > 0) h.Add(x); } } static void Leer(string ruta) { foreach (string l in File.ReadAllLines(ruta)) { int i = l.IndexOf((char)61); if (i < 1) continue; string k = l.Substring(0, i).Trim(); string v = l.Substring(i + 1).Trim(); if (k == "juego") juego = long.Parse(v); else if (k == "liviano") liviano = long.Parse(v); else if (k == "fondo") fondo = long.Parse(v); else if (k == "todo") todo = long.Parse(v); else if (k == "juegos") Lista(juegos, v); else if (k == "livianos") Lista(livianos, v); else if (k == "apps") Lista(apps, v); } } static bool Poner(Process p, long m) { try { if ((long)p.ProcessorAffinity != m) p.ProcessorAffinity = new IntPtr(m); p.Refresh(); return (long)p.ProcessorAffinity == m; } catch { return false; } } public static void Main() { string ruta = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "afinidad.txt"); try { Leer(ruta); } catch { return; } if (liviano == 0) liviano = juego; if (juego == 0 || todo == 0 || (juegos.Count + livianos.Count) == 0) return; try { Process.GetCurrentProcess().PriorityClass = ProcessPriorityClass.BelowNormal; } catch { } HashSet<int> rendidos = new HashSet<int>(); Dictionary<int, int> fallos = new Dictionary<int, int>(); HashSet<int> hechosF = new HashSet<int>(); while (true) { Process[] ps = Process.GetProcesses(); HashSet<int> vivos = new HashSet<int>(); bool hayJuego = false; foreach (Process p in ps) { string nom; try { nom = p.ProcessName; } catch { continue; } vivos.Add(p.Id); long m = 0; if (livianos.Contains(nom)) m = liviano; else if (juegos.Contains(nom)) m = juego; if (m == 0) continue; hayJuego = true; if (rendidos.Contains(p.Id)) continue; if (Poner(p, m)) fallos.Remove(p.Id); else { int c = 0; fallos.TryGetValue(p.Id, out c); c++; fallos[p.Id] = c; if (c >= 3) rendidos.Add(p.Id); } } if (hayJuego && fondo != 0) { foreach (Process p in ps) { string nom; try { nom = p.ProcessName; } catch { continue; } if (apps.Contains(nom) && Poner(p, fondo)) hechosF.Add(p.Id); } } else if (!hayJuego && hechosF.Count > 0) { foreach (Process p in ps) { if (hechosF.Contains(p.Id)) Poner(p, todo); } hechosF.Clear(); } rendidos.IntersectWith(vivos); hechosF.IntersectWith(vivos); List<int> viejos = new List<int>(); foreach (int k in fallos.Keys) if (!vivos.Contains(k)) viejos.Add(k); foreach (int k in viejos) fallos.Remove(k); foreach (Process p in ps) p.Dispose(); Thread.Sleep(2000); } } }'
+$CodAfi = 'using System; using System.Collections.Generic; using System.Diagnostics; using System.IO; using System.Threading; public class P { static long juego, liviano, fondo, todo; static HashSet<string> juegos = new HashSet<string>(StringComparer.OrdinalIgnoreCase); static HashSet<string> livianos = new HashSet<string>(StringComparer.OrdinalIgnoreCase); static HashSet<string> apps = new HashSet<string>(StringComparer.OrdinalIgnoreCase); static void Lista(HashSet<string> h, string v) { foreach (string n in v.Split((char)44)) { string x = n.Trim(); if (x.Length > 0) h.Add(x); } } static void Leer(string ruta) { foreach (string l in File.ReadAllLines(ruta)) { int i = l.IndexOf((char)61); if (i < 1) continue; string k = l.Substring(0, i).Trim(); string v = l.Substring(i + 1).Trim(); if (k == "juego") juego = long.Parse(v); else if (k == "liviano") liviano = long.Parse(v); else if (k == "fondo") fondo = long.Parse(v); else if (k == "todo") todo = long.Parse(v); else if (k == "juegos") Lista(juegos, v); else if (k == "livianos") Lista(livianos, v); else if (k == "apps") Lista(apps, v); } } static HashSet<int> tocados = new HashSet<int>(); static void Revisar(string juego, bool bloqueado) { try { string at = global::BrioFondo.Programa.Antitrampas(); if (at == null) return; string clave = (bloqueado ? "bloqueado:" : "tocado:") + juego.ToLowerInvariant(); string f = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "avisos_antitrampas.txt"); if (File.Exists(f) && new List<string>(File.ReadAllLines(f)).Contains(clave)) return; File.AppendAllText(f, clave + "\r\n"); bool en = global::BrioFondo.Programa.Ingles(); if (bloqueado) { if (en) global::BrioFondo.Programa.Avisar("Br\u00edo and the anti-cheat", at + " does not let Br\u00edo change the cores " + juego + " uses. The game keeps working normally and Br\u00edo stops trying with it."); else global::BrioFondo.Programa.Avisar("Br\u00edo y el antitrampas", at + " no deja que Br\u00edo cambie los n\u00facleos de " + juego + ". El juego sigue normal y Br\u00edo deja de intentarlo con este juego."); } else { if (en) global::BrioFondo.Programa.Avisar("Br\u00edo and the anti-cheat", "Br\u00edo CPU affinity is changing the cores " + juego + " uses while " + at + " is running. Usually nothing happens, but if the game or the anti-cheat acts up, restore CPU affinity in Br\u00edo."); else global::BrioFondo.Programa.Avisar("Br\u00edo y el antitrampas", "La afinidad de Br\u00edo est\u00e1 cambiando los n\u00facleos de " + juego + " con " + at + " activo. Normalmente no pasa nada, pero si el juego o el antitrampas dan problemas, restablec\u00e9 la afinidad de CPU en Br\u00edo."); } } catch { } } static bool Poner(Process p, long m) { try { if ((long)p.ProcessorAffinity != m) p.ProcessorAffinity = new IntPtr(m); p.Refresh(); return (long)p.ProcessorAffinity == m; } catch { return false; } } public static void Main() { string ruta = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "afinidad.txt"); try { Leer(ruta); } catch { return; } if (liviano == 0) liviano = juego; if (juego == 0 || todo == 0 || (juegos.Count + livianos.Count) == 0) return; try { Thread.CurrentThread.Priority = ThreadPriority.BelowNormal; } catch { } HashSet<int> rendidos = new HashSet<int>(); Dictionary<int, int> fallos = new Dictionary<int, int>(); HashSet<int> hechosF = new HashSet<int>(); while (true) { Process[] ps = Process.GetProcesses(); HashSet<int> vivos = new HashSet<int>(); bool hayJuego = false; foreach (Process p in ps) { string nom; try { nom = p.ProcessName; } catch { continue; } vivos.Add(p.Id); long m = 0; if (livianos.Contains(nom)) m = liviano; else if (juegos.Contains(nom)) m = juego; if (m == 0) continue; hayJuego = true; if (rendidos.Contains(p.Id)) continue; if (Poner(p, m)) { fallos.Remove(p.Id); if (tocados.Add(p.Id)) Revisar(nom, false); } else { int c = 0; fallos.TryGetValue(p.Id, out c); c++; fallos[p.Id] = c; if (c >= 3) { rendidos.Add(p.Id); Revisar(nom, true); } } } if (hayJuego && fondo != 0) { foreach (Process p in ps) { string nom; try { nom = p.ProcessName; } catch { continue; } if (apps.Contains(nom) && Poner(p, fondo)) hechosF.Add(p.Id); } } else if (!hayJuego && hechosF.Count > 0) { foreach (Process p in ps) { if (hechosF.Contains(p.Id)) Poner(p, todo); } hechosF.Clear(); } rendidos.IntersectWith(vivos); hechosF.IntersectWith(vivos); tocados.IntersectWith(vivos); List<int> viejos = new List<int>(); foreach (int k in fallos.Keys) if (!vivos.Contains(k)) viejos.Add(k); foreach (int k in viejos) fallos.Remove(k); foreach (Process p in ps) p.Dispose(); Thread.Sleep(2000); } } }'
 function Ver-Codigo([string]$c) {
     $h = [Security.Cryptography.SHA256]::Create()
     try { return (-join @($h.ComputeHash([Text.Encoding]::UTF8.GetBytes($c))[0..7] | ForEach-Object { $_.ToString('x2') })) } finally { $h.Dispose() }
@@ -689,6 +713,202 @@ public class P {
     }
 }
 '@
+# Velocidad del puntero fija: ajusta la velocidad de Windows cada vez que cambias de resolucion
+$CodBrioPuntero = @'
+using System;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Threading;
+public class P {
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)]
+    struct DEVMODE {
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmDeviceName;
+        public short dmSpecVersion, dmDriverVersion, dmSize, dmDriverExtra;
+        public int dmFields, dmPositionX, dmPositionY, dmDisplayOrientation, dmDisplayFixedOutput;
+        public short dmColor, dmDuplex, dmYResolution, dmTTOption, dmCollate;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmFormName;
+        public short dmLogPixels;
+        public int dmBitsPerPel, dmPelsWidth, dmPelsHeight, dmDisplayFlags, dmDisplayFrequency, dmICMMethod, dmICMIntent, dmMediaType, dmDitherType, dmReserved1, dmReserved2, dmPanningWidth, dmPanningHeight;
+    }
+    [DllImport("user32.dll", CharSet = CharSet.Ansi)] static extern bool EnumDisplaySettings(string dev, int modo, ref DEVMODE dm);
+    [DllImport("user32.dll")] static extern bool SystemParametersInfo(uint accion, uint param, IntPtr valor, uint flags);
+    // MouseSensitivity 1..20 en Windows equivale a estos factores (con la aceleracion apagada)
+    static readonly double[] Tabla = { 1 / 32.0, 1 / 16.0, 1 / 8.0, 1 / 4.0, 3 / 8.0, 1 / 2.0, 5 / 8.0, 3 / 4.0, 7 / 8.0, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5 };
+    // Paso 1..20 que mantiene la sensacion de la velocidad base a la resolucion nativa: factor base x (ancho actual / ancho nativo), al paso mas cercano
+    public static int Paso(int actual, int nativa, int bas) {
+        if (bas < 1) bas = 1; if (bas > 20) bas = 20;
+        if (actual <= 0 || nativa <= 0) return bas;
+        double f = Tabla[bas - 1] * actual / nativa;
+        int mejor = 0; double dif = double.MaxValue;
+        for (int i = 0; i < Tabla.Length; i++) { double d = Math.Abs(Tabla[i] - f); if (d < dif - 1e-9) { dif = d; mejor = i; } }
+        return mejor + 1;
+    }
+    static DEVMODE Nuevo() { DEVMODE d = new DEVMODE(); d.dmSize = (short)Marshal.SizeOf(typeof(DEVMODE)); return d; }
+    // EnumDisplaySettings da pixeles reales aunque el programa no sea DPI-aware
+    static int Actual() { DEVMODE d = Nuevo(); return EnumDisplaySettings(null, -1, ref d) ? d.dmPelsWidth : 0; }
+    // Nativa = la resolucion mas grande que ofrece el monitor principal
+    static int Nativa() {
+        int ancho = 0; long area = 0;
+        for (int i = 0; i < 400; i++) {
+            DEVMODE d = Nuevo();
+            if (!EnumDisplaySettings(null, i, ref d)) break;
+            long a = (long)d.dmPelsWidth * d.dmPelsHeight;
+            if (a > area) { area = a; ancho = d.dmPelsWidth; }
+        }
+        return ancho;
+    }
+    static string Cfg = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Brio", "puntero.cfg");
+    static int Leer(string clave, int def) {
+        try {
+            foreach (string l in File.ReadAllLines(Cfg)) {
+                int i = l.IndexOf('=');
+                int v;
+                if (i > 0 && l.Substring(0, i).Trim() == clave && int.TryParse(l.Substring(i + 1).Trim(), out v)) return v;
+            }
+        } catch { }
+        return def;
+    }
+    public static void Main() {
+        bool unica;
+        using (Mutex m = new Mutex(true, "Local\\BrioPuntero", out unica)) {
+            if (!unica) return;
+            string ultimo = "";
+            while (true) {
+                try {
+                    int nat = Leer("ancho", 0);
+                    if (nat == 0 && File.Exists(Cfg)) { nat = Nativa(); if (nat > 0) File.AppendAllText(Cfg, "ancho=" + nat + "\r\n"); }
+                    int p = Paso(Actual(), nat, Leer("base", 10));
+                    // Solo se toca al arrancar y cuando cambia la resolucion o la base: no se pelea con quien mueva el control de Windows
+                    string clave = p + "|" + nat;
+                    if (nat > 0 && clave != ultimo) { if (SystemParametersInfo(0x0071, 0, (IntPtr)p, 0)) ultimo = clave; }
+                } catch { }
+                Thread.Sleep(2000);
+            }
+        }
+    }
+}
+'@
+# ------------------------------------------------------------
+# BrioFondo: todos los programitas juntos en UN solo programa en segundo plano (antes eran BrioTimer, BrioRAM, BrioAfinidad,
+# BrioTeclado, BrioFoco y BrioPuntero, cada uno con su proceso). Corre en TU sesion con permisos altos y sin carteles: el
+# destrabador, el modo foco y el puntero tienen que ver tu teclado y tu escritorio (un servicio de SYSTEM no los ve), y la
+# afinidad tiene que poder tocar los juegos abiertos como administrador. Arranca al iniciar sesion.
+# Cada parte queda en su propio espacio de nombres (con sus using adentro) y su Main pasa a llamarse Correr. El Main de
+# BrioFondo lee fondo.txt (al lado del programa) y arranca cada parte de la lista en su propio hilo. Si una falla, se anota
+# en fondo.log y se vuelve a arrancar (hasta 5 veces): las demas siguen andando.
+$FondoModulos = [ordered]@{ timer = $CodTimer; ram = $CodRam; afinidad = $CodAfi; teclado = $CodBrioTeclado; foco = $CodBrioFoco; puntero = $CodBrioPuntero }
+$CodFondo = '[assembly: System.Reflection.AssemblyTitle("Br\u00edo en segundo plano")]' + "`r`n" + '[assembly: System.Reflection.AssemblyProduct("Br\u00edo")]' + "`r`n"
+foreach ($k in $FondoModulos.Keys) { $CodFondo += 'namespace M_' + $k + " {`r`n" + $FondoModulos[$k].Replace('public static void Main()', 'public static void Correr()') + "`r`n}`r`n" }
+$CodFondoMain = @'
+namespace BrioFondo {
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Threading;
+// Tarea v2: arranca al iniciar sesion y, si se cierra, Windows lo vuelve a abrir al minuto (si cambia la tarea, cambiar esta linea)
+public class Programa {
+    static string Dir = AppDomain.CurrentDomain.BaseDirectory;
+    static string Estado = Path.Combine(Dir, "fondo_estado.txt");
+    internal static void Anotar(string t) {
+        try {
+            string f = Path.Combine(Dir, "fondo.log");
+            if (File.Exists(f) && new FileInfo(f).Length > 65536) File.Delete(f);
+            File.AppendAllText(f, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + t + "\r\n");
+        } catch { }
+    }
+    static void Lanzar(string nombre, ThreadStart f) {
+        Thread t = new Thread(delegate () {
+            for (int i = 0; i < 5; i++) {
+                try { f(); return; }
+                catch (Exception e) { Anotar(nombre + ": " + e.GetType().Name + ": " + e.Message); Thread.Sleep(10000); }
+            }
+            Anotar(nombre + ": fallo 5 veces, queda apagado hasta que se vuelva a abrir BrioFondo");
+        });
+        t.IsBackground = true; t.Start();
+    }
+    static Dictionary<string, string> Leer(string f) {
+        Dictionary<string, string> d = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        try { foreach (string l in File.ReadAllLines(f)) { int i = l.IndexOf('='); if (i > 0) d[l.Substring(0, i).Trim()] = l.Substring(i + 1).Trim(); } } catch { }
+        return d;
+    }
+    // Antitrampas: su servicio corre solo mientras jugas (el driver de Vanguard, vgk, queda cargado siempre y no cuenta)
+    static readonly string[,] AT = { { "vgc", "Vanguard" }, { "EasyAntiCheat", "Easy Anti-Cheat" }, { "EasyAntiCheat_EOS", "Easy Anti-Cheat" }, { "BEService", "BattlEye" }, { "BEService_x64", "BattlEye" } };
+    internal static string Antitrampas() {
+        Process[] ps = Process.GetProcesses();
+        try {
+            foreach (Process p in ps) {
+                string n; try { n = p.ProcessName; } catch { continue; }
+                for (int i = 0; i < AT.GetLength(0); i++) { if (string.Equals(n, AT[i, 0], StringComparison.OrdinalIgnoreCase)) return AT[i, 1]; }
+            }
+        } finally { foreach (Process p in ps) p.Dispose(); }
+        try { using (System.ServiceProcess.ServiceController s = new System.ServiceProcess.ServiceController("FACEITService")) { if (s.Status == System.ServiceProcess.ServiceControllerStatus.Running) return "FACEIT"; } } catch { }
+        return null;
+    }
+    // Sesion de Windows (cambia al cerrar sesion) y hora en que prendio la PC: para saber si la vez anterior se cerro en esta misma sesion
+    [DllImport("advapi32.dll")] static extern bool GetTokenInformation(IntPtr t, int c, IntPtr b, int l, out int r);
+    [DllImport("kernel32.dll")] static extern ulong GetTickCount64();
+    static string Sesion() {
+        string s = ""; IntPtr b = Marshal.AllocHGlobal(64);
+        try { int r; if (GetTokenInformation(System.Security.Principal.WindowsIdentity.GetCurrent().Token, 10, b, 64, out r)) s = Marshal.ReadInt64(b, 8).ToString("X"); }
+        catch { } finally { Marshal.FreeHGlobal(b); }
+        return s;
+    }
+    static long Arranque() { return (DateTime.UtcNow.Ticks / 10000000L) - (long)(GetTickCount64() / 1000UL); }
+    internal static bool Ingles() { string i; return Leer(Path.Combine(Dir, "app_config.txt")).TryGetValue("idioma", out i) && i.StartsWith("en", StringComparison.OrdinalIgnoreCase); }
+    // Notificacion de Windows (no se pone adelante del juego)
+    internal static void Avisar(string titulo, string texto) {
+        if (texto.Length > 250) texto = texto.Substring(0, 247) + "...";
+        Anotar("aviso: " + titulo + ": " + texto);
+        Thread t = new Thread(delegate () {
+            try {
+                using (System.Windows.Forms.NotifyIcon n = new System.Windows.Forms.NotifyIcon()) {
+                    n.Icon = System.Drawing.SystemIcons.Information; n.Text = "Br\u00edo"; n.Visible = true;
+                    n.ShowBalloonTip(15000, titulo, texto, System.Windows.Forms.ToolTipIcon.Info);
+                    // Atiende los mensajes de Windows mientras el aviso esta a la vista (sin esto, en algunas PCs no aparece)
+                    for (int i = 0; i < 200; i++) { System.Windows.Forms.Application.DoEvents(); Thread.Sleep(100); }
+                    n.Visible = false;
+                }
+            } catch (Exception e) { Anotar("aviso: " + e.Message); }
+        });
+        t.SetApartmentState(ApartmentState.STA); t.IsBackground = true; t.Start();
+    }
+    public static void Main() {
+        bool unica;
+        using (Mutex mx = new Mutex(true, "Local\\BrioFondo", out unica)) {
+            if (!unica) return;
+            AppDomain.CurrentDomain.UnhandledException += delegate (object o, UnhandledExceptionEventArgs e) { Anotar("error: " + e.ExceptionObject); try { File.AppendAllText(Estado, "falla=1\r\n"); } catch { } };
+            // Se cerro desde afuera: la vez anterior arranco en esta misma sesion y no la paro Brio (parado=1) ni un error (falla=1)
+            string ses = Sesion(); long arr = Arranque();
+            Dictionary<string, string> ant = Leer(Estado);
+            string s0, a0, avisado; long a1;
+            bool deAfuera = (ses.Length > 0) && ant.TryGetValue("sesion", out s0) && (s0 == ses) && ant.TryGetValue("arranque", out a0) && long.TryParse(a0, out a1) && (Math.Abs(a1 - arr) < 120) && !ant.ContainsKey("parado") && !ant.ContainsKey("falla");
+            if (!deAfuera || !ant.TryGetValue("avisado", out avisado)) avisado = null;
+            if (deAfuera) {
+                // Nunca se pausa por un antitrampas: vuelve a andar igual y, si habia uno corriendo, avisa una sola vez en la sesion
+                string at = Antitrampas();
+                if (at == null) Anotar("se cerro desde afuera y Windows lo volvio a abrir");
+                else {
+                    Anotar("se cerro mientras corria " + at + " y Windows lo volvio a abrir");
+                    if (avisado != at) {
+                        if (Ingles()) Avisar("Br\u00edo and the anti-cheat", "Br\u00edo background programs closed while " + at + " was running and are already running again. If it keeps happening with the game open, " + at + " may not get along with some Br\u00edo option.");
+                        else Avisar("Br\u00edo y el antitrampas", "Los programas de Br\u00edo en segundo plano se cerraron mientras corr\u00eda " + at + " y ya volvieron a andar. Si sigue pasando con el juego abierto, puede que " + at + " no se lleve bien con alguna opci\u00f3n de Br\u00edo.");
+                        avisado = at;
+                    }
+                }
+            }
+            try { File.WriteAllText(Estado, "sesion=" + ses + "\r\narranque=" + arr + "\r\n" + (string.IsNullOrEmpty(avisado) ? "" : "avisado=" + avisado + "\r\n")); } catch { }
+            HashSet<string> m = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            try { foreach (string l in File.ReadAllLines(Path.Combine(Dir, "fondo.txt"))) { string x = l.Trim(); if (x.Length > 0) m.Add(x); } } catch { }
+            __LANZAR__
+            Thread.Sleep(Timeout.Infinite);
+        }
+    }
+}
+}
+'@
+$CodFondo += $CodFondoMain.Replace('__LANZAR__', ((@($FondoModulos.Keys) | ForEach-Object { 'if (m.Contains("' + $_ + '")) Lanzar("' + $_ + '", M_' + $_ + '.P.Correr);' }) -join "`r`n            "))
 # <<< XUCA-PROGRAMAS
 
 # >>> XUCA-CPU (la app copia todo lo que esta entre estas dos marcas para leer el procesador)
@@ -1361,82 +1581,6 @@ function Appx-Poner([string[]]$pares) {
 # Devuelven 0 = hecho, 1 = fallo, 2 = no aplica en esta PC, 5 = ya estaba, 6 = queda un paso para despues, 10 = caso especial.
 # $XDato: los valores para SPI (mouse) y DX (graficos), y en PWR_OFF/PWR_ON el grupo (usb, pcie o disco).
 # ------------------------------------------------------------
-# Programitas que miran el teclado: tienen que correr en TU sesion (un servicio de SYSTEM no ve tu teclado), asi que la tarea
-# arranca al iniciar sesion con tu usuario y permisos altos (si no, no ven los juegos ni programas abiertos como administrador).
-$CodBrioPuntero = @'
-using System;
-using System.IO;
-using System.Runtime.InteropServices;
-using System.Threading;
-public class P {
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)]
-    struct DEVMODE {
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmDeviceName;
-        public short dmSpecVersion, dmDriverVersion, dmSize, dmDriverExtra;
-        public int dmFields, dmPositionX, dmPositionY, dmDisplayOrientation, dmDisplayFixedOutput;
-        public short dmColor, dmDuplex, dmYResolution, dmTTOption, dmCollate;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmFormName;
-        public short dmLogPixels;
-        public int dmBitsPerPel, dmPelsWidth, dmPelsHeight, dmDisplayFlags, dmDisplayFrequency, dmICMMethod, dmICMIntent, dmMediaType, dmDitherType, dmReserved1, dmReserved2, dmPanningWidth, dmPanningHeight;
-    }
-    [DllImport("user32.dll", CharSet = CharSet.Ansi)] static extern bool EnumDisplaySettings(string dev, int modo, ref DEVMODE dm);
-    [DllImport("user32.dll")] static extern bool SystemParametersInfo(uint accion, uint param, IntPtr valor, uint flags);
-    // MouseSensitivity 1..20 en Windows equivale a estos factores (con la aceleracion apagada)
-    static readonly double[] Tabla = { 1 / 32.0, 1 / 16.0, 1 / 8.0, 1 / 4.0, 3 / 8.0, 1 / 2.0, 5 / 8.0, 3 / 4.0, 7 / 8.0, 1, 1.25, 1.5, 1.75, 2, 2.25, 2.5, 2.75, 3, 3.25, 3.5 };
-    // Paso 1..20 que mantiene la sensacion de la velocidad base a la resolucion nativa: factor base x (ancho actual / ancho nativo), al paso mas cercano
-    public static int Paso(int actual, int nativa, int bas) {
-        if (bas < 1) bas = 1; if (bas > 20) bas = 20;
-        if (actual <= 0 || nativa <= 0) return bas;
-        double f = Tabla[bas - 1] * actual / nativa;
-        int mejor = 0; double dif = double.MaxValue;
-        for (int i = 0; i < Tabla.Length; i++) { double d = Math.Abs(Tabla[i] - f); if (d < dif - 1e-9) { dif = d; mejor = i; } }
-        return mejor + 1;
-    }
-    static DEVMODE Nuevo() { DEVMODE d = new DEVMODE(); d.dmSize = (short)Marshal.SizeOf(typeof(DEVMODE)); return d; }
-    // EnumDisplaySettings da pixeles reales aunque el programa no sea DPI-aware
-    static int Actual() { DEVMODE d = Nuevo(); return EnumDisplaySettings(null, -1, ref d) ? d.dmPelsWidth : 0; }
-    // Nativa = la resolucion mas grande que ofrece el monitor principal
-    static int Nativa() {
-        int ancho = 0; long area = 0;
-        for (int i = 0; i < 400; i++) {
-            DEVMODE d = Nuevo();
-            if (!EnumDisplaySettings(null, i, ref d)) break;
-            long a = (long)d.dmPelsWidth * d.dmPelsHeight;
-            if (a > area) { area = a; ancho = d.dmPelsWidth; }
-        }
-        return ancho;
-    }
-    static string Cfg = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "Brio", "puntero.cfg");
-    static int Leer(string clave, int def) {
-        try {
-            foreach (string l in File.ReadAllLines(Cfg)) {
-                int i = l.IndexOf('=');
-                int v;
-                if (i > 0 && l.Substring(0, i).Trim() == clave && int.TryParse(l.Substring(i + 1).Trim(), out v)) return v;
-            }
-        } catch { }
-        return def;
-    }
-    public static void Main() {
-        bool unica;
-        using (Mutex m = new Mutex(true, "Local\\BrioPuntero", out unica)) {
-            if (!unica) return;
-            string ultimo = "";
-            while (true) {
-                try {
-                    int nat = Leer("ancho", 0);
-                    if (nat == 0 && File.Exists(Cfg)) { nat = Nativa(); if (nat > 0) File.AppendAllText(Cfg, "ancho=" + nat + "\r\n"); }
-                    int p = Paso(Actual(), nat, Leer("base", 10));
-                    // Solo se toca al arrancar y cuando cambia la resolucion o la base: no se pelea con quien mueva el control de Windows
-                    string clave = p + "|" + nat;
-                    if (nat > 0 && clave != ultimo) { if (SystemParametersInfo(0x0071, 0, (IntPtr)p, 0)) ultimo = clave; }
-                } catch { }
-                Thread.Sleep(2000);
-            }
-        }
-    }
-}
-'@
 function Prog-Usuario-On([string]$tn, [string]$cs, [string]$cuando) {
     $dir = Join-Path $env:ProgramData 'Brio'; $exe = Join-Path $dir ($tn + '.exe')
     Proteger-Carpeta $dir
@@ -1473,7 +1617,106 @@ function Prog-Usuario-Off([string]$tn, [string]$cuando) {
     Log 'OK' ('verificado: ' + $cuando + ' borrado'); return 0
 }
 
-# Velocidad del puntero fija (BrioPuntero): guarda lo que tenias, apaga la aceleracion y deja corriendo el programa que ajusta la velocidad al cambiar de resolucion
+# --- BrioFondo: el unico programa de Brio en segundo plano (el codigo esta en el bloque XUCA-PROGRAMAS) ---
+# fondo.txt dice que partes corre. Cada opcion suma o saca la suya y BrioFondo se reinicia para tomarla; sin partes, se borra.
+# Los programas sueltos de versiones anteriores (BrioTimer, BrioRAM...) se borran al aplicar o restaurar su opcion.
+$FondoTarea = 'BrioFondo'
+# Para el aviso (notificacion) y para ver si corre un antitrampas (FACEIT es un servicio)
+$FondoRefs = @('System.Windows.Forms', 'System.Drawing', 'System.ServiceProcess')
+$FondoSuelto = @{ timer = 'BrioTimer'; ram = 'BrioRAM'; afinidad = 'BrioAfinidad'; teclado = 'BrioTeclado'; foco = 'BrioFoco'; puntero = 'BrioPuntero' }
+function Fondo-Lista {
+    $f = Join-Path (Join-Path $env:ProgramData 'Brio') 'fondo.txt'
+    if (-not (Test-Path -LiteralPath $f)) { return }
+    # Sale de a uno por el pipeline: quien la usa la junta con @(Fondo-Lista)
+    @(Get-Content -LiteralPath $f -ErrorAction SilentlyContinue) | ForEach-Object { $_.Trim() } | Where-Object { $FondoModulos.Contains($_) } | Select-Object -Unique
+}
+function Fondo-Guardar([string[]]$l) {
+    $f = Join-Path (Join-Path $env:ProgramData 'Brio') 'fondo.txt'
+    Set-Content -LiteralPath $f -Value @(@($FondoModulos.Keys) | Where-Object { $l -contains $_ }) -Encoding ASCII
+}
+# Borra el programa suelto que puso una version anterior de Brio. Devuelve $true si habia algo
+function Quitar-Suelto([string]$tn) {
+    $exe = Join-Path (Join-Path $env:ProgramData 'Brio') ($tn + '.exe')
+    $t = Get-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue
+    if ((-not $t) -and (-not (Get-Process -Name $tn -ErrorAction SilentlyContinue)) -and (-not (Test-Path -LiteralPath $exe))) { return $false }
+    if ($t) { Stop-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue; Unregister-ScheduledTask -TaskName $tn -Confirm:$false -ErrorAction SilentlyContinue }
+    Get-Process -Name $tn -ErrorAction SilentlyContinue | Stop-Process -Force
+    Esperar-Cierre $tn
+    Remove-Item -LiteralPath $exe, ($exe + '.ver') -Force -ErrorAction SilentlyContinue
+    if ((Get-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue) -or (Get-Process -Name $tn -ErrorAction SilentlyContinue)) { Log 'ATENCION' ('no se pudo borrar del todo el programa suelto ' + $tn) }
+    else { Log 'OK' ('el programa suelto ' + $tn + ' (de una version anterior) se borro: ahora es parte de BrioFondo') }
+    return $true
+}
+# Cierra BrioFondo y lo vuelve a abrir con lo que diga fondo.txt (lo compila de nuevo si el codigo cambio)
+# Para BrioFondo avisando que fue Brio (asi no lo toma como cerrado desde afuera) y deshabilita la tarea para que la repeticion de cada minuto no lo abra en el medio
+function Fondo-Parar {
+    $est = Join-Path (Join-Path $env:ProgramData 'Brio') 'fondo_estado.txt'
+    if (Test-Path -LiteralPath $est) { Add-Content -LiteralPath $est -Value 'parado=1' -ErrorAction SilentlyContinue }
+    if (Get-ScheduledTask -TaskName $FondoTarea -ErrorAction SilentlyContinue) { Disable-ScheduledTask -TaskName $FondoTarea -ErrorAction SilentlyContinue | Out-Null; Stop-ScheduledTask -TaskName $FondoTarea -ErrorAction SilentlyContinue }
+    Get-Process -Name 'BrioFondo' -ErrorAction SilentlyContinue | Stop-Process -Force
+    Esperar-Cierre 'BrioFondo'
+}
+function Fondo-Arrancar {
+    $dir = Join-Path $env:ProgramData 'Brio'; $exe = Join-Path $dir 'BrioFondo.exe'
+    Proteger-Carpeta $dir
+    Fondo-Parar
+    if ((-not (Test-Path $exe)) -or (-not (Ver-Igual $exe $CodFondo))) {
+        Remove-Item -LiteralPath $exe, ($exe + '.ver') -Force -ErrorAction SilentlyContinue
+        try { Add-Type -TypeDefinition $CodFondo -Language CSharp -OutputAssembly $exe -OutputType WindowsApplication -ReferencedAssemblies $FondoRefs } catch { Log 'FALLO' ('Compilar BrioFondo: ' + $_.Exception.Message); return 1 }
+    }
+    if (-not (Test-Path $exe)) { Log 'FALLO' 'no se pudo crear BrioFondo.exe'; return 1 }
+    $yo = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+    # Al iniciar sesion, y una vez por minuto: si ya esta corriendo no pasa nada (IgnoreNew); si se cerro, lo vuelve a abrir
+    $acc = New-ScheduledTaskAction -Execute $exe
+    $trg = @((New-ScheduledTaskTrigger -AtLogOn -User $yo), (New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Minutes 1)))
+    $pri = New-ScheduledTaskPrincipal -UserId $yo -LogonType Interactive -RunLevel Highest
+    # Si no arranca por un error, Windows lo reintenta al minuto (hasta 5 veces)
+    $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero) -RestartCount 5 -RestartInterval (New-TimeSpan -Minutes 1)
+    Register-ScheduledTask -TaskName $FondoTarea -Action $acc -Trigger $trg -Principal $pri -Settings $set -Force | Out-Null
+    Start-ScheduledTask -TaskName $FondoTarea
+    if (Esperar-Tarea $FondoTarea) { Ver-Guardar $exe $CodFondo; return 0 }
+    Log 'FALLO' 'la tarea BrioFondo no quedo corriendo'; return 1
+}
+# Suma una parte a BrioFondo. $forzar: reiniciarlo aunque ya la tenga (la parte cambio su lista, como la afinidad)
+function Fondo-On([string]$mod, [string]$cuando, [bool]$forzar = $false) {
+    $dir = Join-Path $env:ProgramData 'Brio'; $exe = Join-Path $dir 'BrioFondo.exe'
+    if (-not (Test-Path $dir)) { New-Item -Path $dir -ItemType Directory -Force | Out-Null }
+    Proteger-Carpeta $dir
+    $suelto = Quitar-Suelto $FondoSuelto[$mod]
+    $l = @(Fondo-Lista)
+    $t = Get-ScheduledTask -TaskName $FondoTarea -ErrorAction SilentlyContinue
+    if ((-not $forzar) -and (-not $suelto) -and ($l -contains $mod) -and $t -and ($t.State -eq 'Running') -and (Test-Path $exe) -and (Ver-Igual $exe $CodFondo)) {
+        Log 'OK' ('ya estaba: ' + $cuando + ' corriendo en BrioFondo'); return 5
+    }
+    if ($l -notcontains $mod) { Fondo-Guardar (@($l) + $mod) }
+    $r = Fondo-Arrancar
+    if ($r -eq 0) { Log 'OK' ('verificado: ' + $cuando + ' corriendo en BrioFondo (partes: ' + (@(Fondo-Lista) -join ', ') + ')') }
+    return $r
+}
+# Saca una parte de BrioFondo. Si era la ultima, BrioFondo se borra entero
+function Fondo-Off([string]$mod, [string]$cuando) {
+    $dir = Join-Path $env:ProgramData 'Brio'; $exe = Join-Path $dir 'BrioFondo.exe'
+    $suelto = Quitar-Suelto $FondoSuelto[$mod]
+    $l = @(Fondo-Lista)
+    if ($l -notcontains $mod) {
+        if ($suelto) { Log 'OK' ('verificado: ' + $cuando + ' borrado'); return 0 }
+        Log 'OK' ('ya estaba: sin ' + $cuando); return 5
+    }
+    $resto = @($l | Where-Object { $_ -ne $mod })
+    if ($resto.Count -gt 0) {
+        Fondo-Guardar $resto
+        $r = Fondo-Arrancar
+        if ($r -ge 1) { return $r }
+        Log 'OK' ('verificado: ' + $cuando + ' borrado (BrioFondo sigue con: ' + ($resto -join ', ') + ')'); return 0
+    }
+    Fondo-Parar
+    Unregister-ScheduledTask -TaskName $FondoTarea -Confirm:$false -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath $exe, ($exe + '.ver'), (Join-Path $dir 'fondo.txt'), (Join-Path $dir 'fondo.log'), (Join-Path $dir 'fondo_estado.txt'), (Join-Path $dir 'avisos_antitrampas.txt') -Force -ErrorAction SilentlyContinue
+    if ((Get-ScheduledTask -TaskName $FondoTarea -ErrorAction SilentlyContinue) -or (Get-Process -Name 'BrioFondo' -ErrorAction SilentlyContinue)) { Log 'FALLO' ($cuando + ' no se pudo borrar del todo'); return 1 }
+    Log 'OK' ('verificado: ' + $cuando + ' borrado (no quedo nada mas en segundo plano: BrioFondo se borro)'); return 0
+}
+
+# Velocidad del puntero fija (parte de BrioFondo): guarda lo que tenias, apaga la aceleracion y deja corriendo el programa que ajusta la velocidad al cambiar de resolucion
 function Puntero-Cfg {
     $cfg = Join-Path (Join-Path $env:ProgramData 'Brio') 'puntero.cfg'; $v = @{}
     if (Test-Path -LiteralPath $cfg) { foreach ($l in @(Get-Content -LiteralPath $cfg -ErrorAction SilentlyContinue)) { if ($l -match '^(\w+)=(\d+)\s*$') { $v[$Matches[1]] = [int]$Matches[2] } } }
@@ -1494,7 +1737,7 @@ function Puntero-On([int]$base) {
     # La compensacion asume una curva lineal: sin aceleracion (igual que Mouse competitivo, pero sin tocar la velocidad)
     if ((Act 'SPI' 'M:0:0:0;U:0x0060:0;U:0x005D:0;P:0x1021:0;') -ge 1) { Log 'FALLO' 'no se pudo apagar la aceleracion del mouse'; return 1 }
     Set-Content -LiteralPath $cfg -Value @(('base=' + $base), ('orig=' + $orig), ('origvel=' + $vel), ('origt1=' + $t1), ('origt2=' + $t2)) -Encoding ASCII
-    $code = Prog-Usuario-On 'BrioPuntero' $CodBrioPuntero 'velocidad del puntero fija'
+    $code = Fondo-On 'puntero' 'velocidad del puntero fija'
     if ($code -ge 1) { return $code }
     # El programa anota la resolucion nativa (la mas grande del monitor principal) en el mismo archivo
     $nat = 0
@@ -1506,7 +1749,7 @@ function Puntero-On([int]$base) {
 function Puntero-Off {
     $cfg = Join-Path (Join-Path $env:ProgramData 'Brio') 'puntero.cfg'
     $v = Puntero-Cfg
-    $code = Prog-Usuario-Off 'BrioPuntero' 'velocidad del puntero fija'
+    $code = Fondo-Off 'puntero' 'velocidad del puntero fija'
     if ($code -ge 1) { return $code }
     if ($v.ContainsKey('orig')) {
         # Devuelve lo que tenias antes (el programa ya no corre, nadie lo vuelve a cambiar)
@@ -2648,9 +2891,7 @@ function Gaming-Act([string]$XAct, [string]$XDato) {
     }
 
     'TIMER_ON' {
-        $tn = 'BrioTimer'; $dir = Join-Path $env:ProgramData 'Brio'; $exe = Join-Path $dir 'BrioTimer.exe'
-        Proteger-Carpeta $dir
-        # En Windows 11 el temporizador es por programa: sin esta clave, el pedido de BrioTimer no llega a los juegos.
+        # En Windows 11 el temporizador es por programa: sin esta clave, el pedido de BrioFondo no llega a los juegos.
         $kk = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\kernel'
         $glob = (Get-ItemProperty -Path $kk -ErrorAction SilentlyContinue).GlobalTimerResolutionRequests
         $globOk = ($glob -eq 1)
@@ -2659,59 +2900,31 @@ function Gaming-Act([string]$XAct, [string]$XDato) {
             if ((Get-ItemProperty -Path $kk -ErrorAction SilentlyContinue).GlobalTimerResolutionRequests -eq 1) { Log 'OK' 'verificado: GlobalTimerResolutionRequests = 1 (el temporizador vale para todo el sistema, se aplica al reiniciar)' }
             else { Log 'FALLO' 'no se pudo escribir GlobalTimerResolutionRequests'; $code = 1 }
         }
-        $t = Get-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue
-        if ($t -and ($t.State -eq 'Running') -and (Test-Path $exe) -and (Ver-Igual $exe $CodTimer)) {
-            if ($globOk) { Log 'OK' 'ya estaba: temporizador corriendo para todo el sistema'; $code = 5 }
-            else { Log 'OK' 'ya estaba: temporizador corriendo' }
-        }
-        else {
-            if ($t) { Stop-ScheduledTask -TaskName $tn; Unregister-ScheduledTask -TaskName $tn -Confirm:$false }
-            Get-Process -Name 'BrioTimer' -ErrorAction SilentlyContinue | Stop-Process -Force
-            if (-not (Test-Path $dir)) { New-Item -Path $dir -ItemType Directory -Force | Out-Null }
-            Proteger-Carpeta $dir
-            $cs = $CodTimer
-            Esperar-Cierre 'BrioTimer'
-            # Si el programa ya es el de esta version, se usa ese (no hace falta compilarlo de nuevo).
-            # Si no, se borra el viejo antes de compilar: si quedara trabado, no se instala encima con la huella nueva.
-            if ((-not (Test-Path $exe)) -or (-not (Ver-Igual $exe $cs))) {
-                Remove-Item -LiteralPath $exe, ($exe + '.ver') -Force -ErrorAction SilentlyContinue
-                try { Add-Type -TypeDefinition $cs -Language CSharp -OutputAssembly $exe -OutputType WindowsApplication } catch { Log 'FALLO' ('Compilar TIMER: ' + $_.Exception.Message); $code = 1 }
-            }
-            if (Test-Path $exe) {
-                $acc = New-ScheduledTaskAction -Execute $exe; $trg = New-ScheduledTaskTrigger -AtStartup; $pri = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest; $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero)
-                Register-ScheduledTask -TaskName $tn -Action $acc -Trigger $trg -Principal $pri -Settings $set -Force | Out-Null
-                Start-ScheduledTask -TaskName $tn
-                if (Esperar-Tarea $tn) { Ver-Guardar $exe $cs; Log 'OK' 'verificado: temporizador a 0.5ms' } else { Log 'FALLO' 'la tarea BrioTimer no quedo corriendo'; $code = 1 }
-            }
-        }
+        # El pedido de 0.5 ms lo hace BrioFondo, el programa de Brio en segundo plano, mientras esta abierto
+        $r = Fondo-On 'timer' 'temporizador a 0.5ms'
+        if ($r -ge 1) { $code = 1 } elseif (($r -eq 5) -and $globOk -and ($code -ne 1)) { $code = 5 }
     }
 
     'TIMER_OFF' {
-        $tn = 'BrioTimer'; $exe = Join-Path (Join-Path $env:ProgramData 'Brio') 'BrioTimer.exe'
         $kk = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\kernel'
-        $t = Get-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue
-        $p = Get-Process -Name 'BrioTimer' -ErrorAction SilentlyContinue
         $hayGlob = ($null -ne (Get-ItemProperty -Path $kk -ErrorAction SilentlyContinue).GlobalTimerResolutionRequests)
-        if ((-not $t) -and (-not $p) -and (-not $hayGlob) -and (-not (Test-Path $exe))) { Log 'OK' 'ya estaba: sin temporizador fijo'; $code = 5 }
-        else {
-            if ($t) { Stop-ScheduledTask -TaskName $tn; Unregister-ScheduledTask -TaskName $tn -Confirm:$false }
-            Get-Process -Name 'BrioTimer' -ErrorAction SilentlyContinue | Stop-Process -Force
-            Esperar-Cierre 'BrioTimer'
-            Remove-Item -LiteralPath $exe, ($exe + '.ver') -Force -ErrorAction SilentlyContinue
+        $r = Fondo-Off 'timer' 'temporizador'
+        if ($r -ge 1) { $code = 1 }
+        if ($hayGlob) {
             Remove-ItemProperty -Path $kk -Name 'GlobalTimerResolutionRequests' -ErrorAction SilentlyContinue
-            $queda = (Get-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue) -or (Get-Process -Name 'BrioTimer' -ErrorAction SilentlyContinue) -or ($null -ne (Get-ItemProperty -Path $kk -ErrorAction SilentlyContinue).GlobalTimerResolutionRequests)
-            if ($queda) { Log 'FALLO' 'el temporizador no se pudo borrar del todo'; $code = 1 }
-            else { Log 'OK' 'verificado: temporizador borrado (Windows vuelve a su valor por defecto)' }
+            if ($null -ne (Get-ItemProperty -Path $kk -ErrorAction SilentlyContinue).GlobalTimerResolutionRequests) { Log 'FALLO' 'no se pudo borrar GlobalTimerResolutionRequests'; $code = 1 }
+            else { Log 'OK' 'verificado: GlobalTimerResolutionRequests borrado (Windows vuelve a su valor por defecto)' }
         }
+        elseif ($r -eq 5) { $code = 5 }
     }
 
-    'KBD_ON' { $code = Prog-Usuario-On 'BrioTeclado' $CodBrioTeclado 'destrabador de teclado' }
+    'KBD_ON' { $code = Fondo-On 'teclado' 'destrabador de teclado' }
 
-    'KBD_OFF' { $code = Prog-Usuario-Off 'BrioTeclado' 'destrabador de teclado' }
+    'KBD_OFF' { $code = Fondo-Off 'teclado' 'destrabador de teclado' }
 
-    'FOCO_ON' { $code = Prog-Usuario-On 'BrioFoco' $CodBrioFoco 'modo foco' }
+    'FOCO_ON' { $code = Fondo-On 'foco' 'modo foco' }
 
-    'FOCO_OFF' { $code = Prog-Usuario-Off 'BrioFoco' 'modo foco' }
+    'FOCO_OFF' { $code = Fondo-Off 'foco' 'modo foco' }
     'FSM_ON' { $code = Scm-On }
     'FSM_OFF' { $code = Scm-Off }
     'PTR_ON' { $code = Puntero-On ([int]$XDato) }
@@ -2719,46 +2932,9 @@ function Gaming-Act([string]$XAct, [string]$XDato) {
     'ESC_ON' { $code = Escala-On ([int]$XDato) }
     'ESC_OFF' { $code = Escala-Off }
 
-    'RAM_ON' {
-        $tn = 'BrioRAM'; $dir = Join-Path $env:ProgramData 'Brio'; $exe = Join-Path $dir 'BrioRAM.exe'
-        Proteger-Carpeta $dir
-        $t = Get-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue
-        if ($t -and ($t.State -eq 'Running') -and (Test-Path $exe) -and (Ver-Igual $exe $CodRam)) { Log 'OK' 'ya estaba: limpiador RAM corriendo'; $code = 5 }
-        else {
-            if ($t) { Stop-ScheduledTask -TaskName $tn; Unregister-ScheduledTask -TaskName $tn -Confirm:$false }
-            Get-Process -Name 'BrioRAM' -ErrorAction SilentlyContinue | Stop-Process -Force
-            if (-not (Test-Path $dir)) { New-Item -Path $dir -ItemType Directory -Force | Out-Null }
-            $cs = $CodRam
-            Esperar-Cierre 'BrioRAM'
-            # Si el programa ya es el de esta version, se usa ese (no hace falta compilarlo de nuevo).
-            # Si no, se borra el viejo antes de compilar: si quedara trabado, no se instala encima con la huella nueva.
-            if ((-not (Test-Path $exe)) -or (-not (Ver-Igual $exe $cs))) {
-                Remove-Item -LiteralPath $exe, ($exe + '.ver') -Force -ErrorAction SilentlyContinue
-                try { Add-Type -TypeDefinition $cs -Language CSharp -OutputAssembly $exe -OutputType WindowsApplication } catch { Log 'FALLO' ('Compilar RAM: ' + $_.Exception.Message); $code = 1 }
-            }
-            if (Test-Path $exe) {
-                $acc = New-ScheduledTaskAction -Execute $exe; $trg = New-ScheduledTaskTrigger -AtStartup; $pri = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest; $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero)
-                Register-ScheduledTask -TaskName $tn -Action $acc -Trigger $trg -Principal $pri -Settings $set -Force | Out-Null
-                Start-ScheduledTask -TaskName $tn
-                if (Esperar-Tarea $tn) { Ver-Guardar $exe $cs; Log 'OK' 'verificado: limpiador RAM (< 1024MB)' } else { Log 'FALLO' 'la tarea BrioRAM no quedo corriendo'; $code = 1 }
-            }
-        }
-    }
+    'RAM_ON' { $code = Fondo-On 'ram' 'limpiador de RAM (vacia la memoria en espera con menos de 1024 MB libres)' }
 
-    'RAM_OFF' {
-        $tn = 'BrioRAM'; $exe = Join-Path (Join-Path $env:ProgramData 'Brio') 'BrioRAM.exe'
-        $t = Get-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue
-        $p = Get-Process -Name 'BrioRAM' -ErrorAction SilentlyContinue
-        if ((-not $t) -and (-not $p) -and (-not (Test-Path $exe))) { Log 'OK' 'ya estaba: sin limpiador de RAM'; $code = 5 }
-        else {
-            if ($t) { Stop-ScheduledTask -TaskName $tn; Unregister-ScheduledTask -TaskName $tn -Confirm:$false }
-            Get-Process -Name 'BrioRAM' -ErrorAction SilentlyContinue | Stop-Process -Force
-            Esperar-Cierre 'BrioRAM'
-            Remove-Item -LiteralPath $exe, ($exe + '.ver') -Force -ErrorAction SilentlyContinue
-            if ((Get-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue) -or (Get-Process -Name 'BrioRAM' -ErrorAction SilentlyContinue)) { Log 'FALLO' 'el limpiador de RAM no se pudo borrar del todo'; $code = 1 }
-            else { Log 'OK' 'verificado: limpiador RAM borrado' }
-        }
-    }
+    'RAM_OFF' { $code = Fondo-Off 'ram' 'limpiador de RAM' }
 
     { $_ -eq 'CPU_ON' -or $_ -eq 'CPU_OFF' } {
         # Mismos valores que QuickCPU (modo AC): Core parking 100, Frequency scaling 0, Turbo boost 100, Performance 100
@@ -3236,7 +3412,7 @@ public static class SpiNative {
     }
 
     'AFI_ON' {
-        $tn = 'BrioAfinidad'; $dir = Join-Path $env:ProgramData 'Brio'; $exe = Join-Path $dir 'BrioAfinidad.exe'; $cfg = Join-Path $dir 'afinidad.txt'
+        $dir = Join-Path $env:ProgramData 'Brio'; $cfg = Join-Path $dir 'afinidad.txt'
         $pl = Afi-Plan
         Proteger-Carpeta $dir
         if (-not $pl.Ok) { Log 'OMITIDO' $pl.Motivo; Say ('  No se cambio nada: ' + $pl.Motivo + '.') 'Yellow'; $code = 2 }
@@ -3253,50 +3429,32 @@ public static class SpiNative {
                 Log 'INFO' ('Procesador: ' + $desc)
                 Afi-Mostrar $pl
                 $txt = (@(('juego=' + $pl.Juego), ('liviano=' + $pl.Liviano), ('fondo=' + $pl.Fondo), ('todo=' + $pl.Todo), ('juegos=' + ($pesados -join ',')), ('livianos=' + ($livianos -join ',')), ('apps=' + ($apps -join ',')), ('desc=' + $desc), ('detectados=' + ((Afi-DetectadosProcs) -join ',')), 'ver=3') -join "`r`n")
-                $t = Get-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue
                 $viejo = ''; if (Test-Path -LiteralPath $cfg) { $viejo = [string](Get-Content -LiteralPath $cfg -Raw) }
-                if ($t -and ($t.State -eq 'Running') -and (Test-Path $exe) -and (Ver-Igual $exe $CodAfi) -and ($viejo.Trim() -eq $txt.Trim())) {
-                    Log 'OK' 'ya estaba: afinidad corriendo con los mismos juegos y programas'; $code = 5
-                } else {
-                    if ($t) { Stop-ScheduledTask -TaskName $tn; Unregister-ScheduledTask -TaskName $tn -Confirm:$false }
-                    Get-Process -Name 'BrioAfinidad' -ErrorAction SilentlyContinue | Stop-Process -Force
-                    Esperar-Cierre 'BrioAfinidad'
+                $igual = ($viejo.Trim() -eq $txt.Trim())
+                if (-not $igual) {
                     if (-not (Test-Path $dir)) { New-Item -Path $dir -ItemType Directory -Force | Out-Null }
                     Proteger-Carpeta $dir
                     Set-Content -LiteralPath $cfg -Value $txt -Encoding ASCII
                     Log 'OK' ('juegos: ' + ($pesados -join ', '))
                     if ($livianos.Count -gt 0) { Log 'OK' ('juegos livianos: ' + ($livianos -join ', ')) }
                     Log 'OK' ('programas de fondo: ' + ($apps -join ', '))
-                    # Programa chico: cada 2 segundos mira que hay abierto y le vuelve a poner sus nucleos a cada juego si se los cambiaron
-                    # (CS2 y otros los vuelven a poner en todos al arrancar). Si el antitrampas no deja (Valorant, Fortnite), lo saltea.
-                    # Mientras haya un juego abierto, aunque sea uno protegido, lleva lo de fondo a sus nucleos; al cerrarlo, lo devuelve a todos.
-                    $cs = $CodAfi
-                    # Si el programa ya es el de esta version, se usa ese (solo cambio la lista de juegos, que lee de afinidad.txt)
-                    if ((-not (Test-Path $exe)) -or (-not (Ver-Igual $exe $cs))) {
-                        Remove-Item -LiteralPath $exe, ($exe + '.ver') -Force -ErrorAction SilentlyContinue
-                        try { Add-Type -TypeDefinition $cs -Language CSharp -OutputAssembly $exe -OutputType WindowsApplication } catch { Log 'FALLO' ('Compilar AFINIDAD: ' + $_.Exception.Message); $code = 1 }
-                    }
-                    if (Test-Path $exe) {
-                        $acc = New-ScheduledTaskAction -Execute $exe; $trg = New-ScheduledTaskTrigger -AtStartup; $pri = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest; $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero)
-                        Register-ScheduledTask -TaskName $tn -Action $acc -Trigger $trg -Principal $pri -Settings $set -Force | Out-Null
-                        Start-ScheduledTask -TaskName $tn
-                        if (Esperar-Tarea $tn) { Ver-Guardar $exe $cs; Log 'OK' ('verificado: afinidad corriendo - ' + $desc) } else { Log 'FALLO' 'la tarea BrioAfinidad no quedo corriendo'; $code = 1 }
-                    }
                 }
+                # BrioFondo mira cada 2 segundos que hay abierto y le vuelve a poner sus nucleos a cada juego si se los cambiaron
+                # (CS2 y otros los vuelven a poner en todos al arrancar). Si el antitrampas no deja (Valorant, Fortnite), lo saltea.
+                # Mientras haya un juego abierto, aunque sea uno protegido, lleva lo de fondo a sus nucleos; al cerrarlo, lo devuelve a todos.
+                # Lee afinidad.txt al arrancar: si la lista cambio, se reinicia.
+                $code = Fondo-On 'afinidad' ('afinidad - ' + $desc) (-not $igual)
             }
         }
     }
 
     'AFI_OFF' {
-        $tn = 'BrioAfinidad'; $dir = Join-Path $env:ProgramData 'Brio'; $exe = Join-Path $dir 'BrioAfinidad.exe'; $cfg = Join-Path $dir 'afinidad.txt'
-        $t = Get-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue
-        $p = Get-Process -Name 'BrioAfinidad' -ErrorAction SilentlyContinue
-        if ((-not $t) -and (-not $p) -and (-not (Test-Path $exe)) -and (-not (Test-Path $cfg))) { Log 'OK' 'ya estaba: sin afinidad puesta'; $code = 5 }
+        $dir = Join-Path $env:ProgramData 'Brio'; $cfg = Join-Path $dir 'afinidad.txt'
+        $r = Fondo-Off 'afinidad' 'afinidad'
+        if ($r -ge 1) { $code = 1 }
+        elseif (($r -eq 5) -and (-not (Test-Path -LiteralPath $cfg))) { $code = 5 }
         else {
-            if ($t) { Stop-ScheduledTask -TaskName $tn; Unregister-ScheduledTask -TaskName $tn -Confirm:$false }
-            Get-Process -Name 'BrioAfinidad' -ErrorAction SilentlyContinue | Stop-Process -Force
-            Esperar-Cierre 'BrioAfinidad'
-            # Lo que este abierto ahora vuelve a usar todos los nucleos.
+            # Lo que este abierto ahora vuelve a usar todos los nucleos (BrioFondo ya no los toca).
             if (Test-Path -LiteralPath $cfg) {
                 $c = @{}
                 foreach ($l in @(Get-Content -LiteralPath $cfg)) { $i = $l.IndexOf('='); if ($i -gt 0) { $c[$l.Substring(0, $i)] = $l.Substring($i + 1) } }
@@ -3307,10 +3465,7 @@ public static class SpiNative {
                     Log 'OK' 'lo que estaba abierto vuelve a usar todos los nucleos'
                 }
             }
-            Remove-Item -LiteralPath $exe, ($exe + '.ver') -Force -ErrorAction SilentlyContinue
             Remove-Item -LiteralPath $cfg -Force -ErrorAction SilentlyContinue
-            if ((Get-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue) -or (Get-Process -Name 'BrioAfinidad' -ErrorAction SilentlyContinue)) { Log 'FALLO' 'la afinidad no se pudo quitar del todo'; $code = 1 }
-            else { Log 'OK' 'verificado: afinidad quitada' }
         }
     }
 
@@ -3619,7 +3774,7 @@ $ListaOpciones = @(
     @{
         Id = 'afi'; Seccion = 'CPU Y PRIORIDAD'
         Q = '- Desea usar afinidad de CPU para tus juegos? (Juegos en los mejores nucleos y programas de fondo aparte; se detecta tu procesador)'
-        Hace = 'un programa chico en segundo plano pone tus juegos en los mejores nucleos y lleva Discord, Spotify y el navegador a otros.'
+        Hace = 'BrioFondo, el unico programa de Brio en segundo plano, pone tus juegos en los mejores nucleos y lleva Discord, Spotify y el navegador a otros.'
         Favor = 'lo de fondo no le roba nucleos al juego: frametimes mas parejos y menos tirones, sobre todo en Minecraft.'
         Contra = 'mientras jugas, lo de fondo anda un poco mas lento.'
         S = {
@@ -4102,7 +4257,7 @@ $ListaOpciones = @(
         Q = '- Desea que el reloj interno de Windows trabaje al minimo (aka. Timer Resolution)? (Se actualiza cada 0.5 ms: menos tirones y latencia)'
         Hace = 'deja el reloj interno de Windows (el que despierta a los programas) en 0.5 ms fijo para todo el sistema, en vez de los 15.6 ms de siempre: los juegos reciben el tiempo mas seguido y los frames salen mas parejos.'
         Favor = 'menos latencia y tiempos de frame mas parejos.'
-        Contra = 'mas consumo y calor, sobre todo en notebook.'
+        Contra = 'mas consumo y calor, sobre todo en notebook. Lo mantiene BrioFondo, el unico programa de Brio en segundo plano (arranca al iniciar sesion).'
         Saltar = {
             if ((Respuesta 'tr') -ne 'S') { return $false }
             # En Windows 10 (2004 o mas nuevo) cada programa tiene su propio temporizador: uno fijo para todo el sistema no llega a los juegos.
@@ -4141,7 +4296,7 @@ $ListaOpciones = @(
     @{
         Id = 'ram'; Seccion = 'LIMPIEZA DE RAM (STANDBY LIST)'
         Q = '- Desea activar la limpieza automatica de la memoria en espera? (Vacia la cache de la RAM cuando quedan menos de 1024 MB libres)'
-        Hace = 'un programa chico en segundo plano vacia la memoria en espera (archivos que Windows guarda en la RAM libre para volver a abrirlos rapido) cuando quedan menos de 1024 MB libres.'
+        Hace = 'BrioFondo, el unico programa de Brio en segundo plano, vacia la memoria en espera (archivos que Windows guarda en la RAM libre para volver a abrirlos rapido) cuando quedan menos de 1024 MB libres.'
         Favor = 'puede evitar tirones en los juegos que se traban cuando esa cache llena la RAM.'
         Contra = 'lo que estaba en esa cache se vuelve a leer del disco la proxima vez. En la mayoria de las PCs Windows ya libera esa memoria solo cuando un juego la pide.'
         S = {
@@ -4414,7 +4569,7 @@ $ListaOpciones = @(
     @{
         Id = 'dns'; Seccion = 'DNS'
         Q = '- Desea cambiar el DNS por el mas rapido para tu conexion, y que se cambie solo si deja de andar? (R vuelve al DNS que tenias)'
-        Hace = 'mide Cloudflare, Google, Quad9 y OpenDNS desde tu conexion y pone el mas rapido. Ademas deja una tarea de Windows que se ejecuta cuando la red cambia, cuando Windows detecta que no hay internet y una vez por hora: si el DNS se cayo, prueba los demas y cambia al mas rapido; si anda pero hay otro claramente mas rapido, se pasa a ese (nunca con un juego de tu lista abierto); si ninguno responde, vuelve a tu DNS de antes para descartar que sea la lista, y cuando la lista vuelve a andar la retoma.'
+        Hace = 'mide Cloudflare, Google, Quad9 y OpenDNS desde tu conexion y pone el mas rapido. Ademas deja una tarea de Windows que se ejecuta al prender la PC, cuando la red cambia, cuando Windows detecta que no hay internet y una vez por hora. Al prender la PC pasa al mas rapido de ese momento; si el DNS se cayo, prueba los demas y cambia al mas rapido; si anda pero hay otro claramente mas rapido, se pasa a ese (nunca con un juego de tu lista abierto); si ninguno responde, vuelve a tu DNS de antes para descartar que sea la lista, y cuando la lista vuelve a andar la retoma.'
         Favor = 'logins, matchmaking y paginas web cargan mas rapido, y si tu DNS se cae no te quedas sin paginas aunque tengas internet.'
         Contra = 'no baja el ping dentro de la partida. Deja una tarea programada de Windows (BrioDNS) que se borra al restaurar. Cuida las placas que cambio Brio y las que se conectan despues con el DNS automatico; si una tiene un DNS puesto a mano, no la toca.'
         S = {
@@ -4644,7 +4799,7 @@ $ListaOpciones = @(
     @{
         Id = 'vpf'; Seccion = 'MOUSE'
         Q = '- Desea fijar la velocidad del puntero de Windows segun la resolucion? (Elegis la velocidad base de 1 a 20; al bajar la resolucion se ajusta sola para que se sienta igual)'
-        Hace = 'un programa chico en segundo plano ajusta la velocidad del puntero de Windows cada vez que cambias de resolucion, para que el mouse se mueva lo mismo que en la resolucion nativa de tu monitor. Elegis la velocidad base de 1 a 20 (10 es la de Windows) y apaga la aceleracion del mouse. Solo afecta al puntero de Windows: los juegos con entrada directa (raw input) no se tocan.'
+        Hace = 'BrioFondo, el unico programa de Brio en segundo plano, ajusta la velocidad del puntero de Windows cada vez que cambias de resolucion, para que el mouse se mueva lo mismo que en la resolucion nativa de tu monitor. Elegis la velocidad base de 1 a 20 (10 es la de Windows) y apaga la aceleracion del mouse. Solo afecta al puntero de Windows: los juegos con entrada directa (raw input) no se tocan.'
         Favor = 'los juegos viejos, launchers y emuladores que usan el puntero de Windows se sienten parecidos a la resolucion nativa.'
         Contra = 'la velocidad cambia sola al cambiar de resolucion, tambien en el escritorio; no se usa junto con Mouse competitivo.'
         S = {
@@ -4674,7 +4829,7 @@ $ListaOpciones = @(
     @{
         Id = 'dtk'; Seccion = 'TECLADO'
         Q = '- Desea que el teclado se destrabe solo? (Un programa chico suelta Alt, Ctrl, Shift y Windows si quedan apretados; atajo Ctrl + Alt + K)'
-        Hace = 'un programa chico en segundo plano suelta Alt, Ctrl, Shift y Windows cuando quedan apretados sin que toques nada, y deja el atajo Ctrl + Alt + K para soltarlos y reiniciar la entrada de texto (ctfmon) cuando quieras.'
+        Hace = 'BrioFondo, el unico programa de Brio en segundo plano, suelta Alt, Ctrl, Shift y Windows cuando quedan apretados sin que toques nada, y deja el atajo Ctrl + Alt + K para soltarlos y reiniciar la entrada de texto (ctfmon) cuando quieras.'
         Favor = 'si el teclado se traba en plena partida (salen atajos al escribir, el mouse selecciona de mas), se arregla solo o con el atajo, sin salir del juego.'
         Contra = 'una tecla apretada mas de 30 segundos sin tocar nada mas se suelta sola.'
         S = {
@@ -4691,7 +4846,7 @@ $ListaOpciones = @(
     @{
         Id = 'foc'; Seccion = 'TECLADO'
         Q = '- Desea activar el Modo foco? (Mientras jugas se bloquea la tecla Windows y todos sus atajos, menos Win + Tab, Win + D y Win + Shift + Izquierda/Derecha; Ctrl + Alt + F lo bloquea siempre)'
-        Hace = 'un programa chico en segundo plano ignora la tecla Windows sola y TODOS sus atajos mientras hay un juego en pantalla completa. Si armas tu lista con "Editar juegos del Modo foco", actua solo mientras estas en uno de esos juegos, a pantalla completa o en ventana. Solo siguen andando 3 atajos: Win + Tab (vista de tareas), Win + D (muestra el escritorio, minimiza todo) y Win + Shift + Izquierda o Derecha (pasa la ventana al otro monitor). Con Ctrl + Alt + F lo hace siempre, hasta que repitas el atajo (suena un pitido).'
+        Hace = 'BrioFondo, el unico programa de Brio en segundo plano, ignora la tecla Windows sola y TODOS sus atajos mientras hay un juego en pantalla completa. Si armas tu lista con "Editar juegos del Modo foco", actua solo mientras estas en uno de esos juegos, a pantalla completa o en ventana. Solo siguen andando 3 atajos: Win + Tab (vista de tareas), Win + D (muestra el escritorio, minimiza todo) y Win + Shift + Izquierda o Derecha (pasa la ventana al otro monitor). Con Ctrl + Alt + F lo hace siempre, hasta que repitas el atajo (suena un pitido).'
         Favor = 'un toque sin querer a la tecla Windows ya no te saca de la partida ni abre el menu Inicio. Fuera de los juegos la tecla anda normal.'
         Contra = 'mientras actua no andan los otros atajos con Windows (Win + E, Win + Shift + S, Win + G...). Es un programa que mira el teclado: si un juego te da problemas, restablecelo.'
         S = {
