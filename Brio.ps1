@@ -9504,7 +9504,32 @@ function Aplicar-Lectura($s) {
     try { Actualizar-Viejos } catch { }
     $script:ProgViejos = @($viejos | Where-Object { $_ -in 'Gaming|afi', 'Gaming|ram', 'Gaming|tr', 'Gaming|dtk', 'Gaming|foc', 'Gaming|vpf' })
     if (($script:ProgViejos.Count -gt 0) -and (-not $script:ProgActualizados)) { $progTimer.Start() }
+    if (Test-Path -LiteralPath $script:FondoAvisoRuta) { $avisoTimer.Start() }
 }
+
+# Aviso que dejo BrioFondo (se cerro con un antitrampas activo y dice que parte es la mas probable): la notificacion puede
+# no verse con el juego en pantalla completa, asi que la app lo muestra una vez, apenas queda libre, y lo borra
+$script:FondoAvisoRuta = Join-Path $BrioDir 'fondo_aviso.txt'
+function Mostrar-AvisoFondo {
+    $f = $script:FondoAvisoRuta
+    if (-not (Test-Path -LiteralPath $f)) { return $false }
+    $l = @()
+    try { $l = @([IO.File]::ReadAllLines($f, [Text.Encoding]::UTF8)) } catch { }
+    # Si no se puede borrar, no se muestra: si no, saldria cada vez que se abre la app
+    try { Remove-Item -LiteralPath $f -Force -ErrorAction Stop } catch { return $false }
+    if ($l.Count -lt 3) { return $false }
+    $cuando = $l[0]
+    try { $cuando = ([datetime]::ParseExact($l[0], 'yyyy-MM-dd HH:mm', $null)).ToString('dd/MM HH:mm') } catch { }
+    Avisar $l[1] ($cuando + ' - ' + ((@($l | Select-Object -Skip 2)) -join ' '))
+    return $true
+}
+$avisoTimer = New-Object Windows.Threading.DispatcherTimer
+$avisoTimer.Interval = [TimeSpan]::FromSeconds(2)
+$avisoTimer.Add_Tick({
+    if ($script:Ocupado -or $script:Lectura -or ($win.OwnedWindows.Count -gt 0)) { return }
+    $avisoTimer.Stop()
+    try { [void](Mostrar-AvisoFondo) } catch { }
+})
 
 # Actualiza los programitas viejos apenas la app queda libre (sin carteles abiertos ni otra tarea corriendo).
 # Una vez por sesion: si fallara, no queda en un bucle; la tarjeta sigue diciendo "Desactualizada".
