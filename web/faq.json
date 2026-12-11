@@ -37,8 +37,8 @@
         "en": "Does Brío raise the mouse polling rate?"
       },
       "a": {
-        "es": "No: el polling lo decide cada mouse o joystick y se cambia en el programa de su marca (G Hub, Synapse, iCUE...). Lo que sí hace Brío es medirlo: en Herramientas, <b>Medir el polling de mouse y joystick</b> te dice cuántos Hz tiene cada uno y si conviene subirlo. Para jugar, lo habitual es 1000 Hz.",
-        "en": "No: each mouse or controller decides its polling rate, and you change it in its brand's software (G Hub, Synapse, iCUE...). What Brío does is measure it: in Tools, <b>Measure mouse and controller polling</b> tells you how many Hz each one has and whether it's worth raising. For gaming, 1000 Hz is the usual."
+        "es": "No: el polling lo decide cada mouse, teclado o joystick y se cambia en el programa de su marca (G Hub, Synapse, iCUE...). Lo que sí hace Brío es medirlo: en Herramientas, <b>Medir el polling de mouse, teclado y joystick</b> te dice cuántos Hz tiene cada uno, hasta cuántos puede y si conviene subirlo. Para jugar, lo habitual es 1000 Hz.",
+        "en": "No: each mouse, keyboard or controller decides its polling rate, and you change it in its brand's software (G Hub, Synapse, iCUE...). What Brío does is measure it: in Tools, <b>Measure mouse, keyboard and controller polling</b> tells you how many Hz each one has, how high it can go and whether it's worth raising. For gaming, 1000 Hz is the usual."
       }
     },
     {
