@@ -65,6 +65,11 @@ function Say([string]$msg, $color) {
     if ($script:XSalida) { try { $script:XSalida.WriteLine($msg) } catch { } }
     elseif ($script:XConsola) { if ($color) { Write-Host $msg -ForegroundColor $color } else { Write-Host $msg } }
 }
+# Avance dentro de una opcion larga (borrar caracteristicas, drivers, idiomas...): la app mueve la barra con cada paso
+# y muestra "(n de total)". Solo va al archivo que lee la app, nunca a la consola.
+function Paso([int]$hecho, [int]$total) {
+    if ($script:XSalida -and ($total -gt 0)) { try { $script:XSalida.WriteLine('XPASO|' + $hecho + '|' + $total) } catch { } }
+}
 # Abre y cierra el archivo donde escribe Say (para las partes que no usan Correr-Opciones, como la limpieza)
 function Abrir-Salida([string]$s) {
     if (-not $s) { return }

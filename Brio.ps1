@@ -9221,6 +9221,18 @@ function Actualizar-Progreso {
     if ($dns -and $dns.Fin) { if (-not $script:DnsFinHora) { $script:DnsFinHora = Get-Date }; $script:DnsUlt = $dns }
     if ((-not $dns) -and $script:DnsUlt -and (((Get-Date) - $script:DnsFinHora).TotalSeconds -lt 8)) { Mostrar-Dns $script:DnsUlt } else { Mostrar-Dns $dns }
     if ($dns) { $sub = $(if ($dns.Fin) { 0.95 } else { 0.95 * ($dns.Hechos + $(if ($dns.Probando) { 0.5 } else { 0 })) / $DnsNombres.Count }) }
+    # Opciones largas (borrar caracteristicas, drivers, idiomas, apps...): el script avisa cada paso con XPASO|hechos|total
+    # y la barra avanza con cada uno, con "(n de total)" al lado del nombre. Solo cuentan los avisos de la opcion de ahora.
+    elseif (($ms.Count -gt $listas) -and (-not $fin)) {
+        $pm = [regex]::Matches($txt.Substring($ms[$listas].Index), '(?m)^XPASO\|(\d+)\|(\d+)')
+        if ($pm.Count -gt 0) {
+            $ph = [int]$pm[$pm.Count - 1].Groups[1].Value; $pt = [int]$pm[$pm.Count - 1].Groups[2].Value
+            if ($pt -gt 0) {
+                $sub = 0.95 * [math]::Min($ph, $pt) / $pt
+                $act += ' (' + [math]::Min($ph + 1, $pt) + ' ' + (Con-Enie 'de') + ' ' + $pt + ')'
+            }
+        }
+    }
     $base = $C.Hechos + $n + $sub
     Poner-Progreso (($base / $C.Total) * 0.97) (Con-Enie ((Con-Enie 'Cambio') + ' ' + $num + ' ' + (Con-Enie 'de') + ' ' + $C.Total + '  -  ' + $act))
 }
