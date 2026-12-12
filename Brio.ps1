@@ -108,27 +108,6 @@ function Abrir-Normal([string]$que) {
     catch { try { Start-Process $que } catch { } }
 }
 
-# Hiber: devuelve el zip del ultimo release que corresponde al navegador predeterminado de Windows.
-# Chrome, Brave, Vivaldi y demas Chromium bajan el zip de Chrome. Si falla algo, abre la pagina del release.
-function Url-Hiber {
-    $pag = 'https://github.com/011Xuca/hiber/releases/latest'
-    $nav = 'chrome'
-    try {
-        $id = [string](Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice' -ErrorAction Stop).ProgId
-        if ($id -match 'Firefox') { $nav = 'firefox' } elseif ($id -match 'MSEdge') { $nav = 'edge' } elseif ($id -match 'Opera') { $nav = 'opera' }
-    } catch { }
-    try {
-        try { [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12 } catch { }
-        $wc = New-Object Net.WebClient
-        $wc.Headers['User-Agent'] = 'Brio'
-        $rel = $wc.DownloadString('https://api.github.com/repos/011Xuca/hiber/releases/latest') | ConvertFrom-Json
-        $as = @($rel.assets | Where-Object { ([string]$_.name) -match ('^hiber-' + $nav + '-[\d.]+\.zip$') })[0]
-        $url = [string]$as.browser_download_url
-        if ($url.StartsWith('https://github.com/011Xuca/hiber/releases/download/')) { return $url }
-    } catch { }
-    return $pag
-}
-
 try {
 
 $AppPath = $PSCommandPath
@@ -779,10 +758,17 @@ function Leer-Wifi {
     $global:XWifi = $r; $global:XWifiLeido = $true
     return $r
 }
-# Un valor del plan de energia activo (lo que guarda powercfg); $null si nunca se cambio (queda el de fabrica)
+# Un valor del plan de energia activo. Primero lo que guarda el registro (rapido); si el plan nunca se cambio no hay nada
+# guardado y usa el valor de fabrica (por ejemplo, Alto rendimiento ya viene sin suspenderse): ese se le pregunta a powercfg.
+# Antes quedaba $null y la tarjeta decia "Sin aplicar" aunque el plan ya estuviera como pide la opcion.
 function Plan-Valor([string]$sub, [string]$set, [string]$cual) {
     if (-not $global:XPlan) { return $null }
-    return (Leer-Reg ('HKLM:\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes\' + $global:XPlan + '\' + $sub + '\' + $set) $cual)
+    $v = Leer-Reg ('HKLM:\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes\' + $global:XPlan + '\' + $sub + '\' + $set) $cual
+    if ($null -ne $v) { return $v }
+    $o = (& powercfg.exe /q $global:XPlan $sub $set 2>$null | Out-String)
+    $m = @([regex]::Matches($o, ':\s*0x([0-9a-fA-F]{8})\s*$', 'Multiline'))
+    if ($m.Count -lt 2) { return $null }
+    return [Convert]::ToInt64($m[$(if ($cual -eq 'DCSettingIndex') { $m.Count - 1 } else { $m.Count - 2 })].Groups[1].Value, 16)
 }
 
 # Concentradores y aparatos USB que Windows puede apagar para ahorrar energia (opcion usb; igual que en Gaming.ps1)
@@ -7577,9 +7563,9 @@ $AppsRec = @(
         Texto = 'compila antes de jugar los shaders del juego que elijas, asi no da tirones ni bajones de FPS en las primeras partidas. Anda con NVIDIA y AMD.' },
     [pscustomobject]@{ Sec = 'Juegos y video'; Color = '#60A5FA'; Icono = 0xE8AF; Nombre = 'Parsec'; Critica = $false; Url = 'https://parsec.app/downloads'
         Texto = 'usa tu PC a distancia y juga desde otra compu con muy poco retraso. Tambien deja que un amigo se sume por internet a tus juegos de a dos en la misma pantalla. Pide crear una cuenta.' },
-    [pscustomobject]@{ Sec = 'Hardware y temperaturas'; Color = '#60A5FA'; Icono = 0xE839; Nombre = 'Pulso'; Critica = $false; Url = 'https://github.com/011Xuca/pulso/releases/latest/download/Pulso.exe'
+    [pscustomobject]@{ Sec = 'Hardware y temperaturas'; Color = '#60A5FA'; Icono = 0xE839; Nombre = 'Pulso'; Critica = $false; Url = 'https://xuca.app/pulso/'
         Texto = 'vigila tu PC desde la bandeja: cortes de internet y lag, USB que se desconectan, que te baja los FPS mientras jugas, que tan caliente esta tu PC y errores como pantalla negra o pantallazo azul. Te dice que fue y que probar. Se actualiza sola y casi no gasta nada.' },
-    [pscustomobject]@{ Sec = 'Hardware y temperaturas'; Color = '#60A5FA'; Icono = 0xE774; Nombre = 'Hiber'; Critica = $false; Url = 'https://github.com/011Xuca/hiber'
+    [pscustomobject]@{ Sec = 'Hardware y temperaturas'; Color = '#60A5FA'; Icono = 0xE774; Nombre = 'Hiber'; Critica = $false; Url = 'https://xuca.app/hiber/'
         Texto = 'extension de navegador que duerme las pestanas que no usas, bloquea anuncios (incluido YouTube) y recorta RAM, CPU y red. Anda en Chrome, Edge, Brave, Opera y Firefox.' },
     [pscustomobject]@{ Sec = 'Hardware y temperaturas'; Color = '#60A5FA'; Icono = 0xE9D9; Nombre = 'HWiNFO'; Critica = $false; Url = 'https://www.hwinfo.com/download/'
         Texto = 'muestra en detalle temperaturas, voltajes y ventiladores. Esencial para saber si tu PC se esta calentando de mas.' },
@@ -7656,7 +7642,7 @@ function Nueva-AppRec($a) {
     $b.Tag = $a
     $b.Add_Click({
         $x = $this.Tag
-        try { Abrir-Normal $(if ($x.Nombre -eq 'Hiber') { Url-Hiber } else { $x.Url }); $ui.Estado.Text = (Con-Enie ('Se abrio la descarga de ' + $x.Nombre + ' en tu navegador.')) }
+        try { Abrir-Normal $x.Url; $ui.Estado.Text = (Con-Enie ('Se abrio la descarga de ' + $x.Nombre + ' en tu navegador.')) }
         catch { Avisar 'Descargar' 'No se pudo abrir el navegador.' }
     })
     $fila.Children.Add($b) | Out-Null
