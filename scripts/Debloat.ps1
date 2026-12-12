@@ -1355,8 +1355,27 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
         Stop-Process -Name "ms-teams", "msteams" -Force -ErrorAction SilentlyContinue
         if ($quiereOd) { Stop-Process -Name 'OneDrive' -Force -ErrorAction SilentlyContinue }
         Esperar-Cierre 'OneDrive', 'ms-teams', 'msteams' 2000
-        $odExes = @(($env:LOCALAPPDATA + '\Microsoft\OneDrive\OneDrive.exe'), ($env:ProgramFiles + '\Microsoft OneDrive\OneDrive.exe'), (${env:ProgramFiles(x86)} + '\Microsoft OneDrive\OneDrive.exe'), ($env:LOCALAPPDATA + '\Microsoft\OneDrive\OneDrive.App.exe'))
+        # El programa es OneDrive.exe. OneDrive.App.exe (la ventana nueva de OneDrive) a veces queda despues de desinstalarlo:
+        # cuenta para saber si OneDrive estuvo (y revisar antes tus carpetas), pero no para decir que "sigue instalado";
+        # se borra con los restos.
+        $odProg = @(($env:LOCALAPPDATA + '\Microsoft\OneDrive\OneDrive.exe'), ($env:ProgramFiles + '\Microsoft OneDrive\OneDrive.exe'), (${env:ProgramFiles(x86)} + '\Microsoft OneDrive\OneDrive.exe'))
+        $odExes = @($odProg) + @(($env:LOCALAPPDATA + '\Microsoft\OneDrive\OneDrive.App.exe'))
         $odHabia = $quiereOd -and (@($odExes | Where-Object { Test-Path -LiteralPath $_ }).Count -gt 0)
+        # Cierra todo lo que corre desde las carpetas de OneDrive (OneDrive, OneDrive.App, el actualizador...): si alguno
+        # queda abierto, el desinstalador no puede borrar sus archivos
+        $pararOd = {
+            $rz = @(($env:LOCALAPPDATA + '\Microsoft\OneDrive'), ($env:ProgramFiles + '\Microsoft OneDrive'), (${env:ProgramFiles(x86)} + '\Microsoft OneDrive'))
+            $vivos = @(Get-Process -ErrorAction SilentlyContinue | Where-Object {
+                    $pp = $null; try { $pp = [string]$_.Path } catch { }
+                    ($_.ProcessName -in 'OneDrive', 'OneDrive.App') -or ($pp -and (@($rz | Where-Object { $pp.StartsWith($_ + '\', [StringComparison]::OrdinalIgnoreCase) }).Count -gt 0))
+                })
+            if ($vivos.Count -gt 0) {
+                $nom = @($vivos | ForEach-Object { $_.ProcessName } | Select-Object -Unique)
+                foreach ($pv in $vivos) { try { Stop-Process -Id $pv.Id -Force -ErrorAction Stop } catch { } }
+                Esperar-Cierre $nom 3000
+                Log 'INFO' ('procesos de OneDrive cerrados: ' + ($nom -join ', '))
+            }
+        }
         # Si Escritorio/Documentos/Imagenes viven en OneDrive o hay archivos solo en la nube, no se desinstala ni se limpia nada (se perderia el acceso)
         $odProtege = ''; $odRedirigidas = $false
         if ($quiereOd) {
@@ -1430,8 +1449,9 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
                 if ($odTodos) { & $sumarOd $ws '/uninstall /allusers' }
             }
             if ($setups.Count -eq 0) { Log 'INFO' 'no se encontro el desinstalador de OneDrive' }
+            if (@($odProg | Where-Object { Test-Path -LiteralPath $_ }).Count -gt 0) { & $pararOd }
             foreach ($s in $setups) {
-                if (@($odExes | Where-Object { Test-Path -LiteralPath $_ }).Count -eq 0) { break }
+                if (@($odProg | Where-Object { Test-Path -LiteralPath $_ }).Count -eq 0) { break }
                 # Como mucho 2 minutos: si el desinstalador se cuelga, la app no queda esperando para siempre
                 try {
                     $pu = Start-Process -FilePath $s[0] -ArgumentList $s[1] -WindowStyle Hidden -PassThru -ErrorAction Stop
@@ -1440,9 +1460,9 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
                 } catch { Log 'INFO' ('desinstalador de OneDrive: ' + $_.Exception.Message) }
                 Esperar-Cierre 'OneDrive', 'OneDriveSetup' 2000
                 # El desinstalador termina antes de que se borren sus archivos: se espera hasta 15 segundos
-                for ($w = 0; ($w -lt 15) -and (@($odExes | Where-Object { Test-Path -LiteralPath $_ }).Count -gt 0); $w++) { Start-Sleep -Seconds 1 }
+                for ($w = 0; ($w -lt 15) -and (@($odProg | Where-Object { Test-Path -LiteralPath $_ }).Count -gt 0); $w++) { Start-Sleep -Seconds 1 }
             }
-            $odQueda = @($odExes | Where-Object { Test-Path -LiteralPath $_ })
+            $odQueda = @($odProg | Where-Object { Test-Path -LiteralPath $_ })
             if ($odQueda.Count -eq 0) {
                 Log 'OK' 'verificado: OneDrive desinstalado (tus archivos de la carpeta OneDrive no se tocan)'
             } else {
@@ -1461,15 +1481,15 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
         # Restos de OneDrive (solo con el programa ya fuera): paquete OneDriveSync, carpetas tecnicas, tareas programadas y accesos del menu Inicio.
         # NUNCA se toca la carpeta de tus archivos (%OneDrive%, por ejemplo C:\Users\<usuario>\OneDrive) ni nada dentro de ella.
         $odRestosHechos = 0; $odRestosQuedan = @()
-        if ($quiereOd -and (-not $odProtege) -and (@($odExes | Where-Object { Test-Path -LiteralPath $_ }).Count -eq 0)) {
+        if ($quiereOd -and (-not $odProtege) -and (@($odProg | Where-Object { Test-Path -LiteralPath $_ }).Count -eq 0)) {
             $pkOd = @(Get-AppxPackage -AllUsers -Name 'Microsoft.OneDriveSync' -ErrorAction SilentlyContinue)
             if ($pkOd.Count -gt 0) {
                 [void](Quitar-Protegida 'Microsoft.OneDriveSync')
                 if (@(Get-AppxPackage -AllUsers -Name 'Microsoft.OneDriveSync' -ErrorAction SilentlyContinue).Count -eq 0) { $odRestosHechos++ } else { $odRestosQuedan += 'paquete Microsoft.OneDriveSync (se termina al reiniciar)' }
             }
             $raizUsr = $(if ($env:OneDrive) { ([string]$env:OneDrive).TrimEnd('\') } else { '' })
-            # Si OneDrive.exe sigue vivo, se cierra igual que arriba antes de borrar sus carpetas
-            if (Get-Process -Name 'OneDrive' -ErrorAction SilentlyContinue) { Stop-Process -Name 'OneDrive' -Force -ErrorAction SilentlyContinue; Esperar-Cierre 'OneDrive' 2000 }
+            # Si algo de OneDrive sigue abierto (por ejemplo OneDrive.App), se cierra antes de borrar sus carpetas
+            & $pararOd
             foreach ($dr in @((Join-Path $env:LOCALAPPDATA 'Microsoft\OneDrive'), (Join-Path $env:LOCALAPPDATA 'OneDrive'), (Join-Path $env:ProgramData 'Microsoft OneDrive'), (Join-Path $env:APPDATA 'Microsoft\OneDrive'), ($env:SystemDrive + '\OneDriveTemp'))) {
                 if (-not (Test-Path -LiteralPath $dr)) { continue }
                 $itd = Get-Item -LiteralPath $dr -Force -ErrorAction SilentlyContinue
@@ -2670,33 +2690,34 @@ $ListaOpciones = @(
             Opt-Fin 'Compresion de memoria activa'
         }
         R = {
-            # Windows la trae prendida. Si Brio la prendio (o prendio SysMain), vuelve a como estaba antes de aplicarla.
-            # Si ya venia prendida, no hay nada que volver atras: se avisa, porque la tarjeta sigue diciendo "Ya aplicado".
+            # Si Brio la prendio y anoto como estaban la compresion y SysMain, vuelve a eso.
+            # Si no hay nada anotado (venia prendida de Windows, o se aplico con una version vieja de Brio), Restablecer la
+            # apaga y la tarjeta pasa a "Sin aplicar": es lo que espera quien toca Restablecer. Se vuelve a prender aplicandola.
             Opt-Ini 'Compresion de memoria (restaurar)'
             $fa = Join-Path $env:ProgramData 'Brio\compresion_antes.txt'
             $antes = @{}
             if (Test-Path -LiteralPath $fa) { foreach ($l in @(Get-Content -LiteralPath $fa -ErrorAction SilentlyContinue)) { $i = $l.IndexOf('='); if ($i -gt 0) { $antes[$l.Substring(0, $i)] = $l.Substring($i + 1).Trim() } } }
-            if ($antes.Count -eq 0) {
-                Ya-Estaba
-                Log 'OK' 'la compresion de memoria ya venia prendida en Windows y Brio no la cambio: queda prendida'
-                if ($env:XR_XRES -eq '1') { Say 'XRES|aviso|La compresion de memoria viene prendida en Windows y Brio no la cambio: restablecerla es dejarla prendida, por eso sigue diciendo Ya aplicado.' }
-            } else {
-                if ($antes['compresion'] -eq '0') {
-                    try { Disable-MMAgent -MemoryCompression -ErrorAction Stop } catch { }
+            $sinNota = ($antes.Count -eq 0)
+            if ($sinNota -or ($antes['compresion'] -eq '0')) {
+                $mm = $false
+                try { $mm = [bool](Get-MMAgent -ErrorAction Stop).MemoryCompression } catch { }
+                if (-not $mm) { Ya-Estaba; Log 'OK' 'ya estaba: compresion de memoria apagada' }
+                else {
+                    try { Disable-MMAgent -MemoryCompression -ErrorAction Stop } catch { Log 'FALLO' ('Disable-MMAgent: ' + $_.Exception.Message) }
                     $mm = $true
                     try { $mm = [bool](Get-MMAgent -ErrorAction Stop).MemoryCompression } catch { }
-                    Res (-not $mm) 'compresion de memoria apagada, como estaba antes de aplicarla (termina de apagarse al reiniciar)'
+                    Res (-not $mm) $(if ($sinNota) { 'compresion de memoria apagada (termina de apagarse al reiniciar)' } else { 'compresion de memoria apagada, como estaba antes de aplicarla (termina de apagarse al reiniciar)' })
                     $script:Reinicio = $true
                 }
-                $sm = [string]$antes['sysmain']
-                if ($sm -match '^[234]$') {
-                    $modo = @{ '2' = 'auto'; '3' = 'demand'; '4' = 'disabled' }[$sm]
-                    Svc 'SysMain' $modo $sm
-                    if ($sm -eq '4') { Svc-Parar 'SysMain' }
-                }
-                Remove-Item -LiteralPath $fa -Force -ErrorAction SilentlyContinue
             }
-            Opt-Fin 'Compresion de memoria como estaba antes de aplicarla'
+            $sm = [string]$antes['sysmain']
+            if ($sm -match '^[234]$') {
+                $modo = @{ '2' = 'auto'; '3' = 'demand'; '4' = 'disabled' }[$sm]
+                Svc 'SysMain' $modo $sm
+                if ($sm -eq '4') { Svc-Parar 'SysMain' }
+            }
+            Remove-Item -LiteralPath $fa -Force -ErrorAction SilentlyContinue
+            Opt-Fin $(if ($sinNota) { 'Compresion de memoria apagada' } else { 'Compresion de memoria como estaba antes de aplicarla' })
         }
     },
     @{
