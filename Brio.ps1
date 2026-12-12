@@ -1256,7 +1256,8 @@ $Chequeos = @{
     'Debloat|edge'  = { @(@((${env:ProgramFiles(x86)} + '\Microsoft\Edge\Application\msedge.exe'), ($env:ProgramFiles + '\Microsoft\Edge\Application\msedge.exe')) | Where-Object { Test-Path -LiteralPath $_ }).Count -eq 0 }
     'Debloat|chr'   = { @(@(($env:ProgramFiles + '\Google\Chrome\Application\chrome.exe'), (${env:ProgramFiles(x86)} + '\Google\Chrome\Application\chrome.exe'), ($env:LOCALAPPDATA + '\Google\Chrome\Application\chrome.exe')) | Where-Object { Test-Path -LiteralPath $_ }).Count -gt 0 }
     'Gaming|ms'     = { ((Leer-Reg 'HKCU:\Control Panel\Mouse' 'MouseSpeed') -eq '0') -and ((Leer-Reg 'HKCU:\Control Panel\Mouse' 'MouseThreshold1') -eq '0') }
-    'Gaming|tk'     = { (Leer-Reg 'HKCU:\Control Panel\Accessibility\StickyKeys' 'Flags') -eq '506' }
+    # Con los atajos apagados pero el de la Lupa (Win + "+") prendido, es la opcion de antes: sale "Desactualizada"
+    'Gaming|tk'     = { if ((Leer-Reg 'HKCU:\Control Panel\Accessibility\StickyKeys' 'Flags') -ne '506') { $false } elseif ((Leer-Reg 'HKCU:\Software\Microsoft\ScreenMagnifier' 'ShortcutKeyEnabled') -eq 0) { $true } else { 'vieja' } }
     'Gaming|du'     = { (Leer-Reg 'HKCU:\Software\Microsoft\Multimedia\Audio' 'UserDuckingPreference') -eq 3 }
     'Gaming|mae'    = { $b = 'Registry::HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Capture\'; $m = @(Get-ChildItem $b -ErrorAction SilentlyContinue | Where-Object { ((Get-ItemProperty -LiteralPath $_.PSPath -ErrorAction SilentlyContinue).DeviceState -eq 1) -and (Test-Path -LiteralPath ($_.PSPath + '\FxProperties')) }); ($m.Count -gt 0) -and (@($m | Where-Object { (Get-ItemProperty -LiteralPath ($_.PSPath + '\FxProperties') -ErrorAction SilentlyContinue).'{1da5d803-d492-4edd-8c23-e0c0ffee7f0e},5' -ne 1 }).Count -eq 0) }
     # Junta fgb (ventana activa) y mm (MMCSS): con una sola parte (la opcion vieja) sale "Desactualizada"

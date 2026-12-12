@@ -295,7 +295,7 @@ Contra: the speed changes by itself when you change resolution, on the desktop t
 
 [Gaming tk]
 Titulo: No accessibility shortcuts
-Hace: turns off the accessibility shortcuts that turn on by accident while gaming: Shift 5 times, right Shift for 8 seconds, Num Lock for 5 seconds, Alt+Shift+Num Lock (mouse keys), Alt+Shift+Print Screen (high contrast) and Win+Ctrl+Enter (Narrator).
+Hace: turns off the accessibility shortcuts that turn on by accident while gaming: Shift 5 times, right Shift for 8 seconds, Num Lock for 5 seconds, Alt+Shift+Num Lock (mouse keys), Alt+Shift+Print Screen (high contrast), Win+Ctrl+Enter (Narrator) and Win + "+" (Magnifier).
 Favor: it doesn't kick you out of the game mid-match or change the colors of the whole screen.
 Contra: if you use any of these features for accessibility, turn it on manually from Settings.
 
