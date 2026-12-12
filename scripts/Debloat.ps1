@@ -405,6 +405,20 @@ function Test-AvOn {
     return (($s.RealTimeProtectionEnabled -eq $true) -and ($s.BehaviorMonitorEnabled -eq $true) -and ($s.IoavProtectionEnabled -eq $true) -and ($s.OnAccessProtectionEnabled -eq $true) -and ($m.MAPSReporting -ne 0))
 }
 
+# Otros antivirus prendidos (Avast, ESET, Kaspersky...), segun Seguridad de Windows. Con uno activo, Defender queda en pausa a proposito.
+# productState: el segundo byte dice si esta prendido (0x10 o 0x11 = si).
+function Av-Terceros {
+    $l = @()
+    try {
+        foreach ($p in @(Get-CimInstance -Namespace 'root/SecurityCenter2' -ClassName AntiVirusProduct -ErrorAction Stop)) {
+            $n = [string]$p.displayName
+            if ((-not $n) -or ($n -match '(?i)windows defender|microsoft defender') -or ([string]$p.pathToSignedReportingExe -match '(?i)windows defender')) { continue }
+            if (('{0:X6}' -f [int]$p.productState).Substring(2, 2) -in '10', '11') { $l += $n }
+        }
+    } catch { }
+    return @($l | Select-Object -Unique)
+}
+
 function Test-Blank($u) {
     $tok = [IntPtr]::Zero
     $r = [XucaWin.Lg]::LogonUser($u, '.', '', 2, 0, [ref]$tok)
@@ -801,17 +815,50 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
                 try { & $o.S } catch { Log 'FALLO' ($o.N + ': ' + $_.Exception.Message); $code = 1 }
             }
             Start-Service -Name WinDefend -ErrorAction SilentlyContinue
-            Start-Sleep -Seconds 2
-            $s = Get-MpComputerStatus
+            # Defender tarda unos segundos en tomar los cambios (mas si recien se borraron las politicas que lo apagaban):
+            # se espera hasta 20 segundos en vez de 2, que no alcanzaban
+            $s = $null
+            for ($i = 0; $i -lt 10; $i++) {
+                Start-Sleep -Seconds 2
+                try { $s = Get-MpComputerStatus -ErrorAction Stop } catch { $s = $null }
+                if ($s -and ($s.RealTimeProtectionEnabled -eq $true) -and ($s.BehaviorMonitorEnabled -eq $true) -and ($s.IoavProtectionEnabled -eq $true) -and ($s.OnAccessProtectionEnabled -eq $true)) { break }
+            }
             $vf = @(
                 @{ N = 'proteccion en tiempo real'; V = ($s.RealTimeProtectionEnabled -eq $true) },
                 @{ N = 'monitoreo de comportamiento'; V = ($s.BehaviorMonitorEnabled -eq $true) },
                 @{ N = 'analisis de descargas'; V = ($s.IoavProtectionEnabled -eq $true) },
                 @{ N = 'proteccion de acceso'; V = ($s.OnAccessProtectionEnabled -eq $true) }
             )
-            foreach ($c in $vf) {
-                if ($c.V) { Log 'OK' ('verificado: ' + $c.N + ' encendida') }
-                else { Log 'FALLO' ($c.N + ' no se encendio'); $code = 1 }
+            $apag = @($vf | Where-Object { -not $_.V })
+            foreach ($c in @($vf | Where-Object { $_.V })) { Log 'OK' ('verificado: ' + $c.N + ' encendida') }
+            if ($apag.Count -gt 0) {
+                $otros = @(Av-Terceros)
+                $modo = $(if ($s) { [string]$s.AMRunningMode } else { '' })
+                $svc = Get-Service -Name WinDefend -ErrorAction SilentlyContinue
+                if (($otros.Count -gt 0) -or ($modo -match '(?i)passive|pasivo')) {
+                    # Con otro antivirus activo, Windows deja Defender en pausa a proposito: la proteccion en tiempo real la da ese antivirus
+                    $quien = $(if ($otros.Count -gt 0) { $otros -join ', ' } else { 'otro antivirus' })
+                    Log 'OK' ('la proteccion en tiempo real la da ' + $quien + ': con otro antivirus activo, Windows deja Defender en pausa. Si lo desinstalas, Defender se prende solo')
+                    if ($otros.Count -gt 0) { Say ('XMSG|Antivirus activo: ' + $quien) }
+                    Say 'XMSG|Con otro antivirus activo, Windows deja Defender en pausa y te protege ese. Las politicas que apagaban Defender ya se quitaron: si desinstalas ese antivirus, Defender se prende solo.'
+                } elseif ((-not $s) -or (-not $svc) -or ([string]$svc.Status -ne 'Running') -or ($modo -match '(?i)not running')) {
+                    # Defender estaba apagado del todo (servicio frenado): con las politicas ya quitadas, arranca al reiniciar
+                    Log 'PENDIENTE' 'Defender estaba apagado del todo: con las politicas ya quitadas, se prende al reiniciar la PC'
+                    Say 'XMSG|Defender estaba apagado del todo: ya se quitaron las politicas que lo apagaban y se prende al reiniciar la PC. Si despues de reiniciar sigue apagado, toca de nuevo Restaurar el antivirus.'
+                    $script:Reinicio = $true
+                    $code = 6
+                } else {
+                    $bloq = @()
+                    foreach ($n in 'DisableRealtimeMonitoring', 'DisableBehaviorMonitoring', 'DisableOnAccessProtection', 'DisableIOAVProtection') {
+                        $pv = Reg-Leer 'HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection' $n
+                        if ($pv -and ([string]$pv.Valor -eq '1')) { $bloq += $n }
+                    }
+                    $pista = $(if ($bloq.Count -gt 0) { ' (sigue la politica ' + ($bloq -join ', ') + ': la puso tu organizacion u otro programa)' } else { ' (modo de Defender: ' + $modo + ')' })
+                    foreach ($c in $apag) { Log 'FALLO' ($c.N + ' no se encendio' + $pista) }
+                    Say 'XMSG|Defender no se dejo prender del todo. Abri Seguridad de Windows > Proteccion antivirus y contra amenazas y prendelo desde ahi; si dice que lo administra tu organizacion u otro programa, ese lo tiene apagado.'
+                    $script:FalloAnotado = $true
+                    $code = 1
+                }
             }
         }
     }
@@ -1357,25 +1404,49 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
         } elseif (-not $odHabia) {
             Log 'INFO' 'OneDrive ya no esta instalado: se revisan sus restos'
         } else {
-            # El desinstalador oficial, el de 64 y el de 32 bits (System32 y SysWOW64), y si no esta, el que anoto el propio OneDrive
-            $setups = @(@(("$env:SystemRoot\System32\OneDriveSetup.exe"), ("$env:SystemRoot\SysWOW64\OneDriveSetup.exe")) | Where-Object { Test-Path -LiteralPath $_ } | ForEach-Object { , @($_, '/uninstall') })
-            if ($setups.Count -eq 0) {
-                foreach ($uk in 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\OneDriveSetup.exe', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\OneDriveSetup.exe', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\OneDriveSetup.exe') {
-                    $us = [string](Get-ItemProperty -Path $uk -ErrorAction SilentlyContinue).UninstallString
-                    if ($us -match '^\s*"?([^"]*OneDriveSetup\.exe)"?\s*(.*)$') { $setups = @(, @($Matches[1], $(if ($Matches[2]) { $Matches[2] } else { '/uninstall' }))); break }
+            # Desinstaladores, del mas exacto al mas general:
+            #   1) el que anoto el propio OneDrive (es el de su version y trae /allusers si esta instalado para todos)
+            #   2) el OneDriveSetup.exe que viene dentro de su carpeta (en Program Files va con /allusers)
+            #   3) el de Windows (System32 y SysWOW64). Es una version vieja: si OneDrive esta en Program Files (para todos
+            #      los usuarios, como viene en muchas PCs nuevas) solo lo saca con /allusers. Antes se probaba este primero y
+            #      sin /allusers, por eso a veces "OneDrive sigue instalado".
+            $setups = New-Object System.Collections.Generic.List[object]
+            $vistosOd = @{}
+            $sumarOd = { param($exe, $args0) if ($exe -and (Test-Path -LiteralPath $exe) -and (-not $vistosOd.ContainsKey(($exe + '|' + $args0).ToLower()))) { $vistosOd[($exe + '|' + $args0).ToLower()] = $true; $setups.Add(@($exe, $args0)) } }
+            foreach ($uk in 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\OneDriveSetup.exe', 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\OneDriveSetup.exe', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\OneDriveSetup.exe') {
+                $us = [string](Get-ItemProperty -Path $uk -ErrorAction SilentlyContinue).UninstallString
+                if ($us -match '^\s*"?([^"]*OneDriveSetup\.exe)"?\s*(.*)$') { & $sumarOd $Matches[1] $(if ($Matches[2].Trim()) { $Matches[2].Trim() } else { '/uninstall' }) }
+            }
+            $odTodos = (Test-Path -LiteralPath ($env:ProgramFiles + '\Microsoft OneDrive\OneDrive.exe')) -or (Test-Path -LiteralPath (${env:ProgramFiles(x86)} + '\Microsoft OneDrive\OneDrive.exe'))
+            foreach ($cd in @(($env:LOCALAPPDATA + '\Microsoft\OneDrive'), ($env:ProgramFiles + '\Microsoft OneDrive'), (${env:ProgramFiles(x86)} + '\Microsoft OneDrive'))) {
+                if (-not (Test-Path -LiteralPath $cd)) { continue }
+                $enPf = (-not $cd.StartsWith($env:LOCALAPPDATA, [StringComparison]::OrdinalIgnoreCase))
+                foreach ($f in @(Get-ChildItem -LiteralPath $cd -Filter 'OneDriveSetup.exe' -File -Recurse -Depth 1 -Force -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending)) {
+                    & $sumarOd $f.FullName $(if ($enPf) { '/uninstall /allusers' } else { '/uninstall' })
                 }
+            }
+            foreach ($ws in ("$env:SystemRoot\System32\OneDriveSetup.exe"), ("$env:SystemRoot\SysWOW64\OneDriveSetup.exe")) {
+                & $sumarOd $ws '/uninstall'
+                if ($odTodos) { & $sumarOd $ws '/uninstall /allusers' }
             }
             if ($setups.Count -eq 0) { Log 'INFO' 'no se encontro el desinstalador de OneDrive' }
             foreach ($s in $setups) {
                 if (@($odExes | Where-Object { Test-Path -LiteralPath $_ }).Count -eq 0) { break }
                 # Como mucho 2 minutos: si el desinstalador se cuelga, la app no queda esperando para siempre
-                try { $pu = Start-Process -FilePath $s[0] -ArgumentList $s[1] -WindowStyle Hidden -PassThru -ErrorAction Stop; if (-not $pu.WaitForExit(120000)) { Log 'INFO' ('el desinstalador de OneDrive sigue abierto: ' + $s[0]) } } catch { Log 'INFO' ('desinstalador de OneDrive: ' + $_.Exception.Message) }
+                try {
+                    $pu = Start-Process -FilePath $s[0] -ArgumentList $s[1] -WindowStyle Hidden -PassThru -ErrorAction Stop
+                    if (-not $pu.WaitForExit(120000)) { Log 'INFO' ('el desinstalador de OneDrive sigue abierto: ' + $s[0]) }
+                    else { Log 'INFO' ('desinstalador de OneDrive: ' + $s[0] + ' ' + $s[1] + ' (codigo ' + $pu.ExitCode + ')') }
+                } catch { Log 'INFO' ('desinstalador de OneDrive: ' + $_.Exception.Message) }
                 Esperar-Cierre 'OneDrive', 'OneDriveSetup' 2000
+                # El desinstalador termina antes de que se borren sus archivos: se espera hasta 15 segundos
+                for ($w = 0; ($w -lt 15) -and (@($odExes | Where-Object { Test-Path -LiteralPath $_ }).Count -gt 0); $w++) { Start-Sleep -Seconds 1 }
             }
-            if (@($odExes | Where-Object { Test-Path -LiteralPath $_ }).Count -eq 0) {
+            $odQueda = @($odExes | Where-Object { Test-Path -LiteralPath $_ })
+            if ($odQueda.Count -eq 0) {
                 Log 'OK' 'verificado: OneDrive desinstalado (tus archivos de la carpeta OneDrive no se tocan)'
             } else {
-                Log 'FALLO' 'OneDrive sigue instalado'
+                Log 'FALLO' ('OneDrive sigue instalado: ' + ($odQueda -join ', ') + ' (se probaron ' + $setups.Count + ' desinstaladores, detalle arriba)')
                 $code = 1
             }
         }
@@ -2574,11 +2645,21 @@ $ListaOpciones = @(
         Contra = 'usa un poco de CPU al comprimir. Con 16 GB o mas casi no cambia nada. No va junto con "Apagar la precarga de programas (SysMain)", que la apaga: si marcas las dos, la app te pregunta cual dejar.'
         S = {
             Opt-Ini 'Compresion de memoria'
+            $mm = $false
+            try { $mm = [bool](Get-MMAgent -ErrorAction Stop).MemoryCompression } catch { }
+            # Como estaba antes de que Brio la tocara (compresion y el inicio de SysMain): Restablecer vuelve a eso.
+            # Solo se anota si algo va a cambiar, y nunca se pisa lo anotado la primera vez.
+            $smAntes = Reg-Leer 'HKLM\SYSTEM\CurrentControlSet\Services\SysMain' 'Start'
+            $fa = Join-Path $env:ProgramData 'Brio\compresion_antes.txt'
+            if (((-not $mm) -or ($smAntes -and ([int64]$smAntes.Valor -eq 4))) -and (-not (Test-Path -LiteralPath $fa))) {
+                try {
+                    if (-not (Test-Path -LiteralPath (Split-Path -Parent $fa))) { New-Item -ItemType Directory -Path (Split-Path -Parent $fa) -Force | Out-Null }
+                    Set-Content -LiteralPath $fa -Value @(('compresion=' + $(if ($mm) { '1' } else { '0' })), ('sysmain=' + $(if ($smAntes) { [string]$smAntes.Valor } else { '' }))) -Encoding ASCII
+                } catch { }
+            }
             # La compresion necesita SysMain: se prende primero (si estaba apagado por la opcion SysMain y Prefetch de Gaming)
             Svc 'SysMain' 'auto' '2'
             Svc-Arrancar 'SysMain'
-            $mm = $false
-            try { $mm = [bool](Get-MMAgent -ErrorAction Stop).MemoryCompression } catch { }
             if ($mm) { Ya-Estaba; Log 'OK' 'ya estaba: compresion de memoria activa' }
             else {
                 try { Enable-MMAgent -MemoryCompression -ErrorAction Stop } catch { Log 'FALLO' ('Enable-MMAgent: ' + $_.Exception.Message) }
@@ -2589,10 +2670,33 @@ $ListaOpciones = @(
             Opt-Fin 'Compresion de memoria activa'
         }
         R = {
-            # Windows la trae prendida: restablecer es dejarla como esta
+            # Windows la trae prendida. Si Brio la prendio (o prendio SysMain), vuelve a como estaba antes de aplicarla.
+            # Si ya venia prendida, no hay nada que volver atras: se avisa, porque la tarjeta sigue diciendo "Ya aplicado".
             Opt-Ini 'Compresion de memoria (restaurar)'
-            Ya-Estaba
-            Opt-Fin 'Compresion de memoria como viene en Windows (prendida)'
+            $fa = Join-Path $env:ProgramData 'Brio\compresion_antes.txt'
+            $antes = @{}
+            if (Test-Path -LiteralPath $fa) { foreach ($l in @(Get-Content -LiteralPath $fa -ErrorAction SilentlyContinue)) { $i = $l.IndexOf('='); if ($i -gt 0) { $antes[$l.Substring(0, $i)] = $l.Substring($i + 1).Trim() } } }
+            if ($antes.Count -eq 0) {
+                Ya-Estaba
+                Log 'OK' 'la compresion de memoria ya venia prendida en Windows y Brio no la cambio: queda prendida'
+                if ($env:XR_XRES -eq '1') { Say 'XRES|aviso|La compresion de memoria viene prendida en Windows y Brio no la cambio: restablecerla es dejarla prendida, por eso sigue diciendo Ya aplicado.' }
+            } else {
+                if ($antes['compresion'] -eq '0') {
+                    try { Disable-MMAgent -MemoryCompression -ErrorAction Stop } catch { }
+                    $mm = $true
+                    try { $mm = [bool](Get-MMAgent -ErrorAction Stop).MemoryCompression } catch { }
+                    Res (-not $mm) 'compresion de memoria apagada, como estaba antes de aplicarla (termina de apagarse al reiniciar)'
+                    $script:Reinicio = $true
+                }
+                $sm = [string]$antes['sysmain']
+                if ($sm -match '^[234]$') {
+                    $modo = @{ '2' = 'auto'; '3' = 'demand'; '4' = 'disabled' }[$sm]
+                    Svc 'SysMain' $modo $sm
+                    if ($sm -eq '4') { Svc-Parar 'SysMain' }
+                }
+                Remove-Item -LiteralPath $fa -Force -ErrorAction SilentlyContinue
+            }
+            Opt-Fin 'Compresion de memoria como estaba antes de aplicarla'
         }
     },
     @{

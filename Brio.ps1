@@ -7926,17 +7926,95 @@ function Pedir([string]$url, [int]$espera) {
     $rq.Timeout = $espera; $rq.ReadWriteTimeout = $espera; $rq.UserAgent = 'Brio'
     return $rq.GetResponse()
 }
+function Pedir-Texto([string]$url, [int]$espera) {
+    $rs = Pedir $url $espera
+    try { $sr = New-Object IO.StreamReader($rs.GetResponseStream(), [Text.Encoding]::UTF8); return $sr.ReadToEnd() } finally { $rs.Close() }
+}
+# Codigo de error segun el tipo de falla de red, para saber que paso sin adivinar.
+# PowerShell envuelve el error de .NET ("Excepcion al llamar a GetResponse..."): se busca el WebException de adentro.
+function Codigo-Error($ex) {
+    $w = $ex
+    while ($w -and (-not ($w -is [Net.WebException]))) { $w = $w.InnerException }
+    if (-not $w) { return 'CFG-OTRO' }
+    switch ($w.Status.ToString()) {
+        'ProtocolError' {
+            $h = 0; try { $h = [int]$w.Response.StatusCode } catch { }
+            $quedan = $null; $reint = $null
+            try { $quedan = $w.Response.Headers['X-RateLimit-Remaining']; $reint = $w.Response.Headers['Retry-After'] } catch { }
+            # GitHub deja pedir la lista 60 veces por hora por conexion (sin cuenta): con la conexion compartida se gasta rapido
+            if ((($h -eq 403) -or ($h -eq 429)) -and (($quedan -eq '0') -or $reint)) { return 'CFG-LIMITE' }
+            return ('CFG-HTTP' + $h)
+        }
+        'Timeout' { return 'CFG-TIMEOUT' }
+        'NameResolutionFailure' { return 'CFG-DNS' }
+        'ConnectFailure' { return 'CFG-CONEXION' }
+        'TrustFailure' { return 'CFG-TLS' }
+        'SecureChannelFailure' { return 'CFG-TLS' }
+        'ProxyNameResolutionFailure' { return 'CFG-PROXY' }
+    }
+    return 'CFG-RED'
+}
+function Mensaje-Error($ex) {
+    $w = $ex
+    while ($w -and (-not ($w -is [Net.WebException]))) { $w = $w.InnerException }
+    if ($w) { return $w.Message }
+    return $ex.Message
+}
+$PatronCfg = '^[A-Za-z0-9]+(-[A-Za-z0-9]+)*-[Cc][Oo][Nn][Ff][Ii][Gg]$'
+function Nueva-Cfg([string]$n, [string]$desc, [string]$rama) {
+    $partes = foreach ($p in ($n -split '-')) { $p.Substring(0, 1).ToUpper() + $p.Substring(1) }
+    return @{ Repo = $n; Nombre = ($partes -join ' '); Desc = $desc; Rama = $rama }
+}
 try {
     if ($sync.Modo -eq 'lista') {
-        $rs = Pedir ('https://api.github.com/users/' + $sync.Usuario + '/repos?per_page=100&nc=' + [DateTime]::UtcNow.Ticks) 8000
-        try { $sr = New-Object IO.StreamReader($rs.GetResponseStream(), [Text.Encoding]::UTF8); $json = $sr.ReadToEnd() } finally { $rs.Close() }
         $lista = New-Object Collections.ArrayList
-        foreach ($r in (ConvertFrom-Json $json)) {
-            $n = [string]$r.name
-            if ($r.fork -or ($n -notmatch '^[A-Za-z0-9]+(-[A-Za-z0-9]+)*-[Cc][Oo][Nn][Ff][Ii][Gg]$')) { continue }
-            $partes = foreach ($p in ($n -split '-')) { $p.Substring(0, 1).ToUpper() + $p.Substring(1) }
-            $rama = $(if ($r.default_branch) { [string]$r.default_branch } else { 'main' })
-            [void]$lista.Add(@{ Repo = $n; Nombre = ($partes -join ' '); Desc = [string]$r.description; Rama = $rama })
+        $fallo = $null
+        # 1) La API de GitHub (trae la rama de cada repo)
+        try {
+            $json = Pedir-Texto ('https://api.github.com/users/' + $sync.Usuario + '/repos?per_page=100&nc=' + [DateTime]::UtcNow.Ticks) 8000
+            foreach ($r in (ConvertFrom-Json $json)) {
+                $n = [string]$r.name
+                if ($r.fork -or ($n -notmatch $PatronCfg)) { continue }
+                [void]$lista.Add((Nueva-Cfg $n ([string]$r.description) $(if ($r.default_branch) { [string]$r.default_branch } else { '' })))
+            }
+        } catch { $fallo = $_.Exception }
+        # 2) Si la API no deja (limite por hora, bloqueo): la pagina publica de tus repos, que no tiene ese limite
+        if ($fallo) {
+            try {
+                $html = Pedir-Texto ('https://github.com/' + $sync.Usuario + '?tab=repositories&type=source&q=config') 12000
+                $vistos = @{}
+                foreach ($trozo in ($html -split '(?i)<li\b')) {
+                    $m = [regex]::Match($trozo, '(?i)href="/' + [regex]::Escape($sync.Usuario) + '/([^"/?#]+)"[^>]*itemprop="name codeRepository"')
+                    if (-not $m.Success) { continue }
+                    $n = [Net.WebUtility]::HtmlDecode($m.Groups[1].Value)
+                    if (($n -notmatch $PatronCfg) -or $vistos.ContainsKey($n)) { continue }
+                    $vistos[$n] = $true
+                    $d = [regex]::Match($trozo, '(?is)itemprop="description"[^>]*>(.*?)</p>')
+                    $desc = $(if ($d.Success) { ([Net.WebUtility]::HtmlDecode(($d.Groups[1].Value -replace '<[^>]+>', '')) -replace '\s+', ' ').Trim() } else { '' })
+                    # Sin la rama: se baja la rama principal del repo (HEAD)
+                    [void]$lista.Add((Nueva-Cfg $n $desc ''))
+                }
+                # La pagina cambio y no se encontro ningun repo: mejor el error de la API que una lista vacia
+                if ($lista.Count -eq 0) { throw $fallo }
+                $sync.Nota = ((Codigo-Error $fallo) + ': ' + (Mensaje-Error $fallo) + ' (se uso la pagina de GitHub)')
+                $fallo = $null
+            } catch { if (-not $fallo) { $fallo = $_.Exception } }
+        }
+        if ($fallo) {
+            # 3) Sin GitHub: la ultima lista que se pudo leer, si hay
+            $previa = $null
+            try { if ($sync.Cache -and [IO.File]::Exists($sync.Cache)) { $previa = @((ConvertFrom-Json ([IO.File]::ReadAllText($sync.Cache, [Text.Encoding]::UTF8))) | ForEach-Object { $_ }) } } catch { }
+            if ($previa.Count -gt 0) {
+                foreach ($c in $previa) { if ([string]$c.Repo -match $PatronCfg) { [void]$lista.Add((Nueva-Cfg ([string]$c.Repo) ([string]$c.Desc) ([string]$c.Rama))) } }
+                $sync.Nota = ((Codigo-Error $fallo) + ': ' + (Mensaje-Error $fallo) + ' (se mostro la ultima lista guardada)')
+                $sync.DeCache = $true
+            } else { throw $fallo }
+        } elseif ($sync.Cache) {
+            try {
+                $dc = Split-Path -Parent $sync.Cache
+                if (-not [IO.Directory]::Exists($dc)) { [void][IO.Directory]::CreateDirectory($dc) }
+                [IO.File]::WriteAllText($sync.Cache, (ConvertTo-Json @($lista | ForEach-Object { [pscustomobject]$_ }) -Compress), (New-Object Text.UTF8Encoding($false)))
+            } catch { }
         }
         $sync.Lista = @($lista | Sort-Object { $_.Nombre })
     } else {
@@ -7944,8 +8022,9 @@ try {
         [void][IO.Directory]::CreateDirectory($tmp)
         try {
             $zip = Join-Path $tmp 'repo.zip'
-            $rama = (@([string]$sync.Rama -split '/') | ForEach-Object { [uri]::EscapeDataString($_) }) -join '/'
-            $rs = Pedir ('https://github.com/' + $sync.Usuario + '/' + [uri]::EscapeDataString($sync.Repo) + '/archive/refs/heads/' + $rama + '.zip') 20000
+            # Sin rama conocida (la lista salio de la pagina de GitHub): HEAD es la rama principal del repo
+            $rama = $(if ([string]$sync.Rama) { 'refs/heads/' + ((@([string]$sync.Rama -split '/') | ForEach-Object { [uri]::EscapeDataString($_) }) -join '/') } else { 'HEAD' })
+            $rs = Pedir ('https://github.com/' + $sync.Usuario + '/' + [uri]::EscapeDataString($sync.Repo) + '/archive/' + $rama + '.zip') 20000
             # Tope de 500 MB: una config nunca pesa tanto, asi no se llena el disco si algo sale mal
             $tope = 500MB
             try {
@@ -7975,24 +8054,7 @@ try {
         } finally { Remove-Item -LiteralPath $tmp -Recurse -Force -ErrorAction SilentlyContinue }
     }
 } catch {
-    # Codigo de error segun el tipo de falla de red, para saber que paso sin adivinar
-    $e = $_.Exception; $cod = 'CFG-OTRO'
-    if ($e -is [Net.WebException]) {
-        $cod = switch ($e.Status.ToString()) {
-            'ProtocolError' {
-                $h = [int]$e.Response.StatusCode
-                if (($h -eq 403) -and ($e.Response.Headers['X-RateLimit-Remaining'] -eq '0')) { 'CFG-LIMITE' } else { 'CFG-HTTP' + $h }
-            }
-            'Timeout' { 'CFG-TIMEOUT' }
-            'NameResolutionFailure' { 'CFG-DNS' }
-            'ConnectFailure' { 'CFG-CONEXION' }
-            'TrustFailure' { 'CFG-TLS' }
-            'SecureChannelFailure' { 'CFG-TLS' }
-            'ProxyNameResolutionFailure' { 'CFG-PROXY' }
-            default { 'CFG-RED' }
-        }
-    }
-    $sync.Codigo = $cod; $sync.Error = $e.Message
+    $sync.Codigo = (Codigo-Error $_.Exception); $sync.Error = (Mensaje-Error $_.Exception)
 }
 $sync.Listo = $true
 '@
@@ -8001,7 +8063,9 @@ $cfgTimer = New-Object Windows.Threading.DispatcherTimer
 $cfgTimer.Interval = [TimeSpan]::FromMilliseconds(100)
 
 function Cfg-Iniciar($sync) {
-    $sync.Usuario = $CfgUsuario; $sync.Listo = $false; $sync.Error = $null
+    $sync.Usuario = $CfgUsuario; $sync.Listo = $false; $sync.Error = $null; $sync.Nota = $null
+    # Ultima lista que se pudo leer: se muestra si GitHub no contesta
+    $sync.Cache = Join-Path $BrioDir 'configs.json'
     $ps = [powershell]::Create()
     [void]$ps.AddScript($CodigoCfg).AddArgument($sync)
     $script:CfgRun = @{ PS = $ps; Handle = $ps.BeginInvoke(); Sync = $sync }
@@ -8158,21 +8222,27 @@ $cfgTimer.Add_Tick({
     try { $u.PS.Dispose() } catch { }
     $script:CfgRun = $null
     $bRecargar.IsEnabled = $true
-    if ($s.Error) {
-        # Queda en logs\app_errores.txt con el codigo, para poder pedirselo a quien tenga el problema
+    if ($s.Error -or $s.Nota) {
+        # Queda en logs\app_errores.txt con el codigo, para poder pedirselo a quien tenga el problema.
+        # Nota = la API de GitHub fallo pero la lista salio igual (de la pagina de GitHub o de la ultima guardada)
         try {
             $d = Join-Path $Scripts 'logs'
             if (-not (Test-Path -LiteralPath $d)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
-            Add-Content -LiteralPath (Join-Path $d 'app_errores.txt') -Value ('[' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '] configs (' + $s.Modo + ') ' + $s.Codigo + ': ' + $s.Error) -Encoding UTF8
+            Add-Content -LiteralPath (Join-Path $d 'app_errores.txt') -Value ('[' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '] configs (' + $s.Modo + ') ' + $(if ($s.Error) { $s.Codigo + ': ' + $s.Error } else { $s.Nota })) -Encoding UTF8
         } catch { }
     }
     if ($s.Modo -eq 'lista') {
         if ($s.Error) {
             # Si fallo, al volver a entrar a la pagina se prueba de nuevo
             $script:CfgCargadas = $false
-            Cfg-Mensaje 0xE783 'No se pudo conectar con GitHub' ('Revisa tu internet y toca Recargar.' + "`n`n" + 'Codigo de error: ' + $s.Codigo + "`n" + $s.Error + "`n" + 'Quedo anotado en la carpeta de logs (app_errores.txt).') '#F28B82'
+            $qhacer = $(if ($s.Codigo -eq 'CFG-LIMITE') { 'GitHub limita cuantas veces por hora se puede pedir la lista desde tu conexion. Proba de nuevo en un rato.' } else { 'Revisa tu internet y toca Recargar.' })
+            Cfg-Mensaje 0xE783 'No se pudo conectar con GitHub' ($qhacer + "`n`n" + 'Codigo de error: ' + $s.Codigo + "`n" + $s.Error + "`n" + 'Quedo anotado en la carpeta de logs (app_errores.txt).') '#F28B82'
             if ($script:Pagina -eq 'Adicional') { Desplegar $spA }
-        } else { Mostrar-Configs $s.Lista }
+        } else {
+            # La ultima lista guardada: al volver a entrar a la pagina se prueba GitHub de nuevo
+            if ($s.DeCache) { $script:CfgCargadas = $false }
+            Mostrar-Configs $s.Lista
+        }
         return
     }
     $b = $script:CfgBoton; $script:CfgBoton = $null
@@ -9311,24 +9381,34 @@ $script:LecturaAviso = ''
 $script:LecturaTrabada = $false
 
 # $fondo: se lee sin mostrar nada (al abrir la app, mientras estas en Inicio), asi Debloat y Gaming abren al toque
-function Refrescar-Estado([scriptblock]$despues, [bool]$fondo = $false) {
+# $solo: despues de aplicar o restablecer se vuelven a leer solo esas opciones (claves 'Gaming|afi'); las demas tarjetas quedan
+# como estaban. Sin $solo se lee todo (al abrir la app y con "Volver a leer los ajustes").
+function Refrescar-Estado([scriptblock]$despues, [bool]$fondo = $false, [string[]]$solo = $null) {
+    # Si todavia no se leyo Windows entero, no hay con que completar lo demas: se lee todo
+    if (($null -ne $solo) -and (-not $script:Leido)) { $solo = $null }
     if ($script:Lectura) {
         # Ya se esta leyendo de fondo y algo pide leer de nuevo (por ejemplo, terminaste de aplicar): al terminar se vuelve a leer
-        if ($script:LecturaFondo -and (-not $fondo)) { $script:LecturaOtraVez = $true; $script:DespuesLectura = $despues; Mostrar-LecturaFondo }
+        if ($script:LecturaFondo -and (-not $fondo)) { $script:LecturaOtraVez = $true; $script:LecturaOtraSolo = $solo; $script:DespuesLectura = $despues; Mostrar-LecturaFondo }
         return
     }
     $script:DespuesLectura = $despues
     $script:LecturaFondo = $fondo
+    $parcial = ($null -ne $solo)
     if (-not $fondo) {
         Bloquear $true
-        Mostrar-Carga 'Leyendo como esta tu Windows' $true
+        Mostrar-Carga $(if ($parcial) { 'Revisando lo que cambiaste' } else { 'Leyendo como esta tu Windows' }) $true
     }
     $lista = @()
     foreach ($k in @($script:Pills.Keys)) {
         if (-not $Chequeos.ContainsKey($k)) { continue }
+        if ($parcial -and ($solo -notcontains $k)) { continue }
         $lista += @{ Clave = $k; Titulo = [string]$TitulosChequeo[$k]; Codigo = $Chequeos[$k].ToString() }
     }
-    $sync = [hashtable]::Synchronized(@{ Info = $null; Hecho = 0; Total = ($lista.Count + 5); Paso = ''; Listo = $false; Resultados = $null; Prio = @(); TareaAfi = $false; FuncCpu = $FuncCpu; Cpu = $null; FuncJuegos = $FuncJuegos; Juegos = $null; EsperaMs = $LecturaEsperaMs; Saltar = @($script:LecturaSaltar) })
+    # Leyendo solo lo que cambiaste no se buscan juegos nuevos: si aparece uno, se suma a tu lista y se vuelve a aplicar
+    # la prioridad y la afinidad, que no tocaste. Eso queda para la lectura entera.
+    $sync = [hashtable]::Synchronized(@{ Info = $null; Hecho = 0; Total = ($lista.Count + 5); Paso = ''; Listo = $false; Resultados = $null; Prio = @(); TareaAfi = $false; FuncCpu = $FuncCpu; Cpu = $null; FuncJuegos = $(if ($parcial) { '' } else { $FuncJuegos }); Juegos = $null; EsperaMs = $LecturaEsperaMs; Saltar = @($script:LecturaSaltar) })
+    $sync.Solo = $parcial
+    $sync.Titulos = @($lista | ForEach-Object { $_.Titulo })
     $sync.Parcial = [hashtable]::Synchronized(@{}); $sync.EnCurso = [hashtable]::Synchronized(@{})
     $sync.SinRespuesta = [Collections.ArrayList]::Synchronized((New-Object Collections.ArrayList))
     if ($fondo -and (-not $script:LecturaMarcada)) { Marca-Inicio 'empieza la lectura de Windows' }
@@ -9356,6 +9436,8 @@ $lecturaTimer.Add_Tick({
     $s = $l.Sync
     if (-not $script:LecturaFondo) {
         $paso = $(if ($s.Paso) { (Traducir 'Revisando: ') + (Traducir ([string]$s.Paso)) } else { '' })
+        # Leyendo solo lo que cambiaste: abajo salen solo esas opciones (los pasos de los datos de la PC no se nombran)
+        if ($s.Solo -and (@($s.Titulos) -notcontains [string]$s.Paso)) { $paso = $null }
         Poner-Progreso (0.95 * $s.Hecho / [math]::Max($s.Total, 1)) $paso
     }
     if (-not $l.Handle.IsCompleted) {
@@ -9375,7 +9457,8 @@ $lecturaTimer.Add_Tick({
     }
     $script:Lectura = $null
     # Mientras se leia de fondo aplicaste algo: lo leido puede estar viejo, se lee otra vez
-    if ($script:LecturaOtraVez) { $script:LecturaOtraVez = $false; Refrescar-Estado $script:DespuesLectura; return }
+    if ($script:LecturaOtraVez) { $script:LecturaOtraVez = $false; $sol = $script:LecturaOtraSolo; $script:LecturaOtraSolo = $null; Refrescar-Estado $script:DespuesLectura $false $sol; return }
+    $script:UltLecturaSolo = [bool]$s.Solo
     Aplicar-Lectura $s
     if (-not $script:LecturaMarcada) {
         $script:LecturaMarcada = $true
@@ -9397,7 +9480,8 @@ $lecturaTimer.Add_Tick({
         $f = $script:DespuesLectura
         $script:DespuesLectura = $null
         if ($f) { & $f }
-        if (($script:JuegosNuevos -gt 0) -and (-not $script:Ocupado)) {
+        # Despues de aplicar (lectura solo de lo que cambiaste) no se aplica nada mas por su cuenta
+        if (($script:JuegosNuevos -gt 0) -and (-not $script:Ocupado) -and (-not $script:UltLecturaSolo)) {
             $nn = $script:JuegosNuevos; $script:JuegosNuevos = 0
             Aplicar-ListaActiva $true $true
             if (-not $script:Ocupado) { $ui.Estado.Text = (Con-Enie ('Se sumaron ' + $nn + ' juegos nuevos instalados a tu lista.')) }
@@ -9413,7 +9497,7 @@ function Cortar-Lectura($s) {
     try { $sin = @($s.SinRespuesta) + @($s.EnCurso.Keys) } catch { }
     if ($sin.Count -eq 0) { $sin = @('lectura principal') }
     try { [IO.File]::WriteAllLines((Join-Path $env:ProgramData 'Brio\tiempos_lectura.txt'), [string[]]@(('Lectura de Windows cortada (' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + ')'), ('Sin respuesta: ' + ($sin -join ', ')))) } catch { }
-    return @{ Resultados = $res; Info = $s.Info; Juegos = $s.Juegos; Cpu = $s.Cpu; Prio = @($s.Prio); TareaAfi = $s.TareaAfi; SinRespuesta = $sin }
+    return @{ Resultados = $res; Info = $s.Info; Juegos = $s.Juegos; Cpu = $s.Cpu; Prio = @($s.Prio); TareaAfi = $s.TareaAfi; SinRespuesta = $sin; Solo = $s.Solo }
 }
 
 # Lo que cambia la afinidad y la Game Bar con TU procesador (lo calcula el .bat de gaming)
@@ -9452,11 +9536,22 @@ function Aplicar-Lectura($s) {
     try { Actualizar-Insignias } catch { }
     $script:DrvFalta = @{}
     if ($s.Info -and $s.Info.DrvFalta) { foreach ($k in $s.Info.DrvFalta.Keys) { if (-not $script:NoDisp.ContainsKey($k)) { $script:DrvFalta[$k] = $s.Info.DrvFalta[$k] } } }
-    $script:Estados = @{}
-    $viejos = @()
+    # Lectura solo de lo que cambiaste: las demas opciones no se leyeron y quedan como estaban
+    $solo = [bool]$s.Solo
+    if ((-not $solo) -or ($null -eq $script:Estados)) { $script:Estados = @{} }
+    $viejos = @($(if ($solo) { @($script:Viejas | Where-Object { $_ -and (-not ($res -and $res.ContainsKey($_))) }) }))
     $apl = 0; $tot = 0
     $porPag = @{}
     foreach ($k in @($script:Pills.Keys)) {
+        if ($solo -and (-not ($res -and $res.ContainsKey($k)))) {
+            # No se volvio a leer: su tarjeta no se toca, solo cuenta para los totales
+            $est = $script:Estados[$k]
+            $pg = ($k -split '\|')[0]
+            if (-not $porPag.ContainsKey($pg)) { $porPag[$pg] = @{ A = 0; T = 0; N = 0 } }
+            if ($script:NoDisp.ContainsKey($k)) { $porPag[$pg].N++ }
+            elseif ($null -ne $est) { $porPag[$pg].T++; $tot++; if ($est) { $porPag[$pg].A++; $apl++ } }
+            continue
+        }
         $est = $null
         if ($res -and $res.ContainsKey($k)) { $est = $res[$k] }
         # Contador: queda aplicada cuando no falta nada
@@ -9511,8 +9606,11 @@ function Aplicar-Lectura($s) {
     $script:Viejas = @($viejos)
     try { Actualizar-IconosViejas } catch { }
     try { Actualizar-Viejos } catch { }
-    $script:ProgViejos = @($viejos | Where-Object { $_ -in 'Gaming|afi', 'Gaming|ram', 'Gaming|tr', 'Gaming|dtk', 'Gaming|foc', 'Gaming|vpf' })
-    if (($script:ProgViejos.Count -gt 0) -and (-not $script:ProgActualizados)) { $progTimer.Start() }
+    # Eso solo con la lectura entera: despues de aplicar algo no se pone a actualizar otras cosas por su cuenta
+    if (-not $solo) {
+        $script:ProgViejos = @($viejos | Where-Object { $_ -in 'Gaming|afi', 'Gaming|ram', 'Gaming|tr', 'Gaming|dtk', 'Gaming|foc', 'Gaming|vpf' })
+        if (($script:ProgViejos.Count -gt 0) -and (-not $script:ProgActualizados)) { $progTimer.Start() }
+    }
     if (Test-Path -LiteralPath $script:FondoAvisoRuta) { $avisoTimer.Start() }
 }
 
@@ -9946,7 +10044,26 @@ function Limpiar-Variables {
 
 function Correr($tareas, [bool]$reinicio, [string]$tituloCarga) {
     $total = 0; foreach ($t in $tareas) { $total += [int]$t.Cambios }
-    $script:Corrida = @{ Reinicio = $reinicio; PideReinicio = $false; Total = [math]::Max($total, 1); Hechos = 0; Fallos = 0; Liberado = ''; Libre = [int64]0; Apps = (New-Object System.Collections.Generic.List[string]); Inicio = (New-Object System.Collections.Generic.List[string]); Msgs = (New-Object System.Collections.Generic.List[string]); Titulos = @(); Dns = ''; Drivers = $null; Tipo = $tareas[0].Tipo; Oculta = $false }
+    # Las opciones que toca esta corrida (XR_<id> de cada parte): al terminar se vuelven a leer solo esas
+    $claves = New-Object System.Collections.Generic.List[string]
+    foreach ($t in $tareas) {
+        $pg = $(if ($t.Ruta -eq $Rutas.Gaming) { 'Gaming' } elseif ($t.Ruta -eq $Rutas.Debloat) { 'Debloat' } else { '' })
+        if ((-not $pg) -or (-not $t.Vars)) { continue }
+        foreach ($vk in @($t.Vars.Keys)) {
+            if (-not ([string]$vk).StartsWith('XR_')) { continue }
+            $ck = $pg + '|' + ([string]$vk).Substring(3)
+            if ($script:Pills.ContainsKey($ck) -and (-not $claves.Contains($ck))) { $claves.Add($ck) }
+        }
+    }
+    # Mas las que dependen de esas de verdad: las que chocan (una deshace a la otra) y las hijas de una opcion padre
+    # (apagar la hibernacion ya apaga el Inicio rapido, por ejemplo)
+    foreach ($ck in @($claves.ToArray())) {
+        $rel = @()
+        foreach ($cf in $Conflictos) { if ($cf[0] -eq $ck) { $rel += $cf[1] } elseif ($cf[1] -eq $ck) { $rel += $cf[0] } }
+        if ($Hijas.Contains($ck)) { $rel += @($Hijas[$ck].H) }
+        foreach ($o in $rel) { if ($script:Pills.ContainsKey($o) -and (-not $claves.Contains($o))) { $claves.Add($o) } }
+    }
+    $script:Corrida = @{ Reinicio = $reinicio; PideReinicio = $false; Total = [math]::Max($total, 1); Hechos = 0; Fallos = 0; Liberado = ''; Libre = [int64]0; Apps = (New-Object System.Collections.Generic.List[string]); Inicio = (New-Object System.Collections.Generic.List[string]); Msgs = (New-Object System.Collections.Generic.List[string]); Titulos = @(); Dns = ''; Drivers = $null; Tipo = $tareas[0].Tipo; Oculta = $false; Claves = [string[]]$claves.ToArray() }
     $script:Cola.Clear()
     foreach ($t in $tareas) { if ($t.Tipo -eq 'opciones') { $t.Vars['XR_XRES'] = '1' }; $script:Cola.Enqueue($t) }
     Bloquear $true
@@ -10329,6 +10446,10 @@ function Terminar-Corrida {
     }
     # Limpiar y buscar drivers no cambian ningun ajuste: no hace falta leer Windows de nuevo
     $tipo = $(if ($script:Corrida) { [string]$script:Corrida.Tipo } else { '' })
+    # Lo demas: se vuelven a leer solo las opciones que se aplicaron o restablecieron, no todo Windows
+    # (las otras tarjetas quedan como estaban; "Volver a leer los ajustes" lee todo)
+    $claves = $null
+    if ($script:Corrida) { $claves = [string[]]@($(if ($script:Corrida.Claves) { $script:Corrida.Claves })) }
     if ($tipo -in 'limpieza', 'drivers') {
         $script:AlTerminar = $alTerminar
         Cerrar-Carga {
@@ -10337,7 +10458,7 @@ function Terminar-Corrida {
             $f = $script:AlTerminar; $script:AlTerminar = $null
             if ($f) { & $f }
         }
-    } else { Refrescar-Estado $alTerminar }
+    } else { Refrescar-Estado $alTerminar $false $claves }
 }
 
 function Titulo-De([string]$p, [string]$id) {
