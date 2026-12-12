@@ -3699,7 +3699,7 @@ $ListaOpciones = @(
     @{
         Id = 'tk'; Seccion = 'TECLADO'
         Q = '- Desea desactivar los atajos de accesibilidad? (Shift x5, Alt+Shift y otros ya no abren carteles en partida)'
-        Hace = 'apaga los atajos de accesibilidad que se activan sin querer jugando: Shift 5 veces, Shift derecho 8 segundos, Bloq Num 5 segundos, Alt+Shift+Bloq Num (teclas del mouse), Alt+Shift+Impr Pant (alto contraste) y Win+Ctrl+Enter (Narrador).'
+        Hace = 'apaga los atajos de accesibilidad que se activan sin querer jugando: Shift 5 veces, Shift derecho 8 segundos, Bloq Num 5 segundos, Alt+Shift+Bloq Num (teclas del mouse), Alt+Shift+Impr Pant (alto contraste), Win+Ctrl+Enter (Narrador) y Win + "+" (la Lupa).'
         Favor = 'no te saca del juego en medio de una partida ni te cambia los colores de toda la pantalla.'
         Contra = 'si usas alguna de estas funciones por accesibilidad, la activas a mano desde Configuracion.'
         S = {
@@ -3710,6 +3710,8 @@ $ListaOpciones = @(
             Reg-Set 'HKCU\Control Panel\Accessibility\MouseKeys' 'Flags' 'REG_SZ' '58'
             Reg-Set 'HKCU\Control Panel\Accessibility\HighContrast' 'Flags' 'REG_SZ' '122'
             Reg-Set 'HKCU\Software\Microsoft\Narrator\NoRoam' 'WinEnterLaunchEnabled' 'REG_DWORD' '0'
+            # v1.0.16: Win + "+" abre la Lupa (en algunas PCs se abria sola al arrancar un juego)
+            Reg-Set 'HKCU\Software\Microsoft\ScreenMagnifier' 'ShortcutKeyEnabled' 'REG_DWORD' '0'
             Opt-Fin 'Atajos de accesibilidad desactivados'
         }
         R = {
@@ -3720,6 +3722,7 @@ $ListaOpciones = @(
             Reg-Set 'HKCU\Control Panel\Accessibility\MouseKeys' 'Flags' 'REG_SZ' '62'
             Reg-Set 'HKCU\Control Panel\Accessibility\HighContrast' 'Flags' 'REG_SZ' '126'
             Reg-Set 'HKCU\Software\Microsoft\Narrator\NoRoam' 'WinEnterLaunchEnabled' 'REG_DWORD' '1'
+            Reg-Set 'HKCU\Software\Microsoft\ScreenMagnifier' 'ShortcutKeyEnabled' 'REG_DWORD' '1'
             Opt-Fin 'Atajos de accesibilidad restaurados'
         }
     },
