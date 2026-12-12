@@ -66,9 +66,9 @@ function Pc-Poner([string]$sub, [string]$set, $ac, $dc) {
     & powercfg.exe /setactive SCHEME_CURRENT 2>&1 | Out-Null
     return $ok
 }
-# Lo que tiene el plan activo: @(enchufada, a bateria), o $null si Windows no tiene esa opcion
-function Pc-Leer([string]$sub, [string]$set) {
-    $o = (& powercfg.exe /q SCHEME_CURRENT $sub $set 2>$null | Out-String)
+# Lo que tiene un plan (el activo si no se dice cual): @(enchufada, a bateria), o $null si Windows no tiene esa opcion
+function Pc-Leer([string]$sub, [string]$set, [string]$plan = 'SCHEME_CURRENT') {
+    $o = (& powercfg.exe /q $plan $sub $set 2>$null | Out-String)
     $m = @([regex]::Matches($o, ':\s*0x([0-9a-fA-F]{8})\s*$', 'Multiline'))
     if ($m.Count -lt 2) { return $null }
     return @([Convert]::ToInt32($m[$m.Count - 2].Groups[1].Value, 16), [Convert]::ToInt32($m[$m.Count - 1].Groups[1].Value, 16))
@@ -2719,14 +2719,19 @@ function Gaming-Act([string]$XAct, [string]$XDato) {
         if ($null -eq $antes) {
             Log 'OMITIDO' ('este Windows no tiene la opcion ' + $def[1])
             $code = 2
-        } elseif (($antes[0] -eq $ac) -and (($null -eq $dc) -or ($antes[1] -eq $dc))) {
-            Log 'OK' ('ya estaba: ' + $def[1] + ' = ' + $ac)
-            $code = 5
         } else {
-            [void](Pc-Poner $def[0] $def[1] $ac $dc)
-            $d = Pc-Leer $def[0] $def[1]
-            if ($d -and ($d[0] -eq $ac) -and (($null -eq $dc) -or ($d[1] -eq $dc))) { Log 'OK' ('verificado: ' + $def[1] + ' = ' + $ac + ' en todos los planes de energia') }
-            else { Log 'FALLO' ('no se pudo cambiar ' + $def[1]); $code = 1 }
+            # Se revisan todos los planes, no solo el activo: si el activo ya estaba (Alto rendimiento viene sin suspenderse)
+            # antes se daba por hecho y los otros planes (Economizador...) quedaban como estaban
+            $faltan = @(foreach ($g in @(Planes-Energia)) { $v = Pc-Leer $def[0] $def[1] $g; if (-not ($v -and ($v[0] -eq $ac) -and (($null -eq $dc) -or ($v[1] -eq $dc)))) { $g } })
+            if ($faltan.Count -eq 0) {
+                Log 'OK' ('ya estaba: ' + $def[1] + ' = ' + $ac + ' en todos los planes de energia')
+                $code = 5
+            } else {
+                [void](Pc-Poner $def[0] $def[1] $ac $dc)
+                $mal = @(foreach ($g in @(Planes-Energia)) { $v = Pc-Leer $def[0] $def[1] $g; if (-not ($v -and ($v[0] -eq $ac) -and (($null -eq $dc) -or ($v[1] -eq $dc)))) { $g } })
+                if ($mal.Count -eq 0) { Log 'OK' ('verificado: ' + $def[1] + ' = ' + $ac + ' en todos los planes de energia (' + $faltan.Count + ' estaban distintos)') }
+                else { Log 'FALLO' ('no se pudo cambiar ' + $def[1] + ' en ' + $mal.Count + ' plan(es): ' + ($mal -join ', ')); $code = 1 }
+            }
         }
     }
 
