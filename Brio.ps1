@@ -2283,7 +2283,17 @@ $XamlTexto = Tema-Texto $XamlTexto
 # Identidad propia para la barra de tareas: sin esto Windows junta la ventana con PowerShell y muestra su icono.
 # Tiene que ir antes de crear la ventana.
 try {
-    Add-Type -Namespace XucaWin -Name Barra -MemberDefinition '[DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern int SetCurrentProcessExplicitAppUserModelID(string id);'
+    Add-Type -Namespace XucaWin -Name Barra -MemberDefinition @'
+[DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern int SetCurrentProcessExplicitAppUserModelID(string id);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr LoadImage(IntPtr hi, string n, uint t, int cx, int cy, uint f);
+[DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
+[DllImport("user32.dll", EntryPoint = "SetClassLongPtrW")] static extern IntPtr SetClassLongPtr64(IntPtr h, int i, IntPtr v);
+[DllImport("user32.dll", EntryPoint = "SetClassLongW")] static extern int SetClassLong32(IntPtr h, int i, int v);
+public static void IconoClase(IntPtr h, IntPtr grande, IntPtr chico) {
+    if (IntPtr.Size == 8) { if (grande != IntPtr.Zero) SetClassLongPtr64(h, -14, grande); if (chico != IntPtr.Zero) SetClassLongPtr64(h, -34, chico); }
+    else { if (grande != IntPtr.Zero) SetClassLong32(h, -14, grande.ToInt32()); if (chico != IntPtr.Zero) SetClassLong32(h, -34, chico.ToInt32()); }
+}
+'@
     [void][XucaWin.Barra]::SetCurrentProcessExplicitAppUserModelID('011Xuca.Brio')
 } catch { }
 
@@ -2504,6 +2514,18 @@ if (Test-Path -LiteralPath $IconoArchivo) {
     } catch { }
     $quiero = $IconoExe + ',0'
 }
+# La barra de tareas le pide el icono a la ventana; si la app esta ocupada en ese momento (por ejemplo, armandose al abrir)
+# no contesta a tiempo y Windows pone el icono generico. Con el icono tambien en la clase de la ventana, la barra lo lee
+# sin tener que preguntarle. LoadImage lee el .ico y lo suelta: no lo deja bloqueado para el actualizador.
+$script:IconoClase = @([IntPtr]::Zero, [IntPtr]::Zero)
+try {
+    if (Test-Path -LiteralPath $IconoArchivo) {
+        $script:IconoClase = @(
+            [XucaWin.Barra]::LoadImage([IntPtr]::Zero, $IconoArchivo, 1, [XucaWin.Barra]::GetSystemMetrics(11), [XucaWin.Barra]::GetSystemMetrics(12), 0x10),
+            [XucaWin.Barra]::LoadImage([IntPtr]::Zero, $IconoArchivo, 1, [XucaWin.Barra]::GetSystemMetrics(49), [XucaWin.Barra]::GetSystemMetrics(50), 0x10))
+    } elseif ($ico) { $script:IconoClase = @($ico.Handle, $ico.Handle) }
+} catch { }
+$win.Add_SourceInitialized({ try { [XucaWin.Barra]::IconoClase((New-Object Windows.Interop.WindowInteropHelper($win)).Handle, $script:IconoClase[0], $script:IconoClase[1]) } catch { } })
 # Si el acceso directo del escritorio quedo con otro icono, se le pone el de la app
 if ($quiero) {
     try {
