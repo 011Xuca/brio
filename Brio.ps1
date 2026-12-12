@@ -827,7 +827,8 @@ function Apps-Estado($basura, $inst, $fijas, $extras, $protOk, $pend) {
         elseif (@($inst | Where-Object { $_ -like $n }).Count -gt 0) { }   # esta instalada pero es parte fija de Windows: ni se ofrece ni se cuenta
         else { $r += @{ Id = $n; Estado = 'noinst' } }   # ya no esta en la PC (la quito Brio sin anotarlo, otra version o vos): cuenta como fuera de tu PC
     }
-    $od = @((Join-Path $env:LOCALAPPDATA 'Microsoft\OneDrive\OneDrive.exe'), ($env:ProgramFiles + '\Microsoft OneDrive\OneDrive.exe'), (${env:ProgramFiles(x86)} + '\Microsoft OneDrive\OneDrive.exe'), (Join-Path $env:LOCALAPPDATA 'Microsoft\OneDrive\OneDrive.App.exe'))
+    # El programa es OneDrive.exe: si solo quedo OneDrive.App.exe, es un resto (Od-Restos ve su carpeta)
+    $od = @((Join-Path $env:LOCALAPPDATA 'Microsoft\OneDrive\OneDrive.exe'), ($env:ProgramFiles + '\Microsoft OneDrive\OneDrive.exe'), (${env:ProgramFiles(x86)} + '\Microsoft OneDrive\OneDrive.exe'))
     if (@($od | Where-Object { Test-Path -LiteralPath $_ }).Count -gt 0) { $r += @{ Id = 'OneDrive'; Estado = 'pendiente' } }
     elseif (@(Od-Restos $inst).Count -gt 0) { $r += @{ Id = 'OneDrive'; Estado = 'pendiente' } }   # el programa ya no esta pero quedan restos: se puede marcar para limpiarlos
     elseif ($reg -contains 'OneDrive') { $r += @{ Id = 'OneDrive'; Estado = 'borrada' } }
@@ -10650,7 +10651,7 @@ function Items-Submenu([string]$id) {
             # La misma funcion que usa el contador de la tarjeta: lo pendiente primero y, al final, lo ya borrado (gris, sin poder marcarse)
             $est = @(Apps-Estado $bas $inst $fijas $extras $protOk $pendRem)
             $estDe = @{}; foreach ($e0 in $est) { $estDe[[string]$e0.Id] = [string]$e0.Estado }
-            $odExe = @(@(($env:LOCALAPPDATA + '\Microsoft\OneDrive\OneDrive.exe'), ($env:ProgramFiles + '\Microsoft OneDrive\OneDrive.exe'), (${env:ProgramFiles(x86)} + '\Microsoft OneDrive\OneDrive.exe'), ($env:LOCALAPPDATA + '\Microsoft\OneDrive\OneDrive.App.exe')) | Where-Object { Test-Path -LiteralPath $_ })
+            $odExe = @(@(($env:LOCALAPPDATA + '\Microsoft\OneDrive\OneDrive.exe'), ($env:ProgramFiles + '\Microsoft OneDrive\OneDrive.exe'), (${env:ProgramFiles(x86)} + '\Microsoft OneDrive\OneDrive.exe')) | Where-Object { Test-Path -LiteralPath $_ })
             $etiProt = 'Protegida por Windows: no se revierte facil'
             $arma = {
                 param($n, $estado)

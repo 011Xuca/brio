@@ -5347,5 +5347,3 @@ es: Defender estaba apagado del todo: ya se quitaron las politicas que lo apagab
 en: Defender was completely off: the policies that turned it off were removed and it turns on when you restart the PC. If it is still off after restarting, press Restore the antivirus again.
 es: Defender no se dejo prender del todo. Abri Seguridad de Windows > Proteccion antivirus y contra amenazas y prendelo desde ahi; si dice que lo administra tu organizacion u otro programa, ese lo tiene apagado.
 en: Defender could not be fully turned on. Open Windows Security > Virus & threat protection and turn it on from there; if it says your organization or another program manages it, that is what keeps it off.
-es: La compresion de memoria viene prendida en Windows y Brio no la cambio: restablecerla es dejarla prendida, por eso sigue diciendo Ya aplicado.
-en: Memory compression comes turned on in Windows and Brio did not change it: restoring it means leaving it on, which is why it still says Applied.
