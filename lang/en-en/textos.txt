@@ -5335,3 +5335,17 @@ es: Afinidad de CPU
 en: CPU affinity
 es: Actualizando los programas de Brio en segundo plano: ahora corren todos juntos en uno solo, BrioFondo...
 en: Updating Brio's background programs: they now all run together in a single one, BrioFondo...
+es: Revisando lo que cambiaste
+en: Checking what you changed
+es: GitHub limita cuantas veces por hora se puede pedir la lista desde tu conexion. Proba de nuevo en un rato.
+en: GitHub limits how many times per hour the list can be requested from your connection. Try again in a while.
+es: Antivirus activo:
+en: Active antivirus:
+es: Con otro antivirus activo, Windows deja Defender en pausa y te protege ese. Las politicas que apagaban Defender ya se quitaron: si desinstalas ese antivirus, Defender se prende solo.
+en: With another antivirus active, Windows pauses Defender and that one protects you. The policies that turned Defender off were removed: if you uninstall that antivirus, Defender turns on by itself.
+es: Defender estaba apagado del todo: ya se quitaron las politicas que lo apagaban y se prende al reiniciar la PC. Si despues de reiniciar sigue apagado, toca de nuevo Restaurar el antivirus.
+en: Defender was completely off: the policies that turned it off were removed and it turns on when you restart the PC. If it is still off after restarting, press Restore the antivirus again.
+es: Defender no se dejo prender del todo. Abri Seguridad de Windows > Proteccion antivirus y contra amenazas y prendelo desde ahi; si dice que lo administra tu organizacion u otro programa, ese lo tiene apagado.
+en: Defender could not be fully turned on. Open Windows Security > Virus & threat protection and turn it on from there; if it says your organization or another program manages it, that is what keeps it off.
+es: La compresion de memoria viene prendida en Windows y Brio no la cambio: restablecerla es dejarla prendida, por eso sigue diciendo Ya aplicado.
+en: Memory compression comes turned on in Windows and Brio did not change it: restoring it means leaving it on, which is why it still says Applied.

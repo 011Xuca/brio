@@ -1461,6 +1461,32 @@ function Juegos-Detectados {
             } catch { }
         }
     }
+    # Epic Games sin manifiestos (launcher reinstalado, Windows nuevo con el juego en otro disco, Heroic o Legendary):
+    # la lista de instalaciones del launcher y, en cada disco, las carpetas con .egstore (la carpeta que deja Epic en cada juego).
+    # Asi aparece por ejemplo Fortnite en E:\Fortnite. Los que ya salieron por los manifiestos no se repiten (misma carpeta).
+    $dirsEpic = New-Object System.Collections.Generic.List[string]
+    try {
+        $li = Join-Path $env:ProgramData 'Epic\UnrealEngineLauncher\LauncherInstalled.dat'
+        if ([IO.File]::Exists($li)) {
+            foreach ($x in @((ConvertFrom-Json ([IO.File]::ReadAllText($li))).InstallationList)) { if ([string]$x.InstallLocation) { $dirsEpic.Add(([string]$x.InstallLocation -replace '/', '\')) } }
+        }
+    } catch { }
+    foreach ($d in @(Juegos-Discos)) {
+        try { foreach ($g in [IO.Directory]::GetDirectories($d)) { $dirsEpic.Add($g) } } catch { }
+        foreach ($r in 'Epic Games', 'Program Files\Epic Games', 'Program Files (x86)\Epic Games', 'Games', 'Juegos', 'Games\Epic Games', 'Juegos\Epic Games') {
+            try { $p = [IO.Path]::Combine($d, $r); if ([IO.Directory]::Exists($p)) { foreach ($g in [IO.Directory]::GetDirectories($p)) { $dirsEpic.Add($g) } } } catch { }
+        }
+    }
+    foreach ($g in $dirsEpic) {
+        try {
+            if (-not [IO.Directory]::Exists([IO.Path]::Combine($g, '.egstore'))) { continue }
+            $nom = [IO.Path]::GetFileName($g.TrimEnd('\'))
+            $antes = $res.Count
+            Agregar 'Epic' $nom $nom $g @($nom) '' '' ''
+            # El nombre de la carpeta puede venir pegado (RocketLeague): si el .exe es conocido, va su nombre
+            if ($res.Count -gt $antes) { $u = $res[$res.Count - 1]; if ($XucaJuegosConocidos.ContainsKey([string]$u.Proc)) { $u.Nombre = $XucaJuegosConocidos[[string]$u.Proc] } }
+        } catch { }
+    }
 
     # GOG: el registro dice el .exe de cada juego (sin DLC)
     foreach ($b in 'HKLM:\SOFTWARE\WOW6432Node\GOG.com\Games', 'HKLM:\SOFTWARE\GOG.com\Games') {
