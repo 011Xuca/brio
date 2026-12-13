@@ -3161,6 +3161,9 @@ function Lista-Agregar([string]$nombre, $procs, [bool]$marcado, $it = $null) {
         $r1 = New-Object Windows.Documents.Run((Con-Enie $nombre)); $r1.Foreground = (Pincel '#FFFFFF'); $r1.FontSize = 13.5; $r1.FontWeight = 'SemiBold'
         $t.Inlines.Add($r1)
         if ($it.Etiqueta) { $re = New-Object Windows.Documents.Run(('  ' + (Con-Enie $it.Etiqueta))); $re.Foreground = (Pincel (Tema-Letra $it.EtiColor)); $re.FontSize = 11.5; $re.FontWeight = 'SemiBold'; $t.Inlines.Add($re) }
+        # Cuanto se usa hoy (Servicios del Sistema): una linea corta de color, antes de la explicacion
+        $uso = $(if ($it.PSObject.Properties['Uso'] -and $it.Uso) { Con-Enie $it.Uso } else { '' })
+        if ($uso) { $t.Inlines.Add((New-Object Windows.Documents.LineBreak)); $ru = New-Object Windows.Documents.Run($uso); $ru.Foreground = (Pincel (Tema-Letra $it.UsoColor)); $ru.FontSize = 11.5; $ru.FontWeight = 'SemiBold'; $t.Inlines.Add($ru) }
         if ($it.Desc) { $t.Inlines.Add((New-Object Windows.Documents.LineBreak)); $r2 = New-Object Windows.Documents.Run((Con-Enie $it.Desc)); $r2.Foreground = (Pincel '#9AA0A6'); $r2.FontSize = 11.5; $t.Inlines.Add($r2) }
         $fila.Children.Add($t) | Out-Null
         $cb.Content = $fila
@@ -3178,7 +3181,7 @@ function Lista-Agregar([string]$nombre, $procs, [bool]$marcado, $it = $null) {
             $cb.Width = $script:Lst.ColW - 8; $cb.Height = $script:Lst.ItemH - 8; $cb.VerticalContentAlignment = 'Top'
             $fila.Width = $script:Lst.ColW - 46
             $t.TextTrimming = 'CharacterEllipsis'; $t.MaxHeight = $script:Lst.ItemH - 10
-            $tip = (Con-Enie $nombre) + $(if ($it.Etiqueta) { "`n" + (Con-Enie $it.Etiqueta) } else { '' }) + $(if ($it.Desc) { "`n" + (Con-Enie $it.Desc) } else { '' }) + $(if ($it.PSObject.Properties['Tip'] -and $it.Tip) { "`n" + $it.Tip } else { '' })
+            $tip = (Con-Enie $nombre) + $(if ($it.Etiqueta) { "`n" + (Con-Enie $it.Etiqueta) } else { '' }) + $(if ($uso) { "`n" + $uso } else { '' }) + $(if ($it.Desc) { "`n" + (Con-Enie $it.Desc) } else { '' }) + $(if ($it.PSObject.Properties['Tip'] -and $it.Tip) { "`n" + $it.Tip } else { '' })
             $cb.ToolTip = $tip
         }
         $dest = $(if ($script:Lst.Destino) { $script:Lst.Destino } else { $script:Lst.Grilla })
@@ -10620,7 +10623,7 @@ function Items-Submenu([string]$id) {
     $its = New-Object System.Collections.Generic.List[object]
     $nb = [bool]$script:EsNotebook
     function Item($idx, $nombre, $desc, $marcado, $icono, $img, $eti, $col, $prot) {
-        [pscustomobject]@{ Nombre = $nombre; Procs = @([string]$idx); Marcado = [bool]$marcado; Desc = $desc; Icono = $icono; Img = $img; Etiqueta = $eti; EtiColor = $col; Prot = [bool]$prot; Clave = ''; Loc = ''; Exe = ''; Hecha = $false; Seccion = 'pend'; Tip = ''; Aviso = ''; Enc = $false }
+        [pscustomobject]@{ Nombre = $nombre; Procs = @([string]$idx); Marcado = [bool]$marcado; Desc = $desc; Icono = $icono; Img = $img; Etiqueta = $eti; EtiColor = $col; Prot = [bool]$prot; Clave = ''; Loc = ''; Exe = ''; Hecha = $false; Seccion = 'pend'; Tip = ''; Aviso = ''; Enc = $false; Uso = ''; UsoColor = '' }
     }
     switch ($id) {
         'ini' {
@@ -10686,27 +10689,38 @@ function Items-Submenu([string]$id) {
             # Seguros (marcados), Extremos (con riesgo, sin marcar) y los Apagados. Apagado = SOLO deshabilitado.
             # Activo o Manual: se puede marcar para apagarlo. Deshabilitado: se puede marcar para volver a prenderlo (Enc).
             $dis = @()
+            # Cuanto se usa hoy cada servicio, en palabras simples (verde: casi nadie lo extrana; azul: depende de vos;
+            # amarillo: lo usa mucha gente o Windows mismo). La explicacion queda corta: para que sirve y que perdes.
+            # El estado y el nombre tecnico del servicio van en el cartelito que sale al pasar el mouse.
+            $usoHoy = @{
+                'viejo' = @('Hoy casi no se usa: es tecnologia vieja', '#81C995'); 'empresa' = @('Se usa casi solo en empresas', '#81C995')
+                'nb' = @('Solo sirve en notebooks y tablets', '#60A5FA'); 'poco' = @('Lo usa poca gente', '#60A5FA')
+                'auto' = @('Lo usa Windows solo, de fondo', '#E5B567'); 'muchos' = @('Lo usa mucha gente', '#E5B567')
+            }
             foreach ($e in @($script:Elegibles.rsv)) {
                 $est = Svc-Estado $e.Id
                 if ($null -eq $est) { continue }
                 $cuida = ($e.Nb -and $nb)
-                $d = $e.Desc + ' (' + $e.Id + ')'
+                $d = $e.Desc
+                $tipSvc = (Con-Enie $(if ($est -eq 'dis') { 'Estado: Apagado.' } elseif ($est -eq 'man') { 'Estado: Manual (Windows lo inicia si hace falta).' } else { 'Estado: Activo.' })) + ' (' + $e.Id + ')'
+                $uh = $(if ($e.PSObject.Properties['Uso'] -and $usoHoy.ContainsKey([string]$e.Uso)) { $usoHoy[[string]$e.Uso] } else { $null })
                 if ($est -eq 'dis') {
                     $x = Item $its.Count $e.Nombre $d $false 0xE74D $null 'Apagado' '#9AA0A6' $false
                     $x.Seccion = 'apag'; $x.Enc = $true
+                    $x.Tip = $tipSvc; if ($uh) { $x.Uso = $uh[0]; $x.UsoColor = $uh[1] }
                     $dis += $x
                     $x.Clave = $e.Id
                     continue
                 }
-                $ed = $(if ($est -eq 'man') { 'Estado: Manual (Windows lo inicia si hace falta). ' } else { 'Estado: Activo. ' })
                 if ($e.Ext) {
-                    $x = Item $its.Count $e.Nombre ($ed + $d) $false 0xE7BA $null $(if ($e.Aviso) { $e.Aviso } else { 'Extremo: se pierde una funcion' }) $(if ($e.Aviso) { '#F28B82' } else { '#E5B567' }) $false
+                    $x = Item $its.Count $e.Nombre $d $false 0xE7BA $null $(if ($e.Aviso) { $e.Aviso } else { 'Extremo: se pierde una funcion' }) $(if ($e.Aviso) { '#F28B82' } else { '#E5B567' }) $false
                     $x.Seccion = 'ext'; $x.Aviso = [string]$e.Aviso
                 }
                 else {
-                    $x = Item $its.Count $e.Nombre ($ed + $d) ($e.Def -and -not $cuida) 0xE713 $null $(if ($cuida) { 'Notebook: mejor dejarlo' } else { 'Seguro de apagar' }) $(if ($cuida) { '#E5B567' } else { '#81C995' }) $false
+                    $x = Item $its.Count $e.Nombre $d ($e.Def -and -not $cuida) 0xE713 $null $(if ($cuida) { 'Notebook: mejor dejarlo' } else { 'Seguro de apagar' }) $(if ($cuida) { '#E5B567' } else { '#81C995' }) $false
                     $x.Seccion = 'seg'
                 }
+                $x.Tip = $tipSvc; if ($uh) { $x.Uso = $uh[0]; $x.UsoColor = $uh[1] }
                 $x.Clave = $e.Id
                 $its.Add($x)
             }

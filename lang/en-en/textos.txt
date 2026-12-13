@@ -4353,120 +4353,6 @@ es: Temas
 en: Themes
 es: IA de Windows (AI Fabric)
 en: Windows AI (AI Fabric)
-es: Que es: la billetera de Windows (pagos guardados). Apagarlo: + libera algo de RAM / - no podes usar la billetera.
-en: What it is: the Windows wallet (saved payments). Turning it off: + frees some RAM / - you can't use the wallet.
-es: Que es: pagos con NFC desde la PC. Apagarlo: + un servicio menos / - no andan esos pagos. No afecta el PIN, la huella ni la cara.
-en: What it is: NFC payments from the PC. Turning it off: + one service less / - those payments stop working. It does not affect the PIN, fingerprint or face.
-es: Que es: compartir el internet de la PC por wifi. Apagarlo: + un servicio menos / - la PC no sirve de zona wifi.
-en: What it is: sharing the PC internet over Wi-Fi. Turning it off: + one service less / - the PC can't be a hotspot.
-es: Que es: el programa de versiones de prueba de Windows. Apagarlo: + un servicio menos / - no recibis versiones Insider.
-en: What it is: the Windows preview builds program. Turning it off: + one service less / - you don't get Insider builds.
-es: Que es: los limites de Microsoft Family. Apagarlo: + un servicio menos / - no se aplican esos limites. No afecta Windows Hello.
-en: What it is: the Microsoft Family limits. Turning it off: + one service less / - those limits don't apply. It does not affect Windows Hello.
-es: Que es: arregla accesos directos a archivos movidos en la red. Apagarlo: + un servicio menos / - esos accesos se pueden romper.
-en: What it is: fixes shortcuts to files moved over the network. Turning it off: + one service less / - those shortcuts can break.
-es: Que es: aparatos de hogar inteligente viejos (AllJoyn). Apagarlo: + un servicio menos / - esos aparatos no se ven.
-en: What it is: old smart home devices (AllJoyn). Turning it off: + one service less / - those devices are not found.
-es: Que es: carpetas de red disponibles sin conexion. Apagarlo: + un servicio menos / - no tenes esas carpetas sin red.
-en: What it is: network folders available offline. Turning it off: + one service less / - those folders are not there without a network.
-es: Que es: diagnostico para programadores. Apagarlo: + un servicio menos / - Visual Studio no mide el rendimiento.
-en: What it is: diagnostics for developers. Turning it off: + one service less / - Visual Studio can't measure performance.
-es: Que es: controlar la PC por PowerShell remoto. Apagarlo: + una puerta de entrada menos / - no se administra a distancia.
-en: What it is: controlling the PC through remote PowerShell. Turning it off: + one less way in / - no remote management.
-es: Que es: las llamadas con Vincular con el telefono. Apagarlo: + un servicio menos / - pueden dejar de andar las llamadas.
-en: What it is: calls with Phone Link. Turning it off: + one service less / - calls may stop working.
-es: Que es: lectores de tarjetas inteligentes (DNI, tokens de empresa). Apagarlo: + un servicio menos / - no andan las llaves tipo tarjeta.
-en: What it is: smart card readers (ID cards, company tokens). Turning it off: + one service less / - card-type security keys stop working.
-es: Que es: detecta lectores de tarjetas inteligentes. Apagarlo: + un servicio menos / - no se detectan los lectores.
-en: What it is: detects smart card readers. Turning it off: + one service less / - readers are not detected.
-es: Que es: bloquea la PC al sacar la tarjeta inteligente. Apagarlo: + un servicio menos / - no se bloquea al sacarla.
-en: What it is: locks the PC when the smart card is removed. Turning it off: + one service less / - it no longer locks when removed.
-es: Que es: copia los certificados de las tarjetas inteligentes. Apagarlo: + un servicio menos / - no andan los accesos con certificado.
-en: What it is: copies the smart card certificates. Turning it off: + one service less / - certificate sign-ins stop working.
-es: Que es: deja que varias apps usen la camara. Apagarlo: + un servicio menos / - la webcam no anda en la app Camara ni en apps modernas.
-en: What it is: lets several apps use the camera. Turning it off: + one service less / - the webcam stops working in the Camera app and modern apps.
-es: Que es: los datos de los sensores de la PC. Apagarlo: + un servicio menos / - se pierden el brillo automatico y la rotacion.
-en: What it is: the PC sensor data. Turning it off: + one service less / - automatic brightness and rotation are lost.
-es: Que es: el brillo automatico segun la luz. Apagarlo: + un servicio menos / - se pierde el brillo automatico.
-en: What it is: automatic brightness based on light. Turning it off: + one service less / - automatic brightness is lost.
-es: Que es: rotacion de pantalla y sensores de notebooks y tablets. Apagarlo: + un servicio menos / - se pierde la rotacion.
-en: What it is: screen rotation and sensors on laptops and tablets. Turning it off: + one service less / - rotation is lost.
-es: Que es: conectar al wifi con el boton WPS. Apagarlo: + un servicio menos / - no anda el boton WPS.
-en: What it is: connecting to Wi-Fi with the WPS button. Turning it off: + one service less / - the WPS button stops working.
-es: Que es: proyectar y conectar aparatos por Wi-Fi Direct. Apagarlo: + un servicio menos / - no podes proyectar asi.
-en: What it is: projecting and connecting devices over Wi-Fi Direct. Turning it off: + one service less / - you can't project that way.
-es: Que es: modems y telefonia vieja. Apagarlo: + un servicio menos / - no andan los programas de telefonia viejos.
-en: What it is: modems and old telephony. Turning it off: + one service less / - old telephony programs stop working.
-es: Que es: discos de red de empresa (iSCSI). Apagarlo: + un servicio menos / - se pierden esos discos.
-en: What it is: company network disks (iSCSI). Turning it off: + one service less / - those disks are lost.
-es: Que es: copias automaticas de tus archivos. Apagarlo: + menos uso de disco / - se dejan de hacer esas copias.
-en: What it is: automatic copies of your files. Turning it off: + less disk use / - those copies stop being made.
-es: Que es: las copias de seguridad de Windows 7. Apagarlo: + un servicio menos / - no podes usar esas copias.
-en: What it is: the Windows 7 backups. Turning it off: + one service less / - you can't use those backups.
-es: Que es: junta eventos de otras PCs. Apagarlo: + un servicio menos / - solo importa en redes de empresa.
-en: What it is: collects events from other PCs. Turning it off: + one service less / - it only matters on company networks.
-es: Que es: instala controles ActiveX de paginas viejas. Apagarlo: + un servicio menos / - no se instalan esos controles.
-en: What it is: installs ActiveX controls from old pages. Turning it off: + one service less / - those controls are not installed.
-es: Que es: apps que instala una empresa. Apagarlo: + un servicio menos / - solo importa en PCs de empresa.
-en: What it is: apps installed by a company. Turning it off: + one service less / - it only matters on company PCs.
-es: Que es: arreglos que Windows sugiere solo. Apagarlo: + un servicio menos / - se pierden esas sugerencias.
-en: What it is: fixes Windows suggests on its own. Turning it off: + one service less / - those suggestions are lost.
-es: Que es: ayuda a programas de red muy viejos. Apagarlo: + un servicio menos / - esos programas no andan.
-en: What it is: helps very old network programs. Turning it off: + one service less / - those programs stop working.
-es: Que es: compartir internet con el metodo viejo (ICS). Apagarlo: + un servicio menos / - no anda ese metodo.
-en: What it is: sharing internet with the old method (ICS). Turning it off: + one service less / - that method stops working.
-es: Que es: mensajes de texto en PCs con chip. Apagarlo: + un servicio menos / - no andan los SMS.
-en: What it is: text messages on PCs with a SIM. Turning it off: + one service less / - SMS stops working.
-es: Que es: nombres de red local del metodo viejo. Apagarlo: + un servicio menos / - PCs viejas pueden no verse en la red.
-en: What it is: local network names, old method. Turning it off: + one service less / - old PCs may not show up on the network.
-es: Que es: escanear e importar fotos desde Windows. Apagarlo: + un servicio menos / - no escaneas con Windows ni andan algunas camaras.
-en: What it is: scanning and importing photos from Windows. Turning it off: + one service less / - no scanning with Windows and some cameras stop working.
-es: Que es: comparte carpetas de esta PC en la red. Apagarlo: + una puerta de entrada menos / - nadie ve tus carpetas compartidas.
-en: What it is: shares this PC's folders on the network. Turning it off: + one less way in / - nobody sees your shared folders.
-es: Que es: contadores de Hyper-V. Apagarlo: + un servicio menos / - solo importa si usas maquinas virtuales de Hyper-V.
-en: What it is: Hyper-V counters. Turning it off: + one service less / - it only matters if you use Hyper-V virtual machines.
-es: Que es: el host ve si la maquina virtual sigue viva. Apagarlo: + un servicio menos / - si usas maquinas virtuales o WSL, dejalo.
-en: What it is: the host checks that the virtual machine is alive. Turning it off: + one service less / - if you use virtual machines or WSL, leave it.
-es: Que es: apagar maquinas virtuales desde el host. Apagarlo: + un servicio menos / - si usas maquinas virtuales o WSL, dejalo.
-en: What it is: shutting down virtual machines from the host. Turning it off: + one service less / - if you use virtual machines or WSL, leave it.
-es: Que es: pone en hora las maquinas virtuales. Apagarlo: + un servicio menos / - si usas maquinas virtuales o WSL, dejalo.
-en: What it is: keeps virtual machines on time. Turning it off: + one service less / - if you use virtual machines or WSL, leave it.
-es: Que es: visores de Realidad Mixta de Windows. Apagarlo: + un servicio menos / - no andan esos visores.
-en: What it is: Windows Mixed Reality headsets. Turning it off: + one service less / - those headsets stop working.
-es: Que es: datos espaciales de Realidad Mixta. Apagarlo: + un servicio menos / - no andan esos visores.
-en: What it is: Mixed Reality spatial data. Turning it off: + one service less / - those headsets stop working.
-es: Que es: mantiene listo el Panel de control de NVIDIA. Apagarlo: + libera RAM / - el Panel de NVIDIA no abre. Puede volver al actualizar el driver.
-en: What it is: keeps the NVIDIA Control Panel ready. Turning it off: + frees RAM / - the NVIDIA panel won't open. A driver update may turn it back on.
-es: Que es: revisa si tu PC puede pasar a una version nueva de Windows. Apagarlo: + menos CPU de fondo / - puede frenar la 26H2.
-en: What it is: checks whether your PC can move to a new Windows version. Turning it off: + less background CPU / - it can block 26H2.
-es: Que es: ayuda a Windows Update a evaluar tu PC. Apagarlo: + un proceso menos / - puede frenar la 26H2. Antes de actualizar, prendelo.
-en: What it is: helps Windows Update assess your PC. Turning it off: + one process less / - it can block 26H2. Turn it back on before updating.
-es: Que es: encuentra teles y aparatos en la red local. Apagarlo: + un servicio menos / - no podes transmitir a la tele.
-en: What it is: finds TVs and devices on the local network. Turning it off: + one service less / - you can't cast to the TV.
-es: Que es: deja que la PC se vea como aparato UPnP en la red. Apagarlo: + un servicio menos / - no podes transmitir a la tele.
-en: What it is: lets the PC show up as a UPnP device on the network. Turning it off: + one service less / - you can't cast to the TV.
-es: Que es: arma el mapa de la red local. Apagarlo: + un servicio menos / - el mapa de red de Windows queda vacio.
-en: What it is: builds the local network map. Turning it off: + one service less / - the Windows network map stays empty.
-es: Que es: hace que tu PC aparezca en la red local. Apagarlo: + un servicio menos / - las otras PCs no ven la tuya.
-en: What it is: makes your PC show up on the local network. Turning it off: + one service less / - other PCs don't see yours.
-es: Que es: busca otras PCs y aparatos en la red local. Apagarlo: + un servicio menos / - Red del Explorador queda vacia.
-en: What it is: looks for other PCs and devices on the local network. Turning it off: + one service less / - Network in File Explorer stays empty.
-es: Que es: comparte musica y videos de Media Player en la red. Apagarlo: + un servicio menos / - no se comparten.
-en: What it is: shares Media Player music and videos on the network. Turning it off: + one service less / - they are not shared.
-es: Que es: sincroniza las Carpetas de trabajo de una empresa. Apagarlo: + un servicio menos / - solo importa en PCs de empresa.
-en: What it is: syncs a company's Work Folders. Turning it off: + one service less / - it only matters on company PCs.
-es: Que es: abre carpetas web (WebDAV) en el Explorador. Apagarlo: + un servicio menos / - no podes abrir esas carpetas.
-en: What it is: opens web folders (WebDAV) in File Explorer. Turning it off: + one service less / - you can't open those folders.
-es: Que es: deja entrar a esta PC con Escritorio remoto. Apagarlo: + una puerta de entrada menos / - nadie puede entrar asi.
-en: What it is: lets people into this PC with Remote Desktop. Turning it off: + one less way in / - nobody can get in that way.
-es: Que es: prepara las sesiones de Escritorio remoto. Apagarlo: + un servicio menos / - no anda Escritorio remoto.
-en: What it is: prepares Remote Desktop sessions. Turning it off: + one service less / - Remote Desktop stops working.
-es: Que es: pasa impresoras y discos a Escritorio remoto. Apagarlo: + un servicio menos / - no anda Escritorio remoto.
-en: What it is: passes printers and drives to Remote Desktop. Turning it off: + one service less / - Remote Desktop stops working.
-es: Que es: el estilo visual de Windows (temas y fondos). Apagarlo: + ahorra poca RAM / - los programas clasicos se ven viejos y planos.
-en: What it is: the Windows visual style (themes and backgrounds). Turning it off: + saves a little RAM / - classic programs look old and flat.
-es: Que es: corre los modelos de IA locales de Windows. Apagarlo: + un servicio menos / - no andan Click to Do ni la IA de Fotos y Paint.
-en: What it is: runs the local AI models of Windows. Turning it off: + one service less / - Click to Do and the AI in Photos and Paint stop working.
 es: Que es: la nube de Microsoft. Quitarlo: + menos procesos / - deja de sincronizar. Si tus carpetas estan en OneDrive, te ofrece moverlas antes. Tus archivos no se borran.
 en: What it is: the Microsoft cloud. Removing it: + fewer processes / - it stops syncing. If your folders are in OneDrive, it offers to move them first. Your files are not deleted.
 es: Que es: editor de imagenes de Adobe que viene de fabrica. Quitarla: + mas espacio / - si la queres, vuelve desde la Store.
@@ -4596,8 +4482,6 @@ en: the telemetry block from an old version
 es: Diagnostico de Windows
 en: Windows diagnostics
 
-es: Que es: busca problemas solo y arranca los hosts de diagnostico. Apagarlo: + uno a tres procesos menos / - Windows no detecta problemas solo y el uso de apps y bateria de Configuracion no se actualiza.
-en: What it is: finds problems on its own and starts the diagnostic hosts. Turning it off: + one to three fewer processes / - Windows doesn't detect problems on its own and app and battery usage in Settings stop updating.
 
 # Descripciones mas claras, perfiles revisados y lista de preguntas al aplicar un perfil (v1.0.15)
 
@@ -5347,3 +5231,151 @@ es: Defender estaba apagado del todo: ya se quitaron las politicas que lo apagab
 en: Defender was completely off: the policies that turned it off were removed and it turns on when you restart the PC. If it is still off after restarting, press Restore the antivirus again.
 es: Defender no se dejo prender del todo. Abri Seguridad de Windows > Proteccion antivirus y contra amenazas y prendelo desde ahi; si dice que lo administra tu organizacion u otro programa, ese lo tiene apagado.
 en: Defender could not be fully turned on. Open Windows Security > Virus & threat protection and turn it on from there; if it says your organization or another program manages it, that is what keeps it off.
+es: Para actualizar conviene tener 25 GB libres o mas (usa Limpiar cache).
+en: To update you should have 25 GB free or more (use Clean cache).
+es: Espacio libre en
+en: Free space on
+es: DISM no pudo reparar la imagen. Revisa tu internet y proba de nuevo.
+en: DISM could not repair the image. Check your internet and try again.
+es: SFC termino (el detalle esta en C:\Windows\Logs\CBS\CBS.log).
+en: SFC finished (the details are in C:\Windows\Logs\CBS\CBS.log).
+es: Terminar de quitar la contrasena ahora
+en: Finish removing the password now
+es: Buscar los drivers recomendados para tu PC
+en: Find the recommended drivers for your PC
+es: Quitar las lineas de telemetria que una version vieja de Brio agrego al archivo hosts
+en: Remove the telemetry lines an old version of Brio added to the hosts file
+es: Escanear Windows y reparar los errores que encuentre
+en: Scan Windows and repair the errors it finds
+es: Forzar la actualizacion a Windows 11 25H2
+en: Force the update to Windows 11 25H2
+es: Hoy casi no se usa: es tecnologia vieja
+en: Barely used today: it's old technology
+es: Se usa casi solo en empresas
+en: Used almost only in companies
+es: Solo sirve en notebooks y tablets
+en: Only useful on laptops and tablets
+es: Lo usa poca gente
+en: Few people use it
+es: Lo usa Windows solo, de fondo
+en: Windows uses it by itself, in the background
+es: Lo usa mucha gente
+en: Many people use it
+es: La billetera de Windows para guardar tarjetas de pago. Si lo apagas: no podes usar esa billetera.
+en: The Windows wallet for saving payment cards. If you turn it off: you can't use that wallet.
+es: Pagar acercando una tarjeta o el celular a la PC (NFC). Si lo apagas: no andan esos pagos. No afecta el PIN, la huella ni la cara.
+en: Paying by tapping a card or phone on the PC (NFC). If you turn it off: those payments don't work. It doesn't affect your PIN, fingerprint or face.
+es: Compartir el internet de la PC por wifi con otros aparatos (zona wifi movil). Si lo apagas: la PC no puede compartir su internet asi.
+en: Sharing the PC's internet over WiFi with other devices (mobile hotspot). If you turn it off: the PC can't share its internet that way.
+es: Recibir versiones de prueba de Windows (programa Insider). Si lo apagas: no te llegan esas versiones.
+en: Getting test versions of Windows (Insider program). If you turn it off: you don't get those versions.
+es: Los limites para chicos de Microsoft Family (horarios y apps permitidas). Si lo apagas: no se aplican esos limites. No afecta Windows Hello.
+en: The Microsoft Family limits for kids (schedules and allowed apps). If you turn it off: those limits aren't applied. It doesn't affect Windows Hello.
+es: Arregla accesos directos a archivos que se movieron en una red. Si lo apagas: alguno de esos accesos puede dejar de abrir.
+en: Fixes shortcuts to files that moved on a network. If you turn it off: some of those shortcuts may stop opening.
+es: Aparatos de hogar inteligente con un sistema viejo (AllJoyn) que ya no se fabrica. Si lo apagas: esos aparatos no se ven desde la PC.
+en: Smart home devices with an old system (AllJoyn) that is no longer made. If you turn it off: the PC doesn't see those devices.
+es: Tener carpetas de la red de una oficina disponibles sin conexion. Si lo apagas: esas carpetas no se abren sin red.
+en: Keeping folders from an office network available offline. If you turn it off: those folders don't open without the network.
+es: Una herramienta para programadores que usan Visual Studio. Si lo apagas: Visual Studio no puede medir el rendimiento.
+en: A tool for developers who use Visual Studio. If you turn it off: Visual Studio can't measure performance.
+es: Manejar la PC a distancia con comandos (PowerShell remoto). Si lo apagas: no se puede, y es una puerta de entrada menos.
+en: Controlling the PC remotely with commands (remote PowerShell). If you turn it off: you can't, and it's one less way in.
+es: Las llamadas desde la PC con Vincular con el telefono. Si lo apagas: pueden dejar de andar esas llamadas.
+en: Calls from the PC with Phone Link. If you turn it off: those calls may stop working.
+es: Lectores de tarjetas con chip (DNI o tarjeta de empresa). Si lo apagas: esas tarjetas no andan.
+en: Chip card readers (ID or company cards). If you turn it off: those cards don't work.
+es: Detecta los lectores de tarjetas con chip. Si lo apagas: no se detectan esos lectores.
+en: Detects chip card readers. If you turn it off: those readers aren't detected.
+es: Bloquea la PC al sacar la tarjeta con chip. Si lo apagas: la PC no se bloquea al sacarla.
+en: Locks the PC when you remove the chip card. If you turn it off: it doesn't lock then.
+es: Lee las tarjetas con chip para iniciar sesion. Si lo apagas: no podes entrar con esas tarjetas.
+en: Reads chip cards to sign in. If you turn it off: you can't sign in with those cards.
+es: Deja que varias apps usen la webcam a la vez. Si lo apagas: la camara no anda en la app Camara, Teams y otras apps nuevas.
+en: Lets several apps use the webcam at once. If you turn it off: the camera fails in the Camera app, Teams and other new apps.
+es: Los datos de los sensores de la PC. Si lo apagas: se pierden el brillo automatico y el giro de pantalla.
+en: The data from the PC's sensors. If you turn it off: you lose automatic brightness and screen rotation.
+es: Ajusta el brillo segun la luz del lugar. Si lo apagas: se pierde el brillo automatico.
+en: Adjusts brightness to the light around you. If you turn it off: you lose automatic brightness.
+es: Gira la pantalla y maneja los sensores de notebooks y tablets. Si lo apagas: la pantalla no gira sola.
+en: Rotates the screen and handles the sensors of laptops and tablets. If you turn it off: the screen doesn't rotate by itself.
+es: Conectarse al wifi con el boton WPS del router. Si lo apagas: no anda ese boton.
+en: Connecting to WiFi with the router's WPS button. If you turn it off: that button doesn't work.
+es: Conectar aparatos por Wi-Fi Direct, por ejemplo para proyectar a una tele. Si lo apagas: no podes conectar ni proyectar asi.
+en: Connecting devices over Wi-Fi Direct, for example to project to a TV. If you turn it off: you can't connect or project that way.
+es: Modems y programas de telefonia viejos. Si lo apagas: esos programas no andan.
+en: Old modems and telephony programs. If you turn it off: those programs don't work.
+es: Usar discos de un servidor de oficina por la red (iSCSI). Si lo apagas: no se conectan esos discos.
+en: Using disks from an office server over the network (iSCSI). If you turn it off: those disks don't connect.
+es: Copias automaticas de tus archivos (Historial de archivos). Si lo apagas: se dejan de hacer esas copias.
+en: Automatic copies of your files (File History). If you turn it off: those copies stop being made.
+es: Las copias de seguridad al estilo de Windows 7. Si lo apagas: no podes hacer ni restaurar esas copias.
+en: Windows 7 style backups. If you turn it off: you can't make or restore those backups.
+es: Junta los registros de eventos de otras PCs de una red. Si lo apagas: en una PC de casa no cambia nada.
+en: Collects the event logs of other PCs on a network. If you turn it off: nothing changes on a home PC.
+es: Instala complementos ActiveX de paginas web muy viejas. Si lo apagas: no se instalan esos complementos.
+en: Installs ActiveX add-ons from very old web pages. If you turn it off: those add-ons aren't installed.
+es: Maneja las apps que una empresa instala en sus PCs. Si lo apagas: en una PC de casa no cambia nada.
+en: Manages the apps a company installs on its PCs. If you turn it off: nothing changes on a home PC.
+es: Aplica los arreglos que Windows recomienda cuando detecta un problema. Si lo apagas: Windows deja de sugerir esos arreglos.
+en: Applies the fixes Windows recommends when it detects a problem. If you turn it off: Windows stops suggesting those fixes.
+es: Ayuda a programas de red muy viejos a encontrarse. Si lo apagas: esos programas no andan.
+en: Helps very old network programs find each other. If you turn it off: those programs don't work.
+es: Compartir internet con el metodo viejo de Windows (ICS). Si lo apagas: no anda ese metodo.
+en: Sharing internet with the old Windows method (ICS). If you turn it off: that method doesn't work.
+es: Mensajes de texto en PCs con chip de celular. Si lo apagas: no andan los SMS en la PC.
+en: Text messages on PCs with a cellular SIM. If you turn it off: SMS doesn't work on the PC.
+es: Encuentra PCs por su nombre en la red con el metodo viejo (NetBIOS). Si lo apagas: alguna PC vieja puede no verse en la red.
+en: Finds PCs by name on the network with the old method (NetBIOS). If you turn it off: an old PC may not show up on the network.
+es: Escanear e importar fotos con Windows. Si lo apagas: no podes escanear desde Windows y algunas camaras no se ven.
+en: Scanning and importing photos with Windows. If you turn it off: you can't scan from Windows and some cameras aren't seen.
+es: Comparte carpetas e impresoras de esta PC en la red. Si lo apagas: nadie las ve, y es una puerta de entrada menos.
+en: Shares this PC's folders and printers on the network. If you turn it off: nobody sees them, and it's one less way in.
+es: Ayuda a las maquinas virtuales de Hyper-V. Si lo apagas: solo importa si usas maquinas virtuales.
+en: Helps Hyper-V virtual machines. If you turn it off: it only matters if you use virtual machines.
+es: Avisa si una maquina virtual sigue andando. Si usas maquinas virtuales o WSL, dejalo prendido.
+en: Reports whether a virtual machine is still running. If you use virtual machines or WSL, leave it on.
+es: Apaga las maquinas virtuales desde Windows. Si usas maquinas virtuales o WSL, dejalo prendido.
+en: Shuts down virtual machines from Windows. If you use virtual machines or WSL, leave it on.
+es: Pone en hora las maquinas virtuales. Si usas maquinas virtuales o WSL, dejalo prendido.
+en: Sets the time on virtual machines. If you use virtual machines or WSL, leave it on.
+es: Los visores de Realidad Mixta de Windows, que Microsoft ya abandono. Si lo apagas: no andan esos visores.
+en: Windows Mixed Reality headsets, which Microsoft has abandoned. If you turn it off: those headsets don't work.
+es: Datos de ubicacion para la Realidad Mixta de Windows, que Microsoft ya abandono. Si lo apagas: no andan esos visores.
+en: Location data for Windows Mixed Reality, which Microsoft has abandoned. If you turn it off: those headsets don't work.
+es: Deja listo el Panel de control de NVIDIA. Si lo apagas: algo menos de RAM, pero ese panel no abre. Puede volver con el driver.
+en: Keeps the NVIDIA Control Panel ready. If you turn it off: a bit less RAM, but that panel won't open. It may come back with the driver.
+es: Revisa si tu PC puede pasar a una version nueva de Windows. Si lo apagas: menos CPU de fondo, pero puede frenar la 26H2.
+en: Checks whether your PC can move to a new Windows version. If you turn it off: less background CPU, but it may hold back 26H2.
+es: Ayuda a Windows Update a revisar tu PC. Si lo apagas: puede frenar la actualizacion a 26H2. Antes de actualizar, prendelo.
+en: Helps Windows Update check your PC. If you turn it off: it may hold back the update to 26H2. Turn it on before updating.
+es: Encuentra teles y aparatos para transmitir en tu red. Si lo apagas: no podes transmitir a la tele desde Windows.
+en: Finds TVs and devices to stream to on your network. If you turn it off: you can't stream to the TV from Windows.
+es: Hace que la PC se vea en la red como un aparato para transmitir. Si lo apagas: no podes transmitir a la tele desde Windows.
+en: Makes the PC show up on the network as a device to stream to. If you turn it off: you can't stream to the TV from Windows.
+es: Arma el mapa de la red de Windows. Si lo apagas: ese mapa queda vacio.
+en: Builds the Windows network map. If you turn it off: that map stays empty.
+es: Hace que tu PC aparezca en la red de tu casa. Si lo apagas: las otras PCs no ven la tuya.
+en: Makes your PC show up on your home network. If you turn it off: other PCs don't see yours.
+es: Busca otras PCs y aparatos en tu red. Si lo apagas: la seccion Red del Explorador queda vacia.
+en: Looks for other PCs and devices on your network. If you turn it off: the Network section of File Explorer stays empty.
+es: Comparte musica y videos del Windows Media Player viejo en la red. Si lo apagas: no se comparten.
+en: Shares music and videos from the old Windows Media Player on the network. If you turn it off: they aren't shared.
+es: Sincroniza las Carpetas de trabajo de una empresa. Si lo apagas: en una PC de casa no cambia nada.
+en: Syncs a company's Work Folders. If you turn it off: nothing changes on a home PC.
+es: Abrir carpetas de internet (WebDAV) en el Explorador. Si lo apagas: no podes abrir esas carpetas.
+en: Opening internet folders (WebDAV) in File Explorer. If you turn it off: you can't open those folders.
+es: Deja entrar a esta PC desde otra con Escritorio remoto. Si lo apagas: nadie puede entrar asi, y es una puerta de entrada menos.
+en: Lets another PC get into this one with Remote Desktop. If you turn it off: nobody can get in that way, and it's one less way in.
+es: Prepara las sesiones de Escritorio remoto. Si lo apagas: no anda Escritorio remoto.
+en: Prepares Remote Desktop sessions. If you turn it off: Remote Desktop doesn't work.
+es: Pasa impresoras y discos a una sesion de Escritorio remoto. Si lo apagas: no anda Escritorio remoto.
+en: Passes printers and disks to a Remote Desktop session. If you turn it off: Remote Desktop doesn't work.
+es: El aspecto de Windows: temas, colores y bordes de las ventanas. Si lo apagas: ahorra poca RAM y los programas clasicos se ven viejos y planos.
+en: The look of Windows: themes, colors and window borders. If you turn it off: it saves little RAM and classic programs look old and flat.
+es: Los modelos de IA que corren en tu PC (sobre todo en las PCs Copilot+). Si lo apagas: no andan Click to Do ni la IA de Fotos y Paint.
+en: The AI models that run on your PC (mostly on Copilot+ PCs). If you turn it off: Click to Do and the AI in Photos and Paint don't work.
+es: Busca problemas de Windows solo. Si lo apagas: hasta tres procesos menos, pero no detecta fallas ni muestra el uso de bateria.
+en: Looks for Windows problems by itself. If you turn it off: up to three fewer processes, but no problem detection or battery usage.
+es: Estado: Apagado.
+en: Status: Off.

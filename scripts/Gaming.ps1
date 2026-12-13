@@ -2883,20 +2883,24 @@ function Gaming-Act([string]$XAct, [string]$XDato) {
                 $cambio = $false
                 foreach ($a in $adaps) {
                     $act = @((Get-DnsClientServerAddress -InterfaceIndex $a.ifIndex -AddressFamily IPv4).ServerAddresses)
-                    if (($act -join ',') -eq ($deseado -join ',')) {
-                        Log 'OK' ('ya estaba: ' + $a.Name + ' usa ' + ($deseado -join ', '))
-                        continue
-                    }
                     $ns = [string](Get-ItemProperty -Path ($rk0 + $a.InterfaceGuid) -ErrorAction SilentlyContinue).NameServer
                     $bak = Join-Path $dir ('dns_' + $a.InterfaceGuid + '.txt')
                     $esNuestro = $false
                     foreach ($k in $dnsCand.Keys) { if (($act -join ',') -eq ($dnsCand[$k] -join ',')) { $esNuestro = $true } }
+                    # La copia de como estaba se guarda SIEMPRE, tambien si ya usaba el DNS mas rapido (puesto a mano o por el
+                    # router): sin copia no se crea la tarea automatica y la tarjeta quedaba en "Sin aplicar" para siempre
                     if ((-not (Test-Path $bak)) -or (-not $esNuestro)) {
                         if ($ns) { Set-Content -Path $bak -Value ('STATIC=' + $ns) } else { Set-Content -Path $bak -Value 'DHCP' }
                     }
                     if (-not (Test-Path $bak)) {
                         Log 'FALLO' ('no se pudo guardar la copia del DNS anterior de ' + $a.Name + ', no se cambio')
                         $code = 1
+                        continue
+                    }
+                    # Ya lo tenia puesto en la placa: no hace falta cambiarlo. Si lo daba el router (DHCP), se pone igual en la
+                    # placa, asi no cambia si el router da otro.
+                    if ((($act -join ',') -eq ($deseado -join ',')) -and $ns) {
+                        Log 'OK' ('ya estaba: ' + $a.Name + ' usa ' + ($deseado -join ', '))
                         continue
                     }
                     try { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses $deseado -ErrorAction Stop }
