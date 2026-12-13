@@ -162,40 +162,97 @@ $Elegibles = @{
     )
     # Apps: las basura (marcadas) salen de $AppsBasura; estas son las que se pueden sumar a mano
     db = @(
-        (Elegible 'OneDrive' 'OneDrive' 'Que es: la nube de Microsoft. Quitarlo: + menos procesos / - deja de sincronizar. Si tus carpetas estan en OneDrive, te ofrece moverlas antes. Tus archivos no se borran.'),
-        (Elegible 'AdobeSystemsIncorporated.AdobeCreativeCloudExpress' 'Adobe Express' 'Que es: editor de imagenes de Adobe que viene de fabrica. Quitarla: + mas espacio / - si la queres, vuelve desde la Store.' $false),
-        (Elegible 'MicrosoftCorporationII.QuickAssist' 'Asistencia rapida' 'Que es: que otra persona controle tu PC para ayudarte. Quitarla: + una puerta de entrada menos / - no recibis ayuda asi.' $false),
-        (Elegible 'Microsoft.StartExperiencesApp' 'Start Experiences' 'Que es: recomendaciones y paneles del menu Inicio. Quitarla: + Inicio mas limpio / - se pierden esos paneles.' $false),
-        (Elegible 'Microsoft.Paint' 'Paint' 'Que es: el Paint moderno. Quitarla: + mas espacio / - te quedas sin Paint (vuelve desde la Store).' $false),
-        (Elegible 'Microsoft.MicrosoftStickyNotes' 'Notas rapidas' 'Que es: notas adhesivas. Quitarla: + mas espacio / - se pierden las notas que no esten sincronizadas.' $false),
-        (Elegible 'Microsoft.WindowsAlarms' 'Reloj' 'Que es: alarmas, temporizador y sesiones de concentracion. Quitarla: + mas espacio / - te quedas sin alarmas de Windows.' $false),
-        (Elegible 'Microsoft.WindowsCamera' 'Camara' 'Que es: la app de camara de Windows. Quitarla: + mas espacio / - las otras apps siguen usando la webcam, sin esta app.' $false),
-        (Elegible 'Microsoft.ZuneMusic' 'Reproductor multimedia' 'Que es: el reproductor de musica y video moderno. Quitarla: + mas espacio / - necesitas otro reproductor.' $false),
-        (Elegible 'EDGE' 'Microsoft Edge' 'Que es: el navegador de Windows (WebView2 se queda). Quitarla: + menos procesos / - sin otro navegador, te quedas sin uno.' $false $false $true),
+        (Elegible 'OneDrive' 'OneDrive' 'La nube de Microsoft. Si la quitas: deja de sincronizar. Tus archivos no se borran y, si estan en OneDrive, te ofrece moverlos antes.' -uso 'muchos'),
+        (Elegible 'AdobeSystemsIncorporated.AdobeCreativeCloudExpress' 'Adobe Express' 'Editor de imagenes de Adobe que viene de fabrica. Si la quitas: la podes volver a bajar de la Store.' $false -uso 'poco'),
+        (Elegible 'MicrosoftCorporationII.QuickAssist' 'Asistencia rapida' 'Deja que otra persona controle tu PC para ayudarte. Si la quitas: no recibis ayuda asi, y es una puerta de entrada menos.' $false -uso 'poco'),
+        (Elegible 'Microsoft.StartExperiencesApp' 'Start Experiences' 'Las recomendaciones y paneles del menu Inicio. Si la quitas: el Inicio queda mas limpio, sin esos paneles.' $false -uso 'auto'),
+        (Elegible 'Microsoft.Paint' 'Paint' 'El Paint de Windows. Si la quitas: te quedas sin Paint hasta que lo vuelvas a bajar de la Store.' $false -uso 'muchos'),
+        (Elegible 'Microsoft.MicrosoftStickyNotes' 'Notas rapidas' 'Notas adhesivas en el escritorio. Si la quitas: perdes las notas que no esten sincronizadas.' $false -uso 'poco'),
+        (Elegible 'Microsoft.WindowsAlarms' 'Reloj' 'Alarmas, temporizador y sesiones de concentracion. Si la quitas: te quedas sin las alarmas de Windows.' $false -uso 'poco'),
+        (Elegible 'Microsoft.WindowsCamera' 'Camara' 'La app Camara de Windows. Si la quitas: las otras apps siguen usando la webcam, solo se va esta app.' $false -uso 'poco'),
+        (Elegible 'Microsoft.ZuneMusic' 'Reproductor multimedia' 'El reproductor de musica y video de Windows. Si la quitas: necesitas otro reproductor, como VLC.' $false -uso 'muchos'),
+        (Elegible 'EDGE' 'Microsoft Edge' 'El navegador de Windows. Si la quitas: sin otro navegador te quedas sin uno. WebView2 se queda.' $false $false $true -uso 'muchos'),
         # No es un paquete Appx: se quita con su propio desinstalador (WEBVIEW2_REMOVE). Solo si lo tildas; quitar solo Edge lo conserva.
-        (Elegible 'WEBVIEW2' 'Microsoft Edge WebView2 Runtime' 'Que es: el motor web que usan Teams, Office, Widgets y muchas apps. Quitarla: + un programa menos / - esas apps pueden fallar o no abrir.' $false $false $true),
-        (Elegible 'Microsoft.BingSearch' 'Bing' 'Que es: busqueda web de Bing en Windows. Quitarla: + Inicio sin resultados web / - la busqueda no muestra resultados de internet.' $false $false $true),
-        (Elegible 'Microsoft.Getstarted' 'Primeros pasos' 'Que es: consejos y presentacion de Windows. Quitarla: + menos avisos / - ninguno importante.' $false $false $true),
+        (Elegible 'WEBVIEW2' 'Microsoft Edge WebView2 Runtime' 'El motor web que usan Teams, Office, Widgets y muchas apps. Si la quitas: esas apps pueden fallar o no abrir.' $false $false $true -uso 'auto'),
+        (Elegible 'Microsoft.BingSearch' 'Bing' 'Los resultados de internet en la busqueda de Windows. Si la quitas: la busqueda muestra solo lo de tu PC.' $false $false $true -uso 'auto'),
+        (Elegible 'Microsoft.Getstarted' 'Primeros pasos' 'Consejos y la presentacion de Windows. Si la quitas: menos avisos, y no perdes nada importante.' $false $false $true -uso 'poco'),
         # Protegidas OPCIONALES: Windows las marca como no quitables pero no hacen falta para arrancar ni para el Inicio, la busqueda o Configuracion.
         # Es una lista BLANCA: cualquier otro paquete protegido (Shell, Inicio, Configuracion, busqueda, cuenta, frameworks y runtimes) nunca se ofrece.
-        (Elegible 'MicrosoftWindows.CrossDevice' 'Cross-device experience' 'Que es: compartir y seguir con el telefono y otras PCs. Quitarla: + menos procesos / - se pierde usar el celular desde la PC.' $false $false $true),
-        (Elegible 'MicrosoftWindows.Client.WebExperience' 'Widgets (Web Experience Pack)' 'Que es: el panel de Widgets y las noticias. Quitarla: + menos RAM y procesos / - sin Widgets ni clima en la barra.' $false $false $true),
-        (Elegible 'Microsoft.Windows.Ai.Copilot.Provider' 'Proveedor de Copilot' 'Que es: la base de Copilot en Windows. Quitarla: + menos IA de fondo / - dejan de andar las funciones de Copilot.' $false $false $true),
-        (Elegible 'MicrosoftWindows.Client.CoPilot' 'Copilot (sistema)' 'Que es: el Copilot integrado en Windows. Quitarla: + menos IA de fondo / - te quedas sin Copilot del sistema.' $false $false $true),
-        (Elegible 'Microsoft.Windows.NarratorQuickStart' 'Narrador (guia)' 'Que es: la guia de inicio del lector de pantalla. Quitarla: + un paquete menos / - el Narrador sigue, sin la guia.' $false $false $true),
-        (Elegible 'Microsoft.Windows.ParentalControls' 'Controles parentales' 'Que es: el panel de control parental viejo. Quitarla: + un paquete menos / - no podes usar ese panel.' $false $false $true),
-        (Elegible 'Microsoft.Windows.SecureAssessmentBrowser' 'Navegador de examenes' 'Que es: navegador para examenes en escuelas. Quitarla: + un paquete menos / - no anda en examenes que lo piden.' $false $false $true),
-        (Elegible 'Microsoft.ECApp' 'Control con la mirada' 'Que es: controlar la PC con la mirada. Quitarla: + un paquete menos / - se pierde el control con la mirada.' $false $false $true),
-        (Elegible 'Microsoft.Windows.AssignedAccessLockApp' 'Modo quiosco' 'Que es: la pantalla de bloqueo del modo quiosco. Quitarla: + un paquete menos / - no podes usar el modo quiosco.' $false $false $true),
-        (Elegible 'Windows.PrintDialog' 'Dialogo de impresion' 'Que es: la ventana moderna de imprimir. Quitarla: + un paquete menos / - las apps de la Store usan la clasica.' $false $false $true),
-        (Elegible 'Microsoft.Windows.PrintQueueActionCenter' 'Cola de impresion' 'Que es: el panel moderno de la cola de impresion. Quitarla: + un paquete menos / - se pierde ese panel.' $false $false $true),
-        (Elegible 'Microsoft.Windows.PeopleExperienceHost' 'Contactos de Windows' 'Que es: el panel de contactos de la barra de tareas. Quitarla: + un paquete menos / - se pierde ese panel.' $false $false $true),
-        (Elegible 'Microsoft.Windows.XGpuEjectDialog' 'Expulsar placa externa' 'Que es: el aviso al sacar una placa de video externa. Quitarla: + un paquete menos / - te quedas sin ese aviso.' $false $false $true),
-        (Elegible 'Microsoft.Windows.PinningConfirmationDialog' 'Anclar a Inicio' 'Que es: la confirmacion al anclar apps al Inicio o a la barra. Quitarla: + un paquete menos / - las apps no te piden anclarse.' $false $false $true),
-        (Elegible 'Microsoft.Windows.CapturePicker' 'Selector de captura' 'Que es: la ventana para elegir que grabar o capturar. Quitarla: + un paquete menos / - algunas apps no pueden grabar la pantalla.' $false $false $true),
-        (Elegible 'Microsoft.Windows.ContentDeliveryManager' 'Contenido de Windows' 'Que es: sugerencias, anuncios y apps recomendadas en Inicio y bloqueo. Quitarla: + menos anuncios / - se pierde Windows destacado.' $false $false $true),
-        (Elegible 'Microsoft.MicrosoftEdgeDevToolsClient' 'Herramientas de Edge' 'Que es: las herramientas de desarrollo de Edge. Quitarla: + un paquete menos / - ninguno si no programas paginas web.' $false $false $true),
-        (Elegible 'Microsoft.XboxGameCallableUI' 'Ventanas de juegos de Xbox' 'Que es: avisos de la Game Bar y juegos de Xbox. Quitarla: + un paquete menos / - no aparecen los avisos de inicio de sesion ni logros.' $false $false $true)
+        (Elegible 'MicrosoftWindows.CrossDevice' 'Cross-device experience' 'Usar el celular desde la PC y seguir en otro aparato lo que hacias. Si la quitas: se pierde eso.' $false $false $true -uso 'poco'),
+        (Elegible 'MicrosoftWindows.Client.WebExperience' 'Widgets (Web Experience Pack)' 'El panel de Widgets, las noticias y el clima de la barra. Si la quitas: menos RAM, sin Widgets ni clima.' $false $false $true -uso 'muchos'),
+        (Elegible 'Microsoft.Windows.Ai.Copilot.Provider' 'Proveedor de Copilot' 'La base de Copilot dentro de Windows. Si la quitas: menos IA de fondo y dejan de andar las funciones de Copilot.' $false $false $true -uso 'auto'),
+        (Elegible 'MicrosoftWindows.Client.CoPilot' 'Copilot (sistema)' 'El Copilot que viene dentro de Windows. Si la quitas: menos IA de fondo y te quedas sin ese Copilot.' $false $false $true -uso 'poco'),
+        (Elegible 'Microsoft.Windows.NarratorQuickStart' 'Narrador (guia)' 'La guia de inicio del Narrador (lector de pantalla). Si la quitas: el Narrador sigue andando, sin la guia.' $false $false $true -uso 'poco'),
+        (Elegible 'Microsoft.Windows.ParentalControls' 'Controles parentales' 'El panel viejo de control parental. Si la quitas: no podes usar ese panel.' $false $false $true -uso 'viejo'),
+        (Elegible 'Microsoft.Windows.SecureAssessmentBrowser' 'Navegador de examenes' 'Un navegador para tomar examenes en escuelas. Si la quitas: no anda en los examenes que lo piden.' $false $false $true -uso 'poco'),
+        (Elegible 'Microsoft.ECApp' 'Control con la mirada' 'Controlar la PC con la mirada. Si la quitas: se pierde el control con la mirada.' $false $false $true -uso 'poco'),
+        (Elegible 'Microsoft.Windows.AssignedAccessLockApp' 'Modo quiosco' 'La pantalla de bloqueo del modo quiosco. Si la quitas: no podes usar el modo quiosco.' $false $false $true -uso 'empresa'),
+        (Elegible 'Windows.PrintDialog' 'Dialogo de impresion' 'La ventana moderna para imprimir. Si la quitas: las apps de la Store usan la ventana clasica.' $false $false $true -uso 'auto'),
+        (Elegible 'Microsoft.Windows.PrintQueueActionCenter' 'Cola de impresion' 'El panel moderno de la cola de impresion. Si la quitas: se pierde ese panel, pero seguis imprimiendo.' $false $false $true -uso 'auto'),
+        (Elegible 'Microsoft.Windows.PeopleExperienceHost' 'Contactos de Windows' 'El panel de contactos de la barra de tareas de Windows 10. Si la quitas: se pierde ese panel.' $false $false $true -uso 'viejo'),
+        (Elegible 'Microsoft.Windows.XGpuEjectDialog' 'Expulsar placa externa' 'El aviso al sacar una placa de video externa. Si la quitas: te quedas sin ese aviso.' $false $false $true -uso 'poco'),
+        (Elegible 'Microsoft.Windows.PinningConfirmationDialog' 'Anclar a Inicio' 'La pregunta cuando una app pide anclarse al Inicio o a la barra. Si la quitas: las apps no pueden pedirlo.' $false $false $true -uso 'auto'),
+        (Elegible 'Microsoft.Windows.CapturePicker' 'Selector de captura' 'La ventana para elegir que grabar o capturar. Si la quitas: algunas apps no pueden grabar la pantalla.' $false $false $true -uso 'auto'),
+        (Elegible 'Microsoft.Windows.ContentDeliveryManager' 'Contenido de Windows' 'Sugerencias, anuncios y apps recomendadas en Inicio y en el bloqueo. Si la quitas: menos anuncios, sin Windows destacado.' $false $false $true -uso 'auto'),
+        (Elegible 'Microsoft.MicrosoftEdgeDevToolsClient' 'Herramientas de Edge' 'Las herramientas para programadores de Edge. Si la quitas: no perdes nada si no armas paginas web.' $false $false $true -uso 'poco'),
+        (Elegible 'Microsoft.XboxGameCallableUI' 'Ventanas de juegos de Xbox' 'Los avisos de la Game Bar y de los juegos de Xbox. Si la quitas: no salen los avisos de inicio de sesion ni los logros.' $false $false $true -uso 'auto')
+    )
+    # No es una opcion: la explicacion y el uso de hoy de las apps basura ($AppsBasura), para la lista de "Apps del Sistema".
+    # Las que tambien estan en db (Bing, Primeros pasos, Cross-device) usan el texto de db.
+    dbinfo = @(
+        (Elegible 'Microsoft.BingNews' '' 'Las noticias de Microsoft (MSN). Si la quitas: las seguis viendo en internet.' -uso 'poco'),
+        (Elegible 'Microsoft.BingWeather' '' 'El clima de Microsoft (MSN). Si la quitas: el clima sigue en internet y en los Widgets.' -uso 'poco'),
+        (Elegible 'Microsoft.GetHelp' '' 'La ayuda de Microsoft, que Windows usa para solucionar problemas. Si la quitas: esos solucionadores de Configuracion no abren.' -uso 'auto'),
+        (Elegible 'Microsoft.MicrosoftOfficeHub' '' 'La app de Microsoft 365 (Office) que te ofrece comprarlo. Si la quitas: Word, Excel y los demas siguen andando si los tenes.' -uso 'poco'),
+        (Elegible 'Microsoft.MicrosoftSolitaireCollection' '' 'Los juegos de cartas de Microsoft, con anuncios. Si la quitas: la podes volver a bajar de la Store.' -uso 'muchos'),
+        (Elegible 'Microsoft.WindowsFeedbackHub' '' 'Para mandarle quejas e ideas a Microsoft. Si la quitas: no podes mandarlas desde la PC.' -uso 'poco'),
+        (Elegible 'Clipchamp.Clipchamp' '' 'El editor de video de Microsoft. Si la quitas: la podes volver a bajar de la Store.' -uso 'poco'),
+        (Elegible 'Microsoft.People' '' 'La app vieja de Contactos, que Microsoft paso a Outlook. Si la quitas: tus contactos siguen en tu cuenta.' -uso 'cerrada'),
+        (Elegible 'Microsoft.MixedReality.Portal' '' 'Los visores de Realidad Mixta de Windows. Si la quitas: no andan esos visores.' -uso 'cerrada'),
+        (Elegible 'Microsoft.SkypeApp' '' 'Skype, que Microsoft cerro en 2025. Si la quitas: no perdes nada, ya no funciona.' -uso 'cerrada'),
+        (Elegible 'Microsoft.Copilot' '' 'La app de Copilot, el asistente con IA de Microsoft. Si la quitas: lo seguis usando desde el navegador.' -uso 'poco'),
+        (Elegible 'MSTeams' '' 'Teams, para videollamadas y chats de trabajo o estudio. Si la quitas: la podes volver a bajar cuando la necesites.' -uso 'muchos'),
+        (Elegible 'Microsoft.PowerAutomateDesktop' '' 'Una herramienta para automatizar tareas en la PC. Si la quitas: no perdes nada si no armaste automatizaciones.' -uso 'poco'),
+        (Elegible '*LinkedIn*' '' 'La app de LinkedIn. Si la quitas: la seguis usando desde el navegador.' -uso 'poco'),
+        (Elegible 'Microsoft.Todos' '' 'Microsoft To Do, para listas de tareas. Si la quitas: tus listas siguen en tu cuenta.' -uso 'poco'),
+        (Elegible 'MicrosoftCorporationII.MicrosoftFamily' '' 'La app de Microsoft Family para cuidar a los chicos. Si la quitas: lo seguis manejando desde la web.' -uso 'poco'),
+        (Elegible 'SpotifyAB.SpotifyMusic' '' 'Spotify, para escuchar musica. Si la quitas: la podes volver a bajar de la Store.' -uso 'muchos'),
+        (Elegible 'Microsoft.YourPhone' '' 'Los mensajes, llamadas y fotos del celular en la PC. Si la quitas: se pierde eso.' -uso 'poco'),
+        (Elegible 'Microsoft.549981C3F5F10' '' 'Cortana, el asistente viejo que Microsoft cerro. Si la quitas: no perdes nada, ya no funciona.' -uso 'cerrada'),
+        (Elegible 'Microsoft.OutlookForWindows' '' 'El Outlook nuevo, que reemplazo a Correo y Calendario. Si la quitas: tu correo sigue en internet.' -uso 'poco'),
+        (Elegible 'Microsoft.MSPaint' '' 'Paint 3D, que Microsoft saco de la Store. Si la quitas: el Paint comun sigue.' -uso 'cerrada'),
+        (Elegible 'Microsoft.WindowsSoundRecorder' '' 'La Grabadora de sonido. Si la quitas: no podes grabar audio con Windows.' -uso 'poco'),
+        (Elegible 'Microsoft.Microsoft3DViewer' '' 'El visor de modelos 3D. Si la quitas: no podes abrir archivos 3D con Windows.' -uso 'cerrada'),
+        (Elegible 'Microsoft.3DBuilder' '' 'Un editor 3D viejo que Microsoft ya no ofrece. Si la quitas: no perdes nada importante.' -uso 'cerrada'),
+        (Elegible 'Microsoft.Print3D' '' 'Imprimir en 3D, una app que Microsoft ya no ofrece. Si la quitas: no perdes nada importante.' -uso 'cerrada'),
+        (Elegible 'Microsoft.Appconnector' '' 'Una pieza vieja que conectaba apps de Windows 10. Si la quitas: no perdes nada.' -uso 'cerrada'),
+        (Elegible 'Microsoft.BingFoodAndDrink' '' 'La app vieja de recetas de Bing. Si la quitas: no perdes nada, ya no funciona.' -uso 'cerrada'),
+        (Elegible 'Microsoft.BingHealthAndFitness' '' 'La app vieja de salud de Bing. Si la quitas: no perdes nada, ya no funciona.' -uso 'cerrada'),
+        (Elegible 'Microsoft.BingTranslator' '' 'El traductor de Microsoft. Si la quitas: lo seguis usando desde el navegador.' -uso 'poco'),
+        (Elegible 'Microsoft.BingTravel' '' 'La app vieja de viajes de Bing. Si la quitas: no perdes nada, ya no funciona.' -uso 'cerrada'),
+        (Elegible 'Microsoft.BingFinance' '' 'La app vieja de finanzas de MSN. Si la quitas: las cotizaciones siguen en internet.' -uso 'viejo'),
+        (Elegible 'Microsoft.BingSports' '' 'La app vieja de deportes de MSN. Si la quitas: los resultados siguen en internet.' -uso 'viejo'),
+        (Elegible 'Microsoft.Office.Sway' '' 'Sway, para armar presentaciones web. Si la quitas: lo seguis usando desde el navegador.' -uso 'poco'),
+        (Elegible 'Microsoft.Office.Lens' '' 'Office Lens, para escanear papeles con la camara. Si la quitas: no perdes nada importante.' -uso 'cerrada'),
+        (Elegible 'Microsoft.Messaging' '' 'Los mensajes de la epoca de Windows 10 Mobile. Si la quitas: no perdes nada.' -uso 'cerrada'),
+        (Elegible 'Microsoft.Wallet' '' 'La billetera vieja de Microsoft. Si la quitas: no perdes nada, ya no funciona.' -uso 'cerrada'),
+        (Elegible 'Microsoft.Whiteboard' '' 'Una pizarra para dibujar con otras personas. Si la quitas: la seguis usando desde el navegador.' -uso 'poco'),
+        (Elegible 'Microsoft.OneConnect' '' 'Planes moviles: datos de celular para PCs con chip. Si la quitas: solo importa si tu PC tiene chip de celular.' -uso 'viejo'),
+        (Elegible 'Microsoft.CommsPhone' '' 'Las llamadas de la epoca de Windows 10 Mobile. Si la quitas: no perdes nada.' -uso 'cerrada'),
+        (Elegible 'Microsoft.WindowsPhone' '' 'La app para conectar celulares Windows Phone. Si la quitas: no perdes nada.' -uso 'cerrada'),
+        (Elegible 'Microsoft.WindowsMaps' '' 'Los mapas de Windows. Si la quitas: usas los mapas desde el navegador.' -uso 'cerrada'),
+        (Elegible 'ShazamEntertainmentLtd.Shazam' '' 'Shazam, para reconocer canciones. Si la quitas: la podes volver a bajar de la Store.' -uso 'poco'),
+        (Elegible 'Disney.37853FC22B2CE' '' 'La app de Disney+. Si la quitas: lo seguis viendo desde el navegador.' -uso 'poco'),
+        (Elegible '4DF9E0F8.Netflix' '' 'La app de Netflix. Si la quitas: lo seguis viendo desde el navegador.' -uso 'poco'),
+        (Elegible 'AmazonVideo.PrimeVideo' '' 'La app de Prime Video. Si la quitas: lo seguis viendo desde el navegador.' -uso 'poco'),
+        (Elegible 'HULULLC.HULUPLUS' '' 'La app de Hulu. Si la quitas: lo seguis viendo desde el navegador.' -uso 'poco'),
+        (Elegible 'king.com.CandyCrushSaga' '' 'Candy Crush, un juego que viene de fabrica. Si la quitas: lo podes volver a bajar de la Store.' -uso 'poco'),
+        (Elegible 'king.com.CandyCrushSodaSaga' '' 'Candy Crush Soda, un juego que viene de fabrica. Si la quitas: lo podes volver a bajar de la Store.' -uso 'poco'),
+        (Elegible 'king.com.CandyCrushFriends' '' 'Candy Crush Friends, un juego que viene de fabrica. Si la quitas: lo podes volver a bajar de la Store.' -uso 'poco'),
+        (Elegible 'king.com.BubbleWitch3Saga' '' 'Bubble Witch 3, un juego que viene de fabrica. Si la quitas: lo podes volver a bajar de la Store.' -uso 'poco'),
+        (Elegible 'Duolingo-LearnLanguagesforFree' '' 'Duolingo, para aprender idiomas. Si la quitas: lo seguis usando en el navegador o el celular.' -uso 'poco'),
+        (Elegible 'AdobeSystemsIncorporated.AdobePhotoshopExpress' '' 'Un editor de fotos simple de Adobe. Si la quitas: la podes volver a bajar de la Store.' -uso 'poco'),
+        (Elegible 'PandoraMediaInc.29680B314EFC2' '' 'La app de Pandora, radio de musica. Si la quitas: la podes volver a bajar de la Store.' -uso 'poco')
     )
     dold = @(
         (Elegible 'Microsoft.Windows.Notepad.System*' 'Bloc de notas clasico' 'el Bloc de notas de siempre (queda el moderno).'),
@@ -3254,19 +3311,22 @@ $ListaOpciones = @(
         # Despues rnet y rdp pasaron a ser servicios de "rsv" (De = 'rnet' / 'rdp'). rmin queda suelta por el aviso de impresoras conectadas.
         Id = 'rmin'; Seccion = 'SERVICIOS Y FUNCIONES QUE CASI NADIE USA'
         Q = '- Desea apagar la impresion? (Extremo: menos procesos y RAM; no podras imprimir ni guardar en PDF desde Imprimir)'
-        Hace = 'apaga los servicios de impresion (cola de impresion y avisos de la impresora).'
+        Hace = 'apaga los servicios de impresion (cola de impresion, avisos de la impresora e impresion desde las apps modernas).'
         Favor = 'hay menos programas cargados en segundo plano y se libera algo de RAM.'
         Contra = 'no podes imprimir ni guardar en PDF desde Imprimir hasta que lo restablezcas.'
         S = {
             Opt-Ini 'Impresion'
             Svc 'Spooler' 'disabled' '4'; Svc-Parar 'Spooler'
             Svc 'PrintNotify' 'disabled' '4'; Svc-Parar 'PrintNotify'
+            # La impresion desde las apps modernas: hasta v1.0.16 la apagaba "Apagar servicios de usuario"
+            Svc 'PrintWorkflowUserSvc' 'disabled' '4'
             Opt-Fin 'Impresion apagada'
         }
         R = {
             Opt-Ini 'Impresion (restaurar)'
             Svc 'Spooler' 'auto' '2'; Svc-Arrancar 'Spooler'
             Svc 'PrintNotify' 'demand' '3'
+            Svc 'PrintWorkflowUserSvc' 'demand' '3'
             Opt-Fin 'Impresion restaurada'
         }
     },
@@ -3691,16 +3751,21 @@ $ListaOpciones = @(
     @{
         Id = 'usv'; Seccion = 'SERVICIOS Y FUNCIONES QUE CASI NADIE USA'
         Q = '- Desea apagar los servicios de usuario de contactos, calendario, mensajes y sincronizacion? (Extremo: baja procesos por cada sesion; la captura de pantalla sigue andando)'
-        Hace = 'apaga los servicios que Windows levanta por cada usuario: contactos y calendario (UserDataSvc, Unistore, PimIndex), sincronizacion (OneSync), mensajes, Dispositivos conectados e impresion de usuario. El servicio del portapapeles (cbdhsvc) se deja prendido: Recortes y Win+Shift+S lo necesitan. La Defensa web (proteccion contra phishing de SmartScreen) tampoco se toca.'
+        Hace = 'apaga los servicios que Windows levanta por cada usuario: contactos y calendario (UserDataSvc, Unistore, PimIndex), sincronizacion (OneSync), mensajes y Dispositivos conectados. La impresion no se toca: eso lo hace "Apagar la impresion". El servicio del portapapeles (cbdhsvc) se deja prendido: Recortes y Win+Shift+S lo necesitan. La Defensa web (proteccion contra phishing de SmartScreen) tampoco se toca.'
         Favor = 'menos procesos svchost por sesion y algo menos de RAM.'
         Contra = 'las apps Correo, Calendario y Contactos no sincronizan y "Compartir cerca" deja de andar.'
         S = {
             Opt-Ini 'Servicios de usuario'
             # La Defensa web (webthreatdefsvc y webthreatdefusersvc) es parte de SmartScreen: Brio ya no la apaga. R la sigue devolviendo.
             # DevicesFlowUserSvc ya no se apaga: es el que empareja dispositivos Bluetooth (Reparar-Emparejar lo prende si quedo apagado)
-            foreach ($n in 'CDPUserSvc', 'PimIndexMaintenanceSvc', 'UnistoreSvc', 'UserDataSvc', 'OneSyncSvc', 'MessagingService', 'PrintWorkflowUserSvc') {
+            foreach ($n in 'CDPUserSvc', 'PimIndexMaintenanceSvc', 'UnistoreSvc', 'UserDataSvc', 'OneSyncSvc', 'MessagingService') {
                 Svc $n 'disabled' '4'
             }
+            # Hasta v1.0.16 tambien apagaba la impresion de las apps modernas (PrintWorkflowUserSvc): ahora la impresion es solo de "Apagar la impresion" (rmin).
+            # Si quedo apagada y la impresion sigue prendida, vuelve como viene en Windows.
+            $pw = Reg-Leer 'HKLM\SYSTEM\CurrentControlSet\Services\PrintWorkflowUserSvc' 'Start'
+            $sp = Reg-Leer 'HKLM\SYSTEM\CurrentControlSet\Services\Spooler' 'Start'
+            if ($pw -and ([int64]$pw.Valor -eq 4) -and (-not ($sp -and ([int64]$sp.Valor -eq 4)))) { Log 'INFO' 'PrintWorkflowUserSvc estaba apagado (version vieja): vuelve a como viene en Windows, la impresion queda en Apagar la impresion'; Svc 'PrintWorkflowUserSvc' 'demand' '3' }
             # Hasta v1.0.13 esta opcion apagaba el portapapeles (cbdhsvc) y con eso Recortes y Win+Shift+S dejaban de andar sin avisar
             $cb = Reg-Leer 'HKLM\SYSTEM\CurrentControlSet\Services\cbdhsvc' 'Start'
             if ($cb -and ([int64]$cb.Valor -eq 4)) { Log 'INFO' 'cbdhsvc estaba apagado (version vieja): vuelve a prenderse para que ande la captura de pantalla'; Svc 'cbdhsvc' 'delayed-auto' '2' }
@@ -3716,9 +3781,12 @@ $ListaOpciones = @(
             Svc 'CDPUserSvc' 'auto' '2'
             Svc 'webthreatdefusersvc' 'auto' '2'
             Svc 'cbdhsvc' 'delayed-auto' '2'
-            foreach ($n in 'DevicesFlowUserSvc', 'PimIndexMaintenanceSvc', 'UnistoreSvc', 'UserDataSvc', 'OneSyncSvc', 'MessagingService', 'PrintWorkflowUserSvc', 'webthreatdefsvc', 'CaptureService', 'BcastDVRUserService') {
+            foreach ($n in 'DevicesFlowUserSvc', 'PimIndexMaintenanceSvc', 'UnistoreSvc', 'UserDataSvc', 'OneSyncSvc', 'MessagingService', 'webthreatdefsvc', 'CaptureService', 'BcastDVRUserService') {
                 Svc $n 'demand' '3'
             }
+            # La impresion de las apps modernas la apagaban las versiones viejas: vuelve, salvo que la impresion este apagada con "Apagar la impresion"
+            $sp = Reg-Leer 'HKLM\SYSTEM\CurrentControlSet\Services\Spooler' 'Start'
+            if (-not ($sp -and ([int64]$sp.Valor -eq 4))) { Svc 'PrintWorkflowUserSvc' 'demand' '3' }
             Opt-Fin 'Servicios de usuario restaurados (se aplica al reiniciar sesion)'
         }
     },

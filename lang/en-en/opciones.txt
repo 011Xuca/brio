@@ -568,7 +568,7 @@ Contra: if something goes wrong, you can't go back to how Windows was before.
 
 [Debloat rmin]
 Titulo: Turn off printing
-Hace: turns off the printing services (print spooler and printer notifications).
+Hace: turns off the printing services (print spooler, printer notifications and printing from modern apps).
 Favor: fewer programs running in the background and a bit of RAM freed.
 Contra: you can't print or save to PDF from Print until you restore it.
 
@@ -682,7 +682,7 @@ Contra: you can't install or update Store apps (nor Game Pass, Xbox or Minecraft
 
 [Debloat usv]
 Titulo: Turn off per-user services
-Hace: turns off the services Windows starts for each user: contacts and calendar (UserDataSvc, Unistore, PimIndex), sync (OneSync), messages, Connected Devices and user printing. The clipboard service (cbdhsvc) stays on: Snipping Tool and Win+Shift+S need it. Web Threat Defense (SmartScreen phishing protection) is not touched either.
+Hace: turns off the services Windows starts for each user: contacts and calendar (UserDataSvc, Unistore, PimIndex), sync (OneSync), messages and Connected Devices. Printing isn't touched: "Turn off printing" does that. The clipboard service (cbdhsvc) stays on: Snipping Tool and Win+Shift+S need it. Web Threat Defense (SmartScreen phishing protection) is not touched either.
 Favor: fewer svchost processes per session and a bit less RAM.
 Contra: the Mail, Calendar and People apps don't sync and Nearby Sharing stops working.
 

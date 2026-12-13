@@ -1164,9 +1164,11 @@ $Chequeos = @{
     'Debloat|old'   = { Test-Path -LiteralPath (Join-Path $env:ProgramData 'Brio\old_apagado.txt') }
     'Debloat|msx'   = { -not (HasAppx 'Microsoft.WindowsStore') }
     # Hasta v1.0.16 tambien apagaba DevicesFlowUserSvc (emparejar Bluetooth): si sigue apagado, "Desactualizada" para que la vuelvas a aplicar
+    # Hasta v1.0.16 tambien apagaba la impresion de las apps modernas: si sigue apagada sin "Apagar la impresion", tambien es "Desactualizada"
     'Debloat|usv'   = {
         if (-not (((Leer-Svc 'UserDataSvc') -eq 4) -and ((Leer-Svc 'OneSyncSvc') -eq 4))) { return $false }
         if ((Leer-Svc 'DevicesFlowUserSvc') -eq 4) { return 'vieja' }
+        if (((Leer-Svc 'PrintWorkflowUserSvc') -eq 4) -and ((Leer-Svc 'Spooler') -ne 4)) { return 'vieja' }
         $true
     }
     'Debloat|dold' = { Test-Path -LiteralPath (Join-Path $env:ProgramData 'Brio\sv_dold.txt') }
@@ -10625,6 +10627,16 @@ function Items-Submenu([string]$id) {
     function Item($idx, $nombre, $desc, $marcado, $icono, $img, $eti, $col, $prot) {
         [pscustomobject]@{ Nombre = $nombre; Procs = @([string]$idx); Marcado = [bool]$marcado; Desc = $desc; Icono = $icono; Img = $img; Etiqueta = $eti; EtiColor = $col; Prot = [bool]$prot; Clave = ''; Loc = ''; Exe = ''; Hecha = $false; Seccion = 'pend'; Tip = ''; Aviso = ''; Enc = $false; Uso = ''; UsoColor = '' }
     }
+    # Cuanto se usa hoy (Servicios del Sistema y Apps del Sistema), en palabras simples. Verde: casi nadie lo extrana;
+    # azul: depende de vos; amarillo: lo usa mucha gente o Windows mismo. Sale como una linea de color arriba de la explicacion.
+    $usoHoy = @{
+        'viejo' = @('Hoy casi no se usa: es tecnologia vieja', '#81C995'); 'empresa' = @('Se usa casi solo en empresas', '#81C995'); 'cerrada' = @('Microsoft ya la abandono', '#81C995')
+        'nb' = @('Solo sirve en notebooks y tablets', '#60A5FA'); 'poco' = @('Lo usa poca gente', '#60A5FA')
+        'auto' = @('Lo usa Windows solo, de fondo', '#E5B567'); 'muchos' = @('Lo usa mucha gente', '#E5B567')
+    }
+    function Poner-Uso($x, $e) {
+        if ($e -and $e.PSObject.Properties['Uso'] -and $usoHoy.ContainsKey([string]$e.Uso)) { $x.Uso = $usoHoy[[string]$e.Uso][0]; $x.UsoColor = $usoHoy[[string]$e.Uso][1] }
+    }
     switch ($id) {
         'ini' {
             . ([scriptblock]::Create($script:FuncInicio))
@@ -10659,7 +10671,9 @@ function Items-Submenu([string]$id) {
             $arma = {
                 param($n, $estado)
                 $e = @($script:Elegibles.db | Where-Object { $_.Id -eq $n })[0]
-                $esProt = [bool]($e -and $e.Prot -and ((@('EDGE', 'WEBVIEW2') -contains $n) -or ($fijas -contains $n)))
+                # Explicacion y uso de hoy: los de db o, para las apps basura, los de dbinfo
+                $inf = $(if ($e) { $e } else { @($script:Elegibles.dbinfo | Where-Object { $_.Id -eq $n })[0] })
+                $esProt =[bool]($e -and $e.Prot -and ((@('EDGE', 'WEBVIEW2') -contains $n) -or ($fijas -contains $n)))
                 if ($n -eq 'OneDrive') {
                     $x = Item $its.Count $e.Nombre $e.Desc $true 0xE753 $null 'Seguro de quitar' '#81C995' $false; $x.Clave = 'OneDrive'
                     if ($odExe.Count -gt 0) { $x.Exe = [string]$odExe[0] }
@@ -10669,8 +10683,9 @@ function Items-Submenu([string]$id) {
                     $x = Item $its.Count $e.Nombre $e.Desc $false 0xE7BA $null $etiProt '#F28B82' $true
                     $x.Clave = $e.Id; $x.Seccion = 'prot'   # sin icono de la app: se ve el de alerta
                 }
-                elseif ($bas -contains $n) { $x = Item $its.Count (Nombre-App $n) 'App que viene de fabrica.' $true 0xE71D $null 'Seguro de quitar' '#81C995' $false; $x.Clave = $n; $x.Loc = [string](& $locDe $n) }
+                elseif ($bas -contains $n) { $x = Item $its.Count (Nombre-App $n) $(if ($inf -and $inf.Desc) { $inf.Desc } else { 'App que viene de fabrica.' }) $true 0xE71D $null 'Seguro de quitar' '#81C995' $false; $x.Clave = $n; $x.Loc = [string](& $locDe $n) }
                 else { $x = Item $its.Count $e.Nombre $e.Desc $e.Def 0xE71D $null '' '' $false; $x.Clave = $e.Id; $x.Loc = [string](& $locDe $e.Id) }
+                Poner-Uso $x $inf
                 if ($estado -ne 'pendiente') {
                     $x.Hecha = $true; $x.Seccion = 'hecha'; $x.Marcado = $false; $x.Prot = $false; $x.Loc = ''; $x.Exe = ''; $x.Icono = 0xE74D
                     if ($estado -eq 'reinicio') { $x.Etiqueta = 'Se quita al reiniciar'; $x.EtiColor = '#E5B567' }
@@ -10689,25 +10704,17 @@ function Items-Submenu([string]$id) {
             # Seguros (marcados), Extremos (con riesgo, sin marcar) y los Apagados. Apagado = SOLO deshabilitado.
             # Activo o Manual: se puede marcar para apagarlo. Deshabilitado: se puede marcar para volver a prenderlo (Enc).
             $dis = @()
-            # Cuanto se usa hoy cada servicio, en palabras simples (verde: casi nadie lo extrana; azul: depende de vos;
-            # amarillo: lo usa mucha gente o Windows mismo). La explicacion queda corta: para que sirve y que perdes.
-            # El estado y el nombre tecnico del servicio van en el cartelito que sale al pasar el mouse.
-            $usoHoy = @{
-                'viejo' = @('Hoy casi no se usa: es tecnologia vieja', '#81C995'); 'empresa' = @('Se usa casi solo en empresas', '#81C995')
-                'nb' = @('Solo sirve en notebooks y tablets', '#60A5FA'); 'poco' = @('Lo usa poca gente', '#60A5FA')
-                'auto' = @('Lo usa Windows solo, de fondo', '#E5B567'); 'muchos' = @('Lo usa mucha gente', '#E5B567')
-            }
+            # La explicacion queda corta: para que sirve y que perdes. El estado y el nombre tecnico del servicio van en el cartelito del mouse.
             foreach ($e in @($script:Elegibles.rsv)) {
                 $est = Svc-Estado $e.Id
                 if ($null -eq $est) { continue }
                 $cuida = ($e.Nb -and $nb)
                 $d = $e.Desc
                 $tipSvc = (Con-Enie $(if ($est -eq 'dis') { 'Estado: Apagado.' } elseif ($est -eq 'man') { 'Estado: Manual (Windows lo inicia si hace falta).' } else { 'Estado: Activo.' })) + ' (' + $e.Id + ')'
-                $uh = $(if ($e.PSObject.Properties['Uso'] -and $usoHoy.ContainsKey([string]$e.Uso)) { $usoHoy[[string]$e.Uso] } else { $null })
                 if ($est -eq 'dis') {
                     $x = Item $its.Count $e.Nombre $d $false 0xE74D $null 'Apagado' '#9AA0A6' $false
                     $x.Seccion = 'apag'; $x.Enc = $true
-                    $x.Tip = $tipSvc; if ($uh) { $x.Uso = $uh[0]; $x.UsoColor = $uh[1] }
+                    $x.Tip = $tipSvc; Poner-Uso $x $e
                     $dis += $x
                     $x.Clave = $e.Id
                     continue
@@ -10720,7 +10727,7 @@ function Items-Submenu([string]$id) {
                     $x = Item $its.Count $e.Nombre $d ($e.Def -and -not $cuida) 0xE713 $null $(if ($cuida) { 'Notebook: mejor dejarlo' } else { 'Seguro de apagar' }) $(if ($cuida) { '#E5B567' } else { '#81C995' }) $false
                     $x.Seccion = 'seg'
                 }
-                $x.Tip = $tipSvc; if ($uh) { $x.Uso = $uh[0]; $x.UsoColor = $uh[1] }
+                $x.Tip = $tipSvc; Poner-Uso $x $e
                 $x.Clave = $e.Id
                 $its.Add($x)
             }

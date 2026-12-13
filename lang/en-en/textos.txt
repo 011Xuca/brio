@@ -4353,68 +4353,6 @@ es: Temas
 en: Themes
 es: IA de Windows (AI Fabric)
 en: Windows AI (AI Fabric)
-es: Que es: la nube de Microsoft. Quitarlo: + menos procesos / - deja de sincronizar. Si tus carpetas estan en OneDrive, te ofrece moverlas antes. Tus archivos no se borran.
-en: What it is: the Microsoft cloud. Removing it: + fewer processes / - it stops syncing. If your folders are in OneDrive, it offers to move them first. Your files are not deleted.
-es: Que es: editor de imagenes de Adobe que viene de fabrica. Quitarla: + mas espacio / - si la queres, vuelve desde la Store.
-en: What it is: preinstalled Adobe image editor. Removing it: + more space / - if you want it, get it back from the Store.
-es: Que es: que otra persona controle tu PC para ayudarte. Quitarla: + una puerta de entrada menos / - no recibis ayuda asi.
-en: What it is: lets another person control your PC to help you. Removing it: + one less way in / - you can't get help that way.
-es: Que es: recomendaciones y paneles del menu Inicio. Quitarla: + Inicio mas limpio / - se pierden esos paneles.
-en: What it is: Start menu recommendations and panels. Removing it: + a cleaner Start / - those panels are lost.
-es: Que es: el Paint moderno. Quitarla: + mas espacio / - te quedas sin Paint (vuelve desde la Store).
-en: What it is: the modern Paint. Removing it: + more space / - no Paint (get it back from the Store).
-es: Que es: notas adhesivas. Quitarla: + mas espacio / - se pierden las notas que no esten sincronizadas.
-en: What it is: sticky notes. Removing it: + more space / - notes that are not synced are lost.
-es: Que es: alarmas, temporizador y sesiones de concentracion. Quitarla: + mas espacio / - te quedas sin alarmas de Windows.
-en: What it is: alarms, timer and focus sessions. Removing it: + more space / - no Windows alarms.
-es: Que es: la app de camara de Windows. Quitarla: + mas espacio / - las otras apps siguen usando la webcam, sin esta app.
-en: What it is: the Windows camera app. Removing it: + more space / - other apps keep using the webcam, without this app.
-es: Que es: el reproductor de musica y video moderno. Quitarla: + mas espacio / - necesitas otro reproductor.
-en: What it is: the modern music and video player. Removing it: + more space / - you need another player.
-es: Que es: el navegador de Windows (WebView2 se queda). Quitarla: + menos procesos / - sin otro navegador, te quedas sin uno.
-en: What it is: the Windows browser (WebView2 stays). Removing it: + fewer processes / - without another browser, you are left with none.
-es: Que es: el motor web que usan Teams, Office, Widgets y muchas apps. Quitarla: + un programa menos / - esas apps pueden fallar o no abrir.
-en: What it is: the web engine used by Teams, Office, Widgets and many apps. Removing it: + one program less / - those apps may fail or not open.
-es: Que es: busqueda web de Bing en Windows. Quitarla: + Inicio sin resultados web / - la busqueda no muestra resultados de internet.
-en: What it is: Bing web search in Windows. Removing it: + Start without web results / - search doesn't show internet results.
-es: Que es: consejos y presentacion de Windows. Quitarla: + menos avisos / - ninguno importante.
-en: What it is: Windows tips and intro. Removing it: + fewer notices / - nothing important.
-es: Que es: compartir y seguir con el telefono y otras PCs. Quitarla: + menos procesos / - se pierde usar el celular desde la PC.
-en: What it is: sharing and continuing with your phone and other PCs. Removing it: + fewer processes / - you lose using your phone from the PC.
-es: Que es: el panel de Widgets y las noticias. Quitarla: + menos RAM y procesos / - sin Widgets ni clima en la barra.
-en: What it is: the Widgets panel and news. Removing it: + less RAM and fewer processes / - no Widgets or weather on the taskbar.
-es: Que es: la base de Copilot en Windows. Quitarla: + menos IA de fondo / - dejan de andar las funciones de Copilot.
-en: What it is: the base of Copilot in Windows. Removing it: + less background AI / - Copilot features stop working.
-es: Que es: el Copilot integrado en Windows. Quitarla: + menos IA de fondo / - te quedas sin Copilot del sistema.
-en: What it is: the Copilot built into Windows. Removing it: + less background AI / - no system Copilot.
-es: Que es: la guia de inicio del lector de pantalla. Quitarla: + un paquete menos / - el Narrador sigue, sin la guia.
-en: What it is: the screen reader getting-started guide. Removing it: + one package less / - Narrator stays, without the guide.
-es: Que es: el panel de control parental viejo. Quitarla: + un paquete menos / - no podes usar ese panel.
-en: What it is: the old parental controls panel. Removing it: + one package less / - you can't use that panel.
-es: Que es: navegador para examenes en escuelas. Quitarla: + un paquete menos / - no anda en examenes que lo piden.
-en: What it is: browser for school exams. Removing it: + one package less / - it won't work in exams that require it.
-es: Que es: controlar la PC con la mirada. Quitarla: + un paquete menos / - se pierde el control con la mirada.
-en: What it is: controlling the PC with your eyes. Removing it: + one package less / - eye control is lost.
-es: Que es: la pantalla de bloqueo del modo quiosco. Quitarla: + un paquete menos / - no podes usar el modo quiosco.
-en: What it is: the kiosk mode lock screen. Removing it: + one package less / - you can't use kiosk mode.
-es: Que es: la ventana moderna de imprimir. Quitarla: + un paquete menos / - las apps de la Store usan la clasica.
-en: What it is: the modern print window. Removing it: + one package less / - Store apps use the classic one.
-es: Que es: el panel moderno de la cola de impresion. Quitarla: + un paquete menos / - se pierde ese panel.
-en: What it is: the modern print queue panel. Removing it: + one package less / - that panel is lost.
-es: Que es: el panel de contactos de la barra de tareas. Quitarla: + un paquete menos / - se pierde ese panel.
-en: What it is: the taskbar contacts panel. Removing it: + one package less / - that panel is lost.
-es: Que es: el aviso al sacar una placa de video externa. Quitarla: + un paquete menos / - te quedas sin ese aviso.
-en: What it is: the notice when removing an external graphics card. Removing it: + one package less / - no more of that notice.
-es: Que es: la confirmacion al anclar apps al Inicio o a la barra. Quitarla: + un paquete menos / - las apps no te piden anclarse.
-en: What it is: the confirmation when pinning apps to Start or the taskbar. Removing it: + one package less / - apps can't ask to be pinned.
-es: Que es: la ventana para elegir que grabar o capturar. Quitarla: + un paquete menos / - algunas apps no pueden grabar la pantalla.
-en: What it is: the window to choose what to record or capture. Removing it: + one package less / - some apps can't record the screen.
-es: Que es: sugerencias, anuncios y apps recomendadas en Inicio y bloqueo. Quitarla: + menos anuncios / - se pierde Windows destacado.
-en: What it is: suggestions, ads and recommended apps on Start and the lock screen. Removing it: + fewer ads / - Windows spotlight is lost.
-es: Que es: las herramientas de desarrollo de Edge. Quitarla: + un paquete menos / - ninguno si no programas paginas web.
-en: What it is: the Edge developer tools. Removing it: + one package less / - nothing, unless you build web pages.
-es: Que es: avisos de la Game Bar y juegos de Xbox. Quitarla: + un paquete menos / - no aparecen los avisos de inicio de sesion ni logros.
-en: What it is: Game Bar and Xbox game notices. Removing it: + one package less / - sign-in and achievement notices no longer show.
 
 es: "Quedo pendiente (reinicia la PC y volve a aplicarlo): "
 en: "Still pending (restart the PC and apply it again): "
@@ -5379,3 +5317,173 @@ es: Busca problemas de Windows solo. Si lo apagas: hasta tres procesos menos, pe
 en: Looks for Windows problems by itself. If you turn it off: up to three fewer processes, but no problem detection or battery usage.
 es: Estado: Apagado.
 en: Status: Off.
+es: La nube de Microsoft. Si la quitas: deja de sincronizar. Tus archivos no se borran y, si estan en OneDrive, te ofrece moverlos antes.
+en: Microsoft's cloud. If you remove it: it stops syncing. Your files aren't deleted and, if they're in OneDrive, it offers to move them first.
+es: Editor de imagenes de Adobe que viene de fabrica. Si la quitas: la podes volver a bajar de la Store.
+en: Adobe's image editor that comes preinstalled. If you remove it: you can download it again from the Store.
+es: Deja que otra persona controle tu PC para ayudarte. Si la quitas: no recibis ayuda asi, y es una puerta de entrada menos.
+en: Lets someone else control your PC to help you. If you remove it: you can't get help that way, and it's one less way in.
+es: Las recomendaciones y paneles del menu Inicio. Si la quitas: el Inicio queda mas limpio, sin esos paneles.
+en: The recommendations and panels in the Start menu. If you remove it: Start is cleaner, without those panels.
+es: El Paint de Windows. Si la quitas: te quedas sin Paint hasta que lo vuelvas a bajar de la Store.
+en: Windows Paint. If you remove it: you have no Paint until you download it again from the Store.
+es: Notas adhesivas en el escritorio. Si la quitas: perdes las notas que no esten sincronizadas.
+en: Sticky notes on the desktop. If you remove it: you lose the notes that aren't synced.
+es: Alarmas, temporizador y sesiones de concentracion. Si la quitas: te quedas sin las alarmas de Windows.
+en: Alarms, timer and focus sessions. If you remove it: you lose the Windows alarms.
+es: La app Camara de Windows. Si la quitas: las otras apps siguen usando la webcam, solo se va esta app.
+en: The Windows Camera app. If you remove it: other apps still use the webcam, only this app goes away.
+es: El reproductor de musica y video de Windows. Si la quitas: necesitas otro reproductor, como VLC.
+en: The Windows music and video player. If you remove it: you need another player, like VLC.
+es: El navegador de Windows. Si la quitas: sin otro navegador te quedas sin uno. WebView2 se queda.
+en: The Windows browser. If you remove it: without another browser you're left with none. WebView2 stays.
+es: El motor web que usan Teams, Office, Widgets y muchas apps. Si la quitas: esas apps pueden fallar o no abrir.
+en: The web engine Teams, Office, Widgets and many apps use. If you remove it: those apps may fail or not open.
+es: Los resultados de internet en la busqueda de Windows. Si la quitas: la busqueda muestra solo lo de tu PC.
+en: The internet results in Windows search. If you remove it: search only shows what's on your PC.
+es: Consejos y la presentacion de Windows. Si la quitas: menos avisos, y no perdes nada importante.
+en: Tips and the Windows introduction. If you remove it: fewer notices, and you lose nothing important.
+es: Usar el celular desde la PC y seguir en otro aparato lo que hacias. Si la quitas: se pierde eso.
+en: Using your phone from the PC and picking up on another device. If you remove it: you lose that.
+es: El panel de Widgets, las noticias y el clima de la barra. Si la quitas: menos RAM, sin Widgets ni clima.
+en: The Widgets panel, with news and weather. If you remove it: less RAM, no Widgets.
+es: La base de Copilot dentro de Windows. Si la quitas: menos IA de fondo y dejan de andar las funciones de Copilot.
+en: The base of Copilot inside Windows. If you remove it: less background AI and Copilot features stop working.
+es: El Copilot que viene dentro de Windows. Si la quitas: menos IA de fondo y te quedas sin ese Copilot.
+en: The Copilot built into Windows. If you remove it: less background AI and you lose that Copilot.
+es: La guia de inicio del Narrador (lector de pantalla). Si la quitas: el Narrador sigue andando, sin la guia.
+en: The Narrator (screen reader) getting started guide. If you remove it: Narrator still works, without the guide.
+es: El panel viejo de control parental. Si la quitas: no podes usar ese panel.
+en: The old parental controls panel. If you remove it: you can't use that panel.
+es: Un navegador para tomar examenes en escuelas. Si la quitas: no anda en los examenes que lo piden.
+en: A browser for taking exams at schools. If you remove it: it won't work for exams that require it.
+es: Controlar la PC con la mirada. Si la quitas: se pierde el control con la mirada.
+en: Controlling the PC with your eyes. If you remove it: you lose eye control.
+es: La pantalla de bloqueo del modo quiosco. Si la quitas: no podes usar el modo quiosco.
+en: The kiosk mode lock screen. If you remove it: you can't use kiosk mode.
+es: La ventana moderna para imprimir. Si la quitas: las apps de la Store usan la ventana clasica.
+en: The modern print window. If you remove it: Store apps use the classic window.
+es: El panel moderno de la cola de impresion. Si la quitas: se pierde ese panel, pero seguis imprimiendo.
+en: The modern print queue panel. If you remove it: you lose that panel, but you can still print.
+es: El panel de contactos de la barra de tareas de Windows 10. Si la quitas: se pierde ese panel.
+en: The Windows 10 taskbar contacts panel. If you remove it: you lose that panel.
+es: El aviso al sacar una placa de video externa. Si la quitas: te quedas sin ese aviso.
+en: The notice when you unplug an external graphics card. If you remove it: you lose that notice.
+es: La pregunta cuando una app pide anclarse al Inicio o a la barra. Si la quitas: las apps no pueden pedirlo.
+en: The prompt when an app asks to be pinned to Start or the taskbar. If you remove it: apps can't ask.
+es: La ventana para elegir que grabar o capturar. Si la quitas: algunas apps no pueden grabar la pantalla.
+en: The window for choosing what to record or capture. If you remove it: some apps can't record the screen.
+es: Sugerencias, anuncios y apps recomendadas en Inicio y en el bloqueo. Si la quitas: menos anuncios, sin Windows destacado.
+en: Suggestions, ads and recommended apps in Start and on the lock screen. If you remove it: fewer ads, no Windows Spotlight.
+es: Las herramientas para programadores de Edge. Si la quitas: no perdes nada si no armas paginas web.
+en: Edge's developer tools. If you remove it: you lose nothing if you don't build web pages.
+es: Los avisos de la Game Bar y de los juegos de Xbox. Si la quitas: no salen los avisos de inicio de sesion ni los logros.
+en: Notices from the Game Bar and Xbox games. If you remove it: sign-in and achievement notices don't show.
+es: Las noticias de Microsoft (MSN). Si la quitas: las seguis viendo en internet.
+en: Microsoft's news (MSN). If you remove it: you can still read them online.
+es: El clima de Microsoft (MSN). Si la quitas: el clima sigue en internet y en los Widgets.
+en: Microsoft's weather (MSN). If you remove it: the weather is still online and in Widgets.
+es: La ayuda de Microsoft, que Windows usa para solucionar problemas. Si la quitas: esos solucionadores de Configuracion no abren.
+en: Microsoft's help, which Windows uses to troubleshoot. If you remove it: those troubleshooters in Settings don't open.
+es: La app de Microsoft 365 (Office) que te ofrece comprarlo. Si la quitas: Word, Excel y los demas siguen andando si los tenes.
+en: The Microsoft 365 (Office) app that offers to sell it to you. If you remove it: Word, Excel and the rest keep working if you have them.
+es: Los juegos de cartas de Microsoft, con anuncios. Si la quitas: la podes volver a bajar de la Store.
+en: Microsoft's card games, with ads. If you remove it: you can download it again from the Store.
+es: Para mandarle quejas e ideas a Microsoft. Si la quitas: no podes mandarlas desde la PC.
+en: For sending complaints and ideas to Microsoft. If you remove it: you can't send them from the PC.
+es: El editor de video de Microsoft. Si la quitas: la podes volver a bajar de la Store.
+en: Microsoft's video editor. If you remove it: you can download it again from the Store.
+es: La app vieja de Contactos, que Microsoft paso a Outlook. Si la quitas: tus contactos siguen en tu cuenta.
+en: The old People app, which Microsoft moved into Outlook. If you remove it: your contacts stay in your account.
+es: Los visores de Realidad Mixta de Windows. Si la quitas: no andan esos visores.
+en: Windows Mixed Reality headsets. If you remove it: those headsets don't work.
+es: Skype, que Microsoft cerro en 2025. Si la quitas: no perdes nada, ya no funciona.
+en: Skype, which Microsoft shut down in 2025. If you remove it: you lose nothing, it no longer works.
+es: La app de Copilot, el asistente con IA de Microsoft. Si la quitas: lo seguis usando desde el navegador.
+en: The Copilot app, Microsoft's AI assistant. If you remove it: you can still use it from the browser.
+es: Teams, para videollamadas y chats de trabajo o estudio. Si la quitas: la podes volver a bajar cuando la necesites.
+en: Teams, for work or school video calls and chats. If you remove it: you can download it again when you need it.
+es: Una herramienta para automatizar tareas en la PC. Si la quitas: no perdes nada si no armaste automatizaciones.
+en: A tool for automating tasks on the PC. If you remove it: you lose nothing if you didn't set up automations.
+es: La app de LinkedIn. Si la quitas: la seguis usando desde el navegador.
+en: The LinkedIn app. If you remove it: you can still use it from the browser.
+es: Microsoft To Do, para listas de tareas. Si la quitas: tus listas siguen en tu cuenta.
+en: Microsoft To Do, for task lists. If you remove it: your lists stay in your account.
+es: La app de Microsoft Family para cuidar a los chicos. Si la quitas: lo seguis manejando desde la web.
+en: The Microsoft Family app for looking after kids. If you remove it: you can still manage it from the web.
+es: Spotify, para escuchar musica. Si la quitas: la podes volver a bajar de la Store.
+en: Spotify, for listening to music. If you remove it: you can download it again from the Store.
+es: Los mensajes, llamadas y fotos del celular en la PC. Si la quitas: se pierde eso.
+en: Your phone's messages, calls and photos on the PC. If you remove it: you lose that.
+es: Cortana, el asistente viejo que Microsoft cerro. Si la quitas: no perdes nada, ya no funciona.
+en: Cortana, the old assistant Microsoft shut down. If you remove it: you lose nothing, it no longer works.
+es: El Outlook nuevo, que reemplazo a Correo y Calendario. Si la quitas: tu correo sigue en internet.
+en: The new Outlook, which replaced Mail and Calendar. If you remove it: your email is still online.
+es: Paint 3D, que Microsoft saco de la Store. Si la quitas: el Paint comun sigue.
+en: Paint 3D, which Microsoft pulled from the Store. If you remove it: regular Paint stays.
+es: La Grabadora de sonido. Si la quitas: no podes grabar audio con Windows.
+en: Sound Recorder. If you remove it: you can't record audio with Windows.
+es: El visor de modelos 3D. Si la quitas: no podes abrir archivos 3D con Windows.
+en: The 3D model viewer. If you remove it: you can't open 3D files with Windows.
+es: Un editor 3D viejo que Microsoft ya no ofrece. Si la quitas: no perdes nada importante.
+en: An old 3D editor Microsoft no longer offers. If you remove it: you lose nothing important.
+es: Imprimir en 3D, una app que Microsoft ya no ofrece. Si la quitas: no perdes nada importante.
+en: Print 3D, an app Microsoft no longer offers. If you remove it: you lose nothing important.
+es: Una pieza vieja que conectaba apps de Windows 10. Si la quitas: no perdes nada.
+en: An old piece that connected Windows 10 apps. If you remove it: you lose nothing.
+es: La app vieja de recetas de Bing. Si la quitas: no perdes nada, ya no funciona.
+en: The old Bing recipes app. If you remove it: you lose nothing, it no longer works.
+es: La app vieja de salud de Bing. Si la quitas: no perdes nada, ya no funciona.
+en: The old Bing health app. If you remove it: you lose nothing, it no longer works.
+es: El traductor de Microsoft. Si la quitas: lo seguis usando desde el navegador.
+en: Microsoft's translator. If you remove it: you can still use it from the browser.
+es: La app vieja de viajes de Bing. Si la quitas: no perdes nada, ya no funciona.
+en: The old Bing travel app. If you remove it: you lose nothing, it no longer works.
+es: La app vieja de finanzas de MSN. Si la quitas: las cotizaciones siguen en internet.
+en: The old MSN finance app. If you remove it: stock quotes are still online.
+es: La app vieja de deportes de MSN. Si la quitas: los resultados siguen en internet.
+en: The old MSN sports app. If you remove it: scores are still online.
+es: Sway, para armar presentaciones web. Si la quitas: lo seguis usando desde el navegador.
+en: Sway, for making web presentations. If you remove it: you can still use it from the browser.
+es: Office Lens, para escanear papeles con la camara. Si la quitas: no perdes nada importante.
+en: Office Lens, for scanning paper with the camera. If you remove it: you lose nothing important.
+es: Los mensajes de la epoca de Windows 10 Mobile. Si la quitas: no perdes nada.
+en: Messaging from the Windows 10 Mobile days. If you remove it: you lose nothing.
+es: La billetera vieja de Microsoft. Si la quitas: no perdes nada, ya no funciona.
+en: Microsoft's old wallet. If you remove it: you lose nothing, it no longer works.
+es: Una pizarra para dibujar con otras personas. Si la quitas: la seguis usando desde el navegador.
+en: A whiteboard for drawing with other people. If you remove it: you can still use it from the browser.
+es: Planes moviles: datos de celular para PCs con chip. Si la quitas: solo importa si tu PC tiene chip de celular.
+en: Mobile Plans: cellular data for PCs with a SIM. If you remove it: it only matters if your PC has a SIM.
+es: Las llamadas de la epoca de Windows 10 Mobile. Si la quitas: no perdes nada.
+en: Calls from the Windows 10 Mobile days. If you remove it: you lose nothing.
+es: La app para conectar celulares Windows Phone. Si la quitas: no perdes nada.
+en: The app for connecting Windows Phone devices. If you remove it: you lose nothing.
+es: Los mapas de Windows. Si la quitas: usas los mapas desde el navegador.
+en: Windows Maps. If you remove it: you use maps from the browser.
+es: Shazam, para reconocer canciones. Si la quitas: la podes volver a bajar de la Store.
+en: Shazam, for recognizing songs. If you remove it: you can download it again from the Store.
+es: La app de Disney+. Si la quitas: lo seguis viendo desde el navegador.
+en: The Disney+ app. If you remove it: you can still watch it from the browser.
+es: La app de Netflix. Si la quitas: lo seguis viendo desde el navegador.
+en: The Netflix app. If you remove it: you can still watch it from the browser.
+es: La app de Prime Video. Si la quitas: lo seguis viendo desde el navegador.
+en: The Prime Video app. If you remove it: you can still watch it from the browser.
+es: La app de Hulu. Si la quitas: lo seguis viendo desde el navegador.
+en: The Hulu app. If you remove it: you can still watch it from the browser.
+es: Candy Crush, un juego que viene de fabrica. Si la quitas: lo podes volver a bajar de la Store.
+en: Candy Crush, a preinstalled game. If you remove it: you can download it again from the Store.
+es: Candy Crush Soda, un juego que viene de fabrica. Si la quitas: lo podes volver a bajar de la Store.
+en: Candy Crush Soda, a preinstalled game. If you remove it: you can download it again from the Store.
+es: Candy Crush Friends, un juego que viene de fabrica. Si la quitas: lo podes volver a bajar de la Store.
+en: Candy Crush Friends, a preinstalled game. If you remove it: you can download it again from the Store.
+es: Bubble Witch 3, un juego que viene de fabrica. Si la quitas: lo podes volver a bajar de la Store.
+en: Bubble Witch 3, a preinstalled game. If you remove it: you can download it again from the Store.
+es: Duolingo, para aprender idiomas. Si la quitas: lo seguis usando en el navegador o el celular.
+en: Duolingo, for learning languages. If you remove it: you can still use it in the browser or on your phone.
+es: Un editor de fotos simple de Adobe. Si la quitas: la podes volver a bajar de la Store.
+en: A simple photo editor from Adobe. If you remove it: you can download it again from the Store.
+es: La app de Pandora, radio de musica. Si la quitas: la podes volver a bajar de la Store.
+en: The Pandora app, a music radio. If you remove it: you can download it again from the Store.
+es: Microsoft ya la abandono
+en: Microsoft has abandoned it
