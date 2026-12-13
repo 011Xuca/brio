@@ -93,72 +93,72 @@ $ServiciosXbox = @('XblAuthManager', 'XblGameSave', 'XboxGipSvc', 'XboxNetApiSvc
 # ------------------------------------------------------------
 # Ext = servicio extremo (se pierde una funcion; nunca marcado de entrada). Aviso = lo que deja de andar con el inicio de sesion, el PIN, las llaves de seguridad o el celular (se muestra en la fila y avisa al aplicar).
 # De = la opcion suelta de la que salio el servicio (v1.0.13): los perfiles que la tenian lo siguen apagando (campo Rsv del perfil en Brio.ps1).
-function Elegible([string]$id, [string]$nombre, [string]$desc, [bool]$def = $true, [bool]$nb = $false, [bool]$prot = $false, [bool]$ext = $false, [string]$aviso = '', [string]$de = '') {
-    [pscustomobject]@{ Id = $id; Nombre = $nombre; Desc = $desc; Def = $def; Nb = $nb; Prot = $prot; Ext = $ext; Aviso = $aviso; De = $de }
+function Elegible([string]$id, [string]$nombre, [string]$desc, [bool]$def = $true, [bool]$nb = $false, [bool]$prot = $false, [bool]$ext = $false, [string]$aviso = '', [string]$de = '', [string]$uso = '') {
+    [pscustomobject]@{ Id = $id; Nombre = $nombre; Desc = $desc; Def = $def; Nb = $nb; Prot = $prot; Ext = $ext; Aviso = $aviso; De = $de; Uso = $uso }
 }
 $Elegibles = @{
     # Seguros: marcados de entrada. Extremos: desmarcados de entrada, se pierde una funcion. Ninguno es de Windows Hello ni del PIN
     # (WbioSrvc, NgcSvc, NgcCtnrSvc, KeyIso, VaultSvc, TokenBroker, bthserv no estan en esta lista a proposito).
     rsv = @(
-        (Elegible 'WalletService' 'Billetera' 'Que es: la billetera de Windows (pagos guardados). Apagarlo: + libera algo de RAM / - no podes usar la billetera.'),
-        (Elegible 'SEMgrSvc' 'Pagos y NFC' 'Que es: pagos con NFC desde la PC. Apagarlo: + un servicio menos / - no andan esos pagos. No afecta el PIN, la huella ni la cara.'),
-        (Elegible 'icssvc' 'Zona wifi movil' 'Que es: compartir el internet de la PC por wifi. Apagarlo: + un servicio menos / - la PC no sirve de zona wifi.' $true $true),
-        (Elegible 'wisvc' 'Windows Insider' 'Que es: el programa de versiones de prueba de Windows. Apagarlo: + un servicio menos / - no recibis versiones Insider.'),
-        (Elegible 'WpcMonSvc' 'Control parental' 'Que es: los limites de Microsoft Family. Apagarlo: + un servicio menos / - no se aplican esos limites. No afecta Windows Hello.'),
-        (Elegible 'TrkWks' 'Seguimiento de accesos directos' 'Que es: arregla accesos directos a archivos movidos en la red. Apagarlo: + un servicio menos / - esos accesos se pueden romper.'),
-        (Elegible 'AJRouter' 'Router AllJoyn' 'Que es: aparatos de hogar inteligente viejos (AllJoyn). Apagarlo: + un servicio menos / - esos aparatos no se ven.'),
-        (Elegible 'CscService' 'Archivos sin conexion' 'Que es: carpetas de red disponibles sin conexion. Apagarlo: + un servicio menos / - no tenes esas carpetas sin red.'),
-        (Elegible 'diagnosticshub.standardcollector.service' 'Recolector de diagnosticos' 'Que es: diagnostico para programadores. Apagarlo: + un servicio menos / - Visual Studio no mide el rendimiento.'),
-        (Elegible 'WinRM' 'Administracion remota' 'Que es: controlar la PC por PowerShell remoto. Apagarlo: + una puerta de entrada menos / - no se administra a distancia.'),
-        (Elegible 'PhoneSvc' 'Telefono' 'Que es: las llamadas con Vincular con el telefono. Apagarlo: + un servicio menos / - pueden dejar de andar las llamadas.' $false $false $false $true 'Puede afectar a Vincular con el telefono (llamadas)'),
-        (Elegible 'SCardSvr' 'Tarjeta inteligente' 'Que es: lectores de tarjetas inteligentes (DNI, tokens de empresa). Apagarlo: + un servicio menos / - no andan las llaves tipo tarjeta.' $false $false $false $true 'Afecta a las llaves de seguridad y tarjetas inteligentes (no al PIN, la huella ni la cara)'),
-        (Elegible 'ScDeviceEnum' 'Lectores de tarjetas' 'Que es: detecta lectores de tarjetas inteligentes. Apagarlo: + un servicio menos / - no se detectan los lectores.' $false $false $false $true 'Afecta a las llaves de seguridad y tarjetas inteligentes (no al PIN, la huella ni la cara)'),
-        (Elegible 'SCPolicySvc' 'Retiro de tarjeta' 'Que es: bloquea la PC al sacar la tarjeta inteligente. Apagarlo: + un servicio menos / - no se bloquea al sacarla.' $false $false $false $true 'Afecta a las llaves de seguridad y tarjetas inteligentes (no al PIN, la huella ni la cara)'),
-        (Elegible 'CertPropSvc' 'Certificados de tarjeta' 'Que es: copia los certificados de las tarjetas inteligentes. Apagarlo: + un servicio menos / - no andan los accesos con certificado.' $false $false $false $true 'Afecta a las llaves de seguridad y tarjetas inteligentes (no al PIN, la huella ni la cara)'),
-        (Elegible 'FrameServer' 'Camara compartida' 'Que es: deja que varias apps usen la camara. Apagarlo: + un servicio menos / - la webcam no anda en la app Camara ni en apps modernas.' $false $false $false $true 'Puede afectar a Windows Hello con la cara (usa la camara)'),
-        (Elegible 'SensorDataService' 'Datos de sensores' 'Que es: los datos de los sensores de la PC. Apagarlo: + un servicio menos / - se pierden el brillo automatico y la rotacion.' $false $true $false $true),
-        (Elegible 'SensrSvc' 'Monitor de sensores' 'Que es: el brillo automatico segun la luz. Apagarlo: + un servicio menos / - se pierde el brillo automatico.' $false $true $false $true),
-        (Elegible 'SensorService' 'Sensores' 'Que es: rotacion de pantalla y sensores de notebooks y tablets. Apagarlo: + un servicio menos / - se pierde la rotacion.' $false $true $false $true),
-        (Elegible 'wcncsvc' 'Windows Connect Now' 'Que es: conectar al wifi con el boton WPS. Apagarlo: + un servicio menos / - no anda el boton WPS.' $false $true $false $true),
-        (Elegible 'WFDSConMgrSvc' 'Wi-Fi Direct' 'Que es: proyectar y conectar aparatos por Wi-Fi Direct. Apagarlo: + un servicio menos / - no podes proyectar asi.' $false $true $false $true),
-        (Elegible 'TapiSrv' 'Telefonia (TAPI)' 'Que es: modems y telefonia vieja. Apagarlo: + un servicio menos / - no andan los programas de telefonia viejos.' $false $false $false $true),
-        (Elegible 'MSiSCSI' 'iSCSI' 'Que es: discos de red de empresa (iSCSI). Apagarlo: + un servicio menos / - se pierden esos discos.' $false $false $false $true),
-        (Elegible 'fhsvc' 'Historial de archivos' 'Que es: copias automaticas de tus archivos. Apagarlo: + menos uso de disco / - se dejan de hacer esas copias.' $false $false $false $true),
-        (Elegible 'SDRSVC' 'Copias de seguridad' 'Que es: las copias de seguridad de Windows 7. Apagarlo: + un servicio menos / - no podes usar esas copias.' $false $false $false $true),
-        (Elegible 'Wecsvc' 'Eventos remotos' 'Que es: junta eventos de otras PCs. Apagarlo: + un servicio menos / - solo importa en redes de empresa.' $false $false $false $true),
-        (Elegible 'AxInstSV' 'Instalador ActiveX' 'Que es: instala controles ActiveX de paginas viejas. Apagarlo: + un servicio menos / - no se instalan esos controles.' $false $false $false $true),
-        (Elegible 'EntAppSvc' 'Apps de empresa' 'Que es: apps que instala una empresa. Apagarlo: + un servicio menos / - solo importa en PCs de empresa.' $false $false $false $true),
-        (Elegible 'TroubleshootingSvc' 'Solucion de problemas' 'Que es: arreglos que Windows sugiere solo. Apagarlo: + un servicio menos / - se pierden esas sugerencias.' $false $false $false $true),
-        (Elegible 'RpcLocator' 'Localizador RPC' 'Que es: ayuda a programas de red muy viejos. Apagarlo: + un servicio menos / - esos programas no andan.' $false $false $false $true),
-        (Elegible 'ALG' 'Puerta de enlace' 'Que es: compartir internet con el metodo viejo (ICS). Apagarlo: + un servicio menos / - no anda ese metodo.' $false $false $false $true),
-        (Elegible 'SmsRouter' 'Mensajes SMS' 'Que es: mensajes de texto en PCs con chip. Apagarlo: + un servicio menos / - no andan los SMS.' $false $false $false $true),
-        (Elegible 'lmhosts' 'NetBIOS' 'Que es: nombres de red local del metodo viejo. Apagarlo: + un servicio menos / - PCs viejas pueden no verse en la red.' $false $false $false $true),
-        (Elegible 'stisvc' 'Escaneres y camaras (WIA)' 'Que es: escanear e importar fotos desde Windows. Apagarlo: + un servicio menos / - no escaneas con Windows ni andan algunas camaras.' $false $false $false $true),
-        (Elegible 'LanmanServer' 'Compartir archivos y carpetas' 'Que es: comparte carpetas de esta PC en la red. Apagarlo: + una puerta de entrada menos / - nadie ve tus carpetas compartidas.' $false $false $false $true),
-        (Elegible 'HvHost' 'Host de Hyper-V' 'Que es: contadores de Hyper-V. Apagarlo: + un servicio menos / - solo importa si usas maquinas virtuales de Hyper-V.' $false $false $false $true),
-        (Elegible 'vmicheartbeat' 'Hyper-V: latido' 'Que es: el host ve si la maquina virtual sigue viva. Apagarlo: + un servicio menos / - si usas maquinas virtuales o WSL, dejalo.' $false $false $false $true),
-        (Elegible 'vmicshutdown' 'Hyper-V: apagado' 'Que es: apagar maquinas virtuales desde el host. Apagarlo: + un servicio menos / - si usas maquinas virtuales o WSL, dejalo.' $false $false $false $true),
-        (Elegible 'vmictimesync' 'Hyper-V: hora' 'Que es: pone en hora las maquinas virtuales. Apagarlo: + un servicio menos / - si usas maquinas virtuales o WSL, dejalo.' $false $false $false $true),
-        (Elegible 'spectrum' 'Percepcion de Windows' 'Que es: visores de Realidad Mixta de Windows. Apagarlo: + un servicio menos / - no andan esos visores.' $false $false $false $true),
-        (Elegible 'SharedRealitySvc' 'Datos espaciales' 'Que es: datos espaciales de Realidad Mixta. Apagarlo: + un servicio menos / - no andan esos visores.' $false $false $false $true),
+        (Elegible 'WalletService' 'Billetera' 'La billetera de Windows para guardar tarjetas de pago. Si lo apagas: no podes usar esa billetera.' -uso 'viejo'),
+        (Elegible 'SEMgrSvc' 'Pagos y NFC' 'Pagar acercando una tarjeta o el celular a la PC (NFC). Si lo apagas: no andan esos pagos. No afecta el PIN, la huella ni la cara.' -uso 'poco'),
+        (Elegible 'icssvc' 'Zona wifi movil' 'Compartir el internet de la PC por wifi con otros aparatos (zona wifi movil). Si lo apagas: la PC no puede compartir su internet asi.' $true $true -uso 'poco'),
+        (Elegible 'wisvc' 'Windows Insider' 'Recibir versiones de prueba de Windows (programa Insider). Si lo apagas: no te llegan esas versiones.' -uso 'poco'),
+        (Elegible 'WpcMonSvc' 'Control parental' 'Los limites para chicos de Microsoft Family (horarios y apps permitidas). Si lo apagas: no se aplican esos limites. No afecta Windows Hello.' -uso 'poco'),
+        (Elegible 'TrkWks' 'Seguimiento de accesos directos' 'Arregla accesos directos a archivos que se movieron en una red. Si lo apagas: alguno de esos accesos puede dejar de abrir.' -uso 'viejo'),
+        (Elegible 'AJRouter' 'Router AllJoyn' 'Aparatos de hogar inteligente con un sistema viejo (AllJoyn) que ya no se fabrica. Si lo apagas: esos aparatos no se ven desde la PC.' -uso 'viejo'),
+        (Elegible 'CscService' 'Archivos sin conexion' 'Tener carpetas de la red de una oficina disponibles sin conexion. Si lo apagas: esas carpetas no se abren sin red.' -uso 'empresa'),
+        (Elegible 'diagnosticshub.standardcollector.service' 'Recolector de diagnosticos' 'Una herramienta para programadores que usan Visual Studio. Si lo apagas: Visual Studio no puede medir el rendimiento.' -uso 'poco'),
+        (Elegible 'WinRM' 'Administracion remota' 'Manejar la PC a distancia con comandos (PowerShell remoto). Si lo apagas: no se puede, y es una puerta de entrada menos.' -uso 'empresa'),
+        (Elegible 'PhoneSvc' 'Telefono' 'Las llamadas desde la PC con Vincular con el telefono. Si lo apagas: pueden dejar de andar esas llamadas.' $false $false $false $true 'Puede afectar a Vincular con el telefono (llamadas)' -uso 'poco'),
+        (Elegible 'SCardSvr' 'Tarjeta inteligente' 'Lectores de tarjetas con chip (DNI o tarjeta de empresa). Si lo apagas: esas tarjetas no andan.' $false $false $false $true 'Afecta a las llaves de seguridad y tarjetas inteligentes (no al PIN, la huella ni la cara)' -uso 'empresa'),
+        (Elegible 'ScDeviceEnum' 'Lectores de tarjetas' 'Detecta los lectores de tarjetas con chip. Si lo apagas: no se detectan esos lectores.' $false $false $false $true 'Afecta a las llaves de seguridad y tarjetas inteligentes (no al PIN, la huella ni la cara)' -uso 'empresa'),
+        (Elegible 'SCPolicySvc' 'Retiro de tarjeta' 'Bloquea la PC al sacar la tarjeta con chip. Si lo apagas: la PC no se bloquea al sacarla.' $false $false $false $true 'Afecta a las llaves de seguridad y tarjetas inteligentes (no al PIN, la huella ni la cara)' -uso 'empresa'),
+        (Elegible 'CertPropSvc' 'Certificados de tarjeta' 'Lee las tarjetas con chip para iniciar sesion. Si lo apagas: no podes entrar con esas tarjetas.' $false $false $false $true 'Afecta a las llaves de seguridad y tarjetas inteligentes (no al PIN, la huella ni la cara)' -uso 'empresa'),
+        (Elegible 'FrameServer' 'Camara compartida' 'Deja que varias apps usen la webcam a la vez. Si lo apagas: la camara no anda en la app Camara, Teams y otras apps nuevas.' $false $false $false $true 'Puede afectar a Windows Hello con la cara (usa la camara)' -uso 'muchos'),
+        (Elegible 'SensorDataService' 'Datos de sensores' 'Los datos de los sensores de la PC. Si lo apagas: se pierden el brillo automatico y el giro de pantalla.' $false $true $false $true -uso 'nb'),
+        (Elegible 'SensrSvc' 'Monitor de sensores' 'Ajusta el brillo segun la luz del lugar. Si lo apagas: se pierde el brillo automatico.' $false $true $false $true -uso 'nb'),
+        (Elegible 'SensorService' 'Sensores' 'Gira la pantalla y maneja los sensores de notebooks y tablets. Si lo apagas: la pantalla no gira sola.' $false $true $false $true -uso 'nb'),
+        (Elegible 'wcncsvc' 'Windows Connect Now' 'Conectarse al wifi con el boton WPS del router. Si lo apagas: no anda ese boton.' $false $true $false $true -uso 'viejo'),
+        (Elegible 'WFDSConMgrSvc' 'Wi-Fi Direct' 'Conectar aparatos por Wi-Fi Direct, por ejemplo para proyectar a una tele. Si lo apagas: no podes conectar ni proyectar asi.' $false $true $false $true -uso 'poco'),
+        (Elegible 'TapiSrv' 'Telefonia (TAPI)' 'Modems y programas de telefonia viejos. Si lo apagas: esos programas no andan.' $false $false $false $true -uso 'viejo'),
+        (Elegible 'MSiSCSI' 'iSCSI' 'Usar discos de un servidor de oficina por la red (iSCSI). Si lo apagas: no se conectan esos discos.' $false $false $false $true -uso 'empresa'),
+        (Elegible 'fhsvc' 'Historial de archivos' 'Copias automaticas de tus archivos (Historial de archivos). Si lo apagas: se dejan de hacer esas copias.' $false $false $false $true -uso 'poco'),
+        (Elegible 'SDRSVC' 'Copias de seguridad' 'Las copias de seguridad al estilo de Windows 7. Si lo apagas: no podes hacer ni restaurar esas copias.' $false $false $false $true -uso 'viejo'),
+        (Elegible 'Wecsvc' 'Eventos remotos' 'Junta los registros de eventos de otras PCs de una red. Si lo apagas: en una PC de casa no cambia nada.' $false $false $false $true -uso 'empresa'),
+        (Elegible 'AxInstSV' 'Instalador ActiveX' 'Instala complementos ActiveX de paginas web muy viejas. Si lo apagas: no se instalan esos complementos.' $false $false $false $true -uso 'viejo'),
+        (Elegible 'EntAppSvc' 'Apps de empresa' 'Maneja las apps que una empresa instala en sus PCs. Si lo apagas: en una PC de casa no cambia nada.' $false $false $false $true -uso 'empresa'),
+        (Elegible 'TroubleshootingSvc' 'Solucion de problemas' 'Aplica los arreglos que Windows recomienda cuando detecta un problema. Si lo apagas: Windows deja de sugerir esos arreglos.' $false $false $false $true -uso 'auto'),
+        (Elegible 'RpcLocator' 'Localizador RPC' 'Ayuda a programas de red muy viejos a encontrarse. Si lo apagas: esos programas no andan.' $false $false $false $true -uso 'viejo'),
+        (Elegible 'ALG' 'Puerta de enlace' 'Compartir internet con el metodo viejo de Windows (ICS). Si lo apagas: no anda ese metodo.' $false $false $false $true -uso 'viejo'),
+        (Elegible 'SmsRouter' 'Mensajes SMS' 'Mensajes de texto en PCs con chip de celular. Si lo apagas: no andan los SMS en la PC.' $false $false $false $true -uso 'poco'),
+        (Elegible 'lmhosts' 'NetBIOS' 'Encuentra PCs por su nombre en la red con el metodo viejo (NetBIOS). Si lo apagas: alguna PC vieja puede no verse en la red.' $false $false $false $true -uso 'viejo'),
+        (Elegible 'stisvc' 'Escaneres y camaras (WIA)' 'Escanear e importar fotos con Windows. Si lo apagas: no podes escanear desde Windows y algunas camaras no se ven.' $false $false $false $true -uso 'poco'),
+        (Elegible 'LanmanServer' 'Compartir archivos y carpetas' 'Comparte carpetas e impresoras de esta PC en la red. Si lo apagas: nadie las ve, y es una puerta de entrada menos.' $false $false $false $true -uso 'poco'),
+        (Elegible 'HvHost' 'Host de Hyper-V' 'Ayuda a las maquinas virtuales de Hyper-V. Si lo apagas: solo importa si usas maquinas virtuales.' $false $false $false $true -uso 'poco'),
+        (Elegible 'vmicheartbeat' 'Hyper-V: latido' 'Avisa si una maquina virtual sigue andando. Si usas maquinas virtuales o WSL, dejalo prendido.' $false $false $false $true -uso 'poco'),
+        (Elegible 'vmicshutdown' 'Hyper-V: apagado' 'Apaga las maquinas virtuales desde Windows. Si usas maquinas virtuales o WSL, dejalo prendido.' $false $false $false $true -uso 'poco'),
+        (Elegible 'vmictimesync' 'Hyper-V: hora' 'Pone en hora las maquinas virtuales. Si usas maquinas virtuales o WSL, dejalo prendido.' $false $false $false $true -uso 'poco'),
+        (Elegible 'spectrum' 'Percepcion de Windows' 'Los visores de Realidad Mixta de Windows, que Microsoft ya abandono. Si lo apagas: no andan esos visores.' $false $false $false $true -uso 'viejo'),
+        (Elegible 'SharedRealitySvc' 'Datos espaciales' 'Datos de ubicacion para la Realidad Mixta de Windows, que Microsoft ya abandono. Si lo apagas: no andan esos visores.' $false $false $false $true -uso 'viejo'),
         # Antes eran opciones sueltas (De): se apagan y se restablecen igual que antes (Restablecer las devuelve a su inicio original o al de Windows, ver $SvcIniDef)
-        (Elegible 'NVDisplay.ContainerLocalSystem' 'Contenedor de NVIDIA' 'Que es: mantiene listo el Panel de control de NVIDIA. Apagarlo: + libera RAM / - el Panel de NVIDIA no abre. Puede volver al actualizar el driver.' $false $false $false $true '' 'nvd'),
-        (Elegible 'InventorySvc' 'Inventario de compatibilidad' 'Que es: revisa si tu PC puede pasar a una version nueva de Windows. Apagarlo: + menos CPU de fondo / - puede frenar la 26H2.' $false $false $false $true '' 'inv'),
-        (Elegible 'whesvc' 'Salud de Windows' 'Que es: ayuda a Windows Update a evaluar tu PC. Apagarlo: + un proceso menos / - puede frenar la 26H2. Antes de actualizar, prendelo.' $false $false $false $true '' 'inv'),
-        (Elegible 'SSDPSRV' 'Descubrimiento SSDP' 'Que es: encuentra teles y aparatos en la red local. Apagarlo: + un servicio menos / - no podes transmitir a la tele.' $false $false $false $true '' 'rnet'),
-        (Elegible 'upnphost' 'Aparatos UPnP' 'Que es: deja que la PC se vea como aparato UPnP en la red. Apagarlo: + un servicio menos / - no podes transmitir a la tele.' $false $false $false $true '' 'rnet'),
-        (Elegible 'lltdsvc' 'Mapa de red' 'Que es: arma el mapa de la red local. Apagarlo: + un servicio menos / - el mapa de red de Windows queda vacio.' $false $false $false $true '' 'rnet'),
-        (Elegible 'FDResPub' 'Tu PC en la red' 'Que es: hace que tu PC aparezca en la red local. Apagarlo: + un servicio menos / - las otras PCs no ven la tuya.' $false $false $false $true '' 'rnet'),
-        (Elegible 'fdPHost' 'Buscar en la red' 'Que es: busca otras PCs y aparatos en la red local. Apagarlo: + un servicio menos / - Red del Explorador queda vacia.' $false $false $false $true '' 'rnet'),
-        (Elegible 'WMPNetworkSvc' 'Compartir medios' 'Que es: comparte musica y videos de Media Player en la red. Apagarlo: + un servicio menos / - no se comparten.' $false $false $false $true '' 'rnet'),
-        (Elegible 'workfolderssvc' 'Carpetas de trabajo' 'Que es: sincroniza las Carpetas de trabajo de una empresa. Apagarlo: + un servicio menos / - solo importa en PCs de empresa.' $false $false $false $true '' 'rnet'),
-        (Elegible 'WebClient' 'Carpetas web (WebDAV)' 'Que es: abre carpetas web (WebDAV) en el Explorador. Apagarlo: + un servicio menos / - no podes abrir esas carpetas.' $false $false $false $true '' 'rnet'),
-        (Elegible 'TermService' 'Escritorio remoto' 'Que es: deja entrar a esta PC con Escritorio remoto. Apagarlo: + una puerta de entrada menos / - nadie puede entrar asi.' $false $false $false $true '' 'rdp'),
-        (Elegible 'SessionEnv' 'Escritorio remoto: sesiones' 'Que es: prepara las sesiones de Escritorio remoto. Apagarlo: + un servicio menos / - no anda Escritorio remoto.' $false $false $false $true '' 'rdp'),
-        (Elegible 'UmRdpService' 'Escritorio remoto: aparatos' 'Que es: pasa impresoras y discos a Escritorio remoto. Apagarlo: + un servicio menos / - no anda Escritorio remoto.' $false $false $false $true '' 'rdp'),
-        (Elegible 'Themes' 'Temas' 'Que es: el estilo visual de Windows (temas y fondos). Apagarlo: + ahorra poca RAM / - los programas clasicos se ven viejos y planos.' $false $false $false $true '' 'tem'),
-        (Elegible 'WSAIFabricSvc' 'IA de Windows (AI Fabric)' 'Que es: corre los modelos de IA locales de Windows. Apagarlo: + un servicio menos / - no andan Click to Do ni la IA de Fotos y Paint.' $false $false $false $true '' 'aif'),
-        (Elegible 'DPS' 'Diagnostico de Windows' 'Que es: busca problemas solo y arranca los hosts de diagnostico. Apagarlo: + uno a tres procesos menos / - Windows no detecta problemas solo y el uso de apps y bateria de Configuracion no se actualiza.' $false $false $false $true '' 'dia')
+        (Elegible 'NVDisplay.ContainerLocalSystem' 'Contenedor de NVIDIA' 'Deja listo el Panel de control de NVIDIA. Si lo apagas: algo menos de RAM, pero ese panel no abre. Puede volver con el driver.' $false $false $false $true '' 'nvd' -uso 'muchos'),
+        (Elegible 'InventorySvc' 'Inventario de compatibilidad' 'Revisa si tu PC puede pasar a una version nueva de Windows. Si lo apagas: menos CPU de fondo, pero puede frenar la 26H2.' $false $false $false $true '' 'inv' -uso 'auto'),
+        (Elegible 'whesvc' 'Salud de Windows' 'Ayuda a Windows Update a revisar tu PC. Si lo apagas: puede frenar la actualizacion a 26H2. Antes de actualizar, prendelo.' $false $false $false $true '' 'inv' -uso 'auto'),
+        (Elegible 'SSDPSRV' 'Descubrimiento SSDP' 'Encuentra teles y aparatos para transmitir en tu red. Si lo apagas: no podes transmitir a la tele desde Windows.' $false $false $false $true '' 'rnet' -uso 'poco'),
+        (Elegible 'upnphost' 'Aparatos UPnP' 'Hace que la PC se vea en la red como un aparato para transmitir. Si lo apagas: no podes transmitir a la tele desde Windows.' $false $false $false $true '' 'rnet' -uso 'poco'),
+        (Elegible 'lltdsvc' 'Mapa de red' 'Arma el mapa de la red de Windows. Si lo apagas: ese mapa queda vacio.' $false $false $false $true '' 'rnet' -uso 'viejo'),
+        (Elegible 'FDResPub' 'Tu PC en la red' 'Hace que tu PC aparezca en la red de tu casa. Si lo apagas: las otras PCs no ven la tuya.' $false $false $false $true '' 'rnet' -uso 'poco'),
+        (Elegible 'fdPHost' 'Buscar en la red' 'Busca otras PCs y aparatos en tu red. Si lo apagas: la seccion Red del Explorador queda vacia.' $false $false $false $true '' 'rnet' -uso 'poco'),
+        (Elegible 'WMPNetworkSvc' 'Compartir medios' 'Comparte musica y videos del Windows Media Player viejo en la red. Si lo apagas: no se comparten.' $false $false $false $true '' 'rnet' -uso 'viejo'),
+        (Elegible 'workfolderssvc' 'Carpetas de trabajo' 'Sincroniza las Carpetas de trabajo de una empresa. Si lo apagas: en una PC de casa no cambia nada.' $false $false $false $true '' 'rnet' -uso 'empresa'),
+        (Elegible 'WebClient' 'Carpetas web (WebDAV)' 'Abrir carpetas de internet (WebDAV) en el Explorador. Si lo apagas: no podes abrir esas carpetas.' $false $false $false $true '' 'rnet' -uso 'poco'),
+        (Elegible 'TermService' 'Escritorio remoto' 'Deja entrar a esta PC desde otra con Escritorio remoto. Si lo apagas: nadie puede entrar asi, y es una puerta de entrada menos.' $false $false $false $true '' 'rdp' -uso 'poco'),
+        (Elegible 'SessionEnv' 'Escritorio remoto: sesiones' 'Prepara las sesiones de Escritorio remoto. Si lo apagas: no anda Escritorio remoto.' $false $false $false $true '' 'rdp' -uso 'poco'),
+        (Elegible 'UmRdpService' 'Escritorio remoto: aparatos' 'Pasa impresoras y discos a una sesion de Escritorio remoto. Si lo apagas: no anda Escritorio remoto.' $false $false $false $true '' 'rdp' -uso 'poco'),
+        (Elegible 'Themes' 'Temas' 'El aspecto de Windows: temas, colores y bordes de las ventanas. Si lo apagas: ahorra poca RAM y los programas clasicos se ven viejos y planos.' $false $false $false $true '' 'tem' -uso 'muchos'),
+        (Elegible 'WSAIFabricSvc' 'IA de Windows (AI Fabric)' 'Los modelos de IA que corren en tu PC (sobre todo en las PCs Copilot+). Si lo apagas: no andan Click to Do ni la IA de Fotos y Paint.' $false $false $false $true '' 'aif' -uso 'poco'),
+        (Elegible 'DPS' 'Diagnostico de Windows' 'Busca problemas de Windows solo. Si lo apagas: hasta tres procesos menos, pero no detecta fallas ni muestra el uso de bateria.' $false $false $false $true '' 'dia' -uso 'auto')
     )
     # Apps: las basura (marcadas) salen de $AppsBasura; estas son las que se pueden sumar a mano
     db = @(
@@ -2429,7 +2429,8 @@ $ListaOpciones = @(
                 & $dism /Online /Cleanup-Image /RestoreHealth /English 2>&1 | Out-Null
                 $cd = $LASTEXITCODE
                 Res ($cd -eq 0) ('DISM RestoreHealth (codigo ' + $cd + ')')
-                Say ('XMSG|' + $(if ($cd -eq 0) { 'Imagen de Windows revisada y reparada (DISM).' } else { 'DISM no pudo reparar la imagen (codigo ' + $cd + '). Revisa tu internet y proba de nuevo.' }))
+                # El codigo va al final, asi el texto fijo se traduce entero
+                Say ('XMSG|' + $(if ($cd -eq 0) { 'Imagen de Windows revisada y reparada (DISM).' } else { 'DISM no pudo reparar la imagen. Revisa tu internet y proba de nuevo. Codigo de error: ' + $cd }))
                 Say '  Revisando los archivos del sistema (SFC, puede tardar)...'
                 $sfc = ((& (Join-Path $env:SystemRoot 'System32\sfc.exe') /scannow 2>&1 | Out-String) -replace "`0", '')
                 $msg = $(if ($sfc -match '(?i)did not find any integrity|no encontr') { 'Archivos del sistema sanos (SFC).' } elseif ($sfc -match '(?i)successfully repaired|repar\S* correctamente') { 'SFC encontro archivos rotos y los reparo.' } elseif ($sfc -match '(?i)unable to fix|no pudo') { 'SFC encontro archivos rotos que no pudo reparar: reinicia y corre esta herramienta otra vez.' } else { 'SFC termino (el detalle esta en C:\Windows\Logs\CBS\CBS.log).' })
@@ -2461,7 +2462,8 @@ $ListaOpciones = @(
                 Say 'XMSG|Windows Update quedo listo: servicios prendidos, cache renovada y sin pausas.'
                 try {
                     $libre = [math]::Round(([IO.DriveInfo]::new($env:SystemDrive.Substring(0, 1)).AvailableFreeSpace) / 1GB, 1)
-                    if ($libre -lt 25) { Say ('XMSG|Tenes ' + $libre + ' GB libres en ' + $env:SystemDrive + ': para actualizar conviene tener 25 GB o mas (usa Limpiar cache).') }
+                    # Los datos van al final, asi el texto fijo se traduce entero
+                    if ($libre -lt 25) { Say ('XMSG|Para actualizar conviene tener 25 GB libres o mas (usa Limpiar cache). Espacio libre en ' + $env:SystemDrive + ' ' + $libre + ' GB') }
                 } catch { }
                 if ((Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending') -or (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired')) { Say 'XMSG|Windows tiene un reinicio pendiente: reinicia la PC antes de actualizar.' }
             }
