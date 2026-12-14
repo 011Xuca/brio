@@ -228,11 +228,11 @@ en: " not compatible with your PC"
 es: No tiene restablecimiento: lo que haga no se puede volver atras desde la app.
 en: Has no reset: what it does can't be undone from the app.
 
-es: Usa tu lista de juegos, la misma que la afinidad de CPU.
-en: Uses your games list, the same one as CPU affinity.
+es: Tiene su propia lista de juegos. Los que instales despues se suman solos.
+en: Has its own games list. Games you install later are added automatically.
 
-es: Usa tu lista de juegos, la misma que la prioridad alta. Tu procesador se detecta solo.
-en: Uses your games list, the same one as high priority. Your processor is detected automatically.
+es: Tiene su propia lista de juegos. Los que instales despues se suman solos. Tu procesador se detecta solo.
+en: Has its own games list. Games you install later are added automatically. Your processor is detected automatically.
 
 es: Editar mis juegos
 en: Edit my games
@@ -1238,9 +1238,6 @@ en: The list builds itself with the games you have installed on any drive: Steam
 
 es: Juegos instalados
 en: Installed games
-
-es: " juegos nuevos instalados a tu lista."
-en: " newly installed games to your list."
 
 es: Modo Xbox desactivado
 en: Xbox mode turned off
@@ -3619,10 +3616,6 @@ es: No hace falta: tu Windows ya viene recortado (
 en: Not needed: your Windows already comes trimmed (
 es: ) y esto ya lo trae quitado.
 en: ) and already has this removed.
-es: Actualizando los programas de Brio
-en: Updating the Brio programs
-es: Programas de Brio actualizados
-en: Brio programs updated
 es: " a la version nueva (la vieja se cierra sola)..."
 en: " to the new version (the old one closes by itself)..."
 
@@ -3763,9 +3756,6 @@ en: You already have
 
 es: Sin vuelta atras
 en: No way back
-
-es: Programas de Brio
-en: Brio programs
 
 es: Termino con
 en: Finished with
@@ -4637,8 +4627,8 @@ en: The games you check get fullscreen optimizations and Windows scaling turned 
 es: Los que desmarques vuelven a como estaban. Los juegos en ventana o sin bordes usan el modo moderno siempre, esten o no en la lista.
 en: The ones you uncheck go back to how they were. Windowed or borderless games always use the modern mode, whether or not they are on the list.
 
-es: Si un juego pierde el modo sin bordes moderno o el Alt+Tab tarda, sacalo de la lista.
-en: If a game loses modern borderless mode or Alt+Tab is slow, take it off the list.
+es: Si un juego pierde el modo sin bordes moderno o el Alt+Tab tarda, sacalo de la lista. Los juegos que instales despues se suman solos.
+en: If a game loses modern borderless mode or Alt+Tab is slow, take it off the list. Games you install later are added automatically.
 
 es: Aplicando tu lista de juegos
 en: Applying your game list
@@ -4660,6 +4650,30 @@ en: Outdated {0} of {1}: apply it again to get the new version. Tap the ! again 
 
 es: Desactualizada: aplicala de nuevo para tener la version nueva.
 en: Outdated: apply it again to get the new version.
+
+es: Actualizando lo que estaba Desactualizado
+en: Updating what was Outdated
+
+es: Aplicando tus juegos nuevos
+en: Applying your new games
+
+es: Listo: se actualizaron solas {0} opciones que estaban Desactualizadas.
+en: Done: {0} options that were Outdated were updated automatically.
+
+es: Se sumaron {0} juegos nuevos instalados a tus listas.
+en: Added {0} newly installed games to your lists.
+
+es: Se sumaron {0} juegos nuevos instalados a tus listas y ya se aplicaron.
+en: Added {0} newly installed games to your lists and applied them.
+
+es: Algunos cambios terminan de aplicarse al reiniciar la PC.
+en: Some changes finish applying when you restart the PC.
+
+es: Actualizacion automatica
+en: Automatic update
+
+es: Brio volvio a aplicar solo lo que estaba Desactualizado o usa tus listas de juegos, pero {0} cambios fallaron (mira la carpeta de logs). Lo que fallo sigue con el aviso amarillo.
+en: Brio automatically re-applied what was Outdated or uses your game lists, but {0} changes failed (check the logs folder). What failed still shows the yellow warning.
 
 es: Quitar Escala segun la resolucion
 en: Remove Scale by resolution
@@ -4773,18 +4787,38 @@ es: Ningun aparato USB deja cambiar su ahorro de energia en esta PC.
 en: No USB device on this PC lets you change its power saving.
 es: No se pudo guardar la lista:
 en: Couldn't save the list:
-es: No elegiste ningun juego. Elegi al menos uno o desmarca "Prioridad alta", "Afinidad" y "Prioridad de red".
-en: You didn't choose any game. Choose at least one or unselect "High priority", "Affinity" and "Network priority".
+es: No elegiste ningun juego. Elegi al menos uno o desmarca "Prioridad alta".
+en: You didn't choose any game. Choose at least one or unselect "High priority".
+es: No elegiste ningun juego. Elegi al menos uno o desmarca "Afinidad de CPU".
+en: You didn't choose any game. Choose at least one or unselect "CPU affinity".
+es: No elegiste ningun juego. Elegi al menos uno o desmarca "Prioridad de red".
+en: You didn't choose any game. Choose at least one or unselect "Network priority".
+es: Lista guardada. Se usa cuando apliques "Prioridad alta".
+en: List saved. It's used when you apply "High priority".
+es: Lista guardada. Se usa cuando apliques "Afinidad de CPU".
+en: List saved. It's used when you apply "CPU affinity".
+es: Lista guardada. Se usa cuando apliques "Prioridad de red".
+en: List saved. It's used when you apply "Network priority".
 es: Lista guardada. Se usa cuando apliques la opcion.
 en: List saved. It's used when you apply the option.
 es: Lista guardada. Se usa cuando apliques "Prioridad alta", "Afinidad" o "Prioridad de red".
 en: List saved. It's used when you apply "High priority", "Affinity" or "Network priority".
-es: Esta lista la usan "Prioridad alta", "Afinidad de CPU" y "Prioridad de red": lo que marques aca vale para las tres.
-en: This list is used by "High priority", "CPU affinity" and "Network priority": what you select here applies to all three.
-es: Al guardar, las que ya esten activas se actualizan solas con la lista nueva.
-en: When you save, the ones that are already active update themselves with the new list.
-es: Usa tu lista de juegos, la misma que la prioridad alta y la afinidad. Para que sirva, tu router o tu WiFi tienen que respetar la marca de prioridad (casi todos los WiFi lo hacen con WMM).
-en: Uses your game list, the same one as high priority and affinity. For it to help, your router or WiFi has to honor the priority mark (almost every WiFi does it with WMM).
+es: Juegos con prioridad alta
+en: Games with high priority
+es: Juegos con afinidad de CPU
+en: Games with CPU affinity
+es: Juegos con prioridad de red
+en: Games with network priority
+es: Esta lista es solo de "Prioridad alta": cambiarla no toca la de "Afinidad de CPU" ni la de "Prioridad de red".
+en: This list is only for "High priority": changing it doesn't touch the ones for "CPU affinity" or "Network priority".
+es: Esta lista es solo de "Afinidad de CPU": cambiarla no toca la de "Prioridad alta" ni la de "Prioridad de red".
+en: This list is only for "CPU affinity": changing it doesn't touch the ones for "High priority" or "Network priority".
+es: Esta lista es solo de "Prioridad de red": cambiarla no toca la de "Prioridad alta" ni la de "Afinidad de CPU".
+en: This list is only for "Network priority": changing it doesn't touch the ones for "High priority" or "CPU affinity".
+es: Si ya esta aplicada, al guardar se actualiza sola con la lista nueva. Los juegos que instales despues se suman solos.
+en: If it's already applied, it updates itself with the new list when you save. Games you install later are added automatically.
+es: Tiene su propia lista de juegos. Los que instales despues se suman solos. Para que sirva, tu router o tu WiFi tienen que respetar la marca de prioridad (casi todos los WiFi lo hacen con WMM).
+en: Has its own games list. Games you install later are added automatically. For it to help, your router or WiFi has to honor the priority mark (almost every WiFi does it with WMM).
 es: Los marcados dejan de apagarse para ahorrar energia. Desmarca los que quieras dejar como estan (por ejemplo, un mouse inalambrico para que dure mas su bateria). Si la opcion ya esta aplicada, al guardar los que desmarques vuelven a como estaban.
 en: The selected ones stop being turned off to save power. Unselect the ones you want to leave as they are (for example, a wireless mouse so its battery lasts longer). If the option is already applied, when you save, the ones you unselect go back to how they were.
 es: Las marcadas reciben "Desactivar ahorro de energia de la red (EEE)" y "Desactivar moderacion de interrupciones (red)". Desmarca las que quieras dejar como estan. Si ya estan aplicadas, al guardar las que desmarques vuelven a como estaban.
@@ -5155,8 +5189,6 @@ es: No se pudo leer tu procesador. Deja el juego en unos nucleos y lo de fondo e
 en: Your processor could not be read. It keeps the game on some cores and the background on others: on some processors it means fewer stutters, and on others, if the game wants to use every core, it can cause stutters.
 es: Afinidad de CPU
 en: CPU affinity
-es: Actualizando los programas de Brio en segundo plano: ahora corren todos juntos en uno solo, BrioFondo...
-en: Updating Brio's background programs: they now all run together in a single one, BrioFondo...
 es: Revisando lo que cambiaste
 en: Checking what you changed
 es: GitHub limita cuantas veces por hora se puede pedir la lista desde tu conexion. Proba de nuevo en un rato.
