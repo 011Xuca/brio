@@ -8304,6 +8304,8 @@ function Actualizar-Cuentas([bool]$denuevo = $false) {
 # Opciones que hasta v1.0.12 eran una sola casilla y en v1.0.13 se dividieron: 'Pagina|id original' -> ids nuevos.
 # El id original quedo para la parte principal. Todo perfil que tiene la original tiene tambien las nuevas, asi cada perfil
 # aplica exactamente lo mismo que antes (lo revisa tests\Verificar-Opciones.ps1).
+# Salvo a proposito: desde v1.0.15 (Perfiles mas seguros) Seguro, Optimizado, RAM liviana y Debloat - Notebook muestran las
+# extensiones (ext) pero no los archivos ocultos (hid), para que nadie borre por error algo que Windows esconde. No sumar hid ahi.
 $Divididas = [ordered]@{
     'Debloat|pv'   = @('pvu', 'pvs', 'pve', 'pvm')
     'Debloat|ad'   = @('bng')
