@@ -554,7 +554,7 @@ foreach ($r in $Rutas.Values) {
 # 'av' y 'avl' solo restauran el antivirus y el limite de CPU de sus analisis que cambiaban las versiones viejas (boton en Herramientas).
 # 'hst' solo quita del archivo hosts las lineas que agregaban las versiones viejas (boton en Herramientas y Actualizar Windows).
 # 'fsm' solo devuelve las teclas Windows que una version anterior apagaba desde el registro (sin tarjeta; lo hace tambien Modo foco).
-$SoloScript = @('ver', 'rep', 'ms_acc', 'al', 'cta', 'drv', 'rp', 'av', 'hst', 'esc', 'fsm')
+$SoloScript = @('ver', 'rep', 'ms_acc', 'al', 'cta', 'drv', 'rp', 'av', 'hst', 'esc', 'fsm', 'edge')
 
 # "- Desea mouse competitivo? (Sin aceleracion...)" -> "Mouse competitivo"
 function Titulo-Corto([string]$q) {
@@ -579,7 +579,7 @@ $TitulosCortos = @{
     'Debloat|drs' = 'Borrar drivers viejos'; 'Debloat|wre' = 'Borrar el entorno de recuperacion'; 'Debloat|lang' = 'Borrar idiomas sin usar'
     'Debloat|acc' = 'Borrar accesibilidad y voz'; 'Debloat|svh' = 'Juntar procesos de servicios'
     'Debloat|su' = 'Frenar actualizaciones de la Store'; 'Debloat|cam' = 'Camara compartida'
-    'Debloat|edge' = 'Quitar Edge y Bing'; 'Debloat|et' = 'Finalizar tarea en la barra'; 'Debloat|cmc' = 'Clic derecho clasico'
+    'Debloat|et' = 'Finalizar tarea en la barra'; 'Debloat|cmc' = 'Clic derecho clasico'
     'Gaming|pe' = 'Apagar suspension selectiva (USB, PCIe y discos)'; 'Gaming|avl' = 'Antivirus con menos CPU'; 'Gaming|cpu' = 'Modo Nitro'; 'Gaming|tr' = 'Resolucion del temporizador'; 'Gaming|mi' = 'Desactivar integridad de memoria'
     'Gaming|pj' = 'Prioridad para juegos (efecto chico)'; 'Gaming|afi' = 'Afinidad de CPU'
     'Gaming|idle' = 'Nucleos siempre despiertos (Disable Idle)'; 'Gaming|fso' = 'Juegos en pantalla completa y en ventana'; 'Gaming|msi' = 'Modo MSI'
@@ -1096,7 +1096,13 @@ $Chequeos = @{
         $false
     }
     # Sin la excepcion de Xbox (versiones viejas) sale sin aplicar, para que al aplicarla de nuevo Xbox y Minecraft vuelvan a andar de fondo
-    'Debloat|apps'  = { ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy' 'LetAppsRunInBackground') -eq 2) -and ($null -ne (Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy' 'LetAppsRunInBackground_ForceAllowTheseApps')) }
+    # Aplicada antes de v1.0.16 (sin Vincular con el telefono en la excepcion): Desactualizada, asi se vuelve a aplicar con la lista nueva
+    'Debloat|apps'  = {
+        $fa = Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy' 'LetAppsRunInBackground_ForceAllowTheseApps'
+        if (((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy' 'LetAppsRunInBackground') -ne 2) -or ($null -eq $fa)) { return $false }
+        if (@($fa) -notcontains 'Microsoft.YourPhone_8wekyb3d8bbwe') { return 'vieja' }
+        $true
+    }
     'Debloat|ini'   = { Inicio-Conteo }
     'Debloat|tel'   = { (Leer-Svc 'DiagTrack') -eq 4 }
     'Debloat|wg'    = { if ([Environment]::OSVersion.Version.Build -lt 22000) { (Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Feeds' 'EnableFeeds') -eq 0 } else { -not (HasAppx 'MicrosoftWindows.Client.WebExperience') } }
@@ -1211,7 +1217,6 @@ $Chequeos = @{
     'Debloat|iap'   = { (Leer-Reg 'HKLM:\SOFTWARE\Policies\WindowsNotepad' 'DisableAIFeatures') -eq 1 }
     'Debloat|iao'   = { (Leer-Reg 'HKCU:\Software\Microsoft\Office\16.0\Word\Options' 'EnableCopilot') -eq 0 }
     'Debloat|db'    = { Apps-Conteo }
-    'Debloat|edge'  = { @(@((${env:ProgramFiles(x86)} + '\Microsoft\Edge\Application\msedge.exe'), ($env:ProgramFiles + '\Microsoft\Edge\Application\msedge.exe')) | Where-Object { Test-Path -LiteralPath $_ }).Count -eq 0 }
     'Debloat|chr'   = { @(@(($env:ProgramFiles + '\Google\Chrome\Application\chrome.exe'), (${env:ProgramFiles(x86)} + '\Google\Chrome\Application\chrome.exe'), ($env:LOCALAPPDATA + '\Google\Chrome\Application\chrome.exe')) | Where-Object { Test-Path -LiteralPath $_ }).Count -gt 0 }
     'Gaming|ms'     = { ((Leer-Reg 'HKCU:\Control Panel\Mouse' 'MouseSpeed') -eq '0') -and ((Leer-Reg 'HKCU:\Control Panel\Mouse' 'MouseThreshold1') -eq '0') }
     # Con los atajos apagados pero el de la Lupa (Win + "+") prendido, es la opcion de antes: sale "Desactualizada"
@@ -3535,7 +3540,6 @@ $Advertencias = @{
     'Debloat|rpo'  = 'Ya no vas a poder volver atras con un punto de restauracion.'
     'Debloat|bl'   = 'Descifrar el disco puede tardar bastante en segundo plano. Si cambia algo, borra Riot Vanguard. REINICIA LA PC SIN FALTA antes de volver a instalar Vanguard (o abrir VALORANT o LoL): si lo instalas sin reiniciar pueden salir errores y bucles de instalacion.'
     'Debloat|db'   = 'No tiene restablecimiento las apps borradas se reinstalan a mano desde la Store.'
-    'Debloat|edge' = 'Si no tenes otro navegador, te quedas sin uno. Una actualizacion grande de Windows puede traerlo de vuelta.'
     'Debloat|ter'  = 'Puede romper el chat de grupo de Xbox y el NAT en juegos de Xbox en PC.'
     'Debloat|xbs'  = 'Game Pass, Minecraft y el guardado en la nube de los juegos de la Store dejan de andar hasta que la restablezcas.'
     'Debloat|bt'   = 'Auriculares, mouse, teclado y joysticks Bluetooth dejan de andar hasta que lo restablezcas.'
@@ -3605,6 +3609,24 @@ $AvisosXbox = [ordered]@{
     'Gaming|xb'   = 'borra la Xbox Game Bar (o en Ryzen X3D apaga sus grabaciones) y el boton Xbox del joystick deja de abrirla.'
     'Gaming|xm'   = 'apaga el Modo Xbox (la pantalla completa tipo consola con la app de Xbox).'
     'Gaming|xbt'  = 'borra la app de Xbox, Gaming Services y la Game Bar y apaga todos los servicios de Xbox: Game Pass, Minecraft y los juegos de la Store dejan de funcionar.'
+}
+
+# Opciones que cortan o tocan la union del celular con la PC (Vincular con el telefono con iPhone o Android, Compartir cerca):
+# muestran el aviso en la tarjeta, "Marcar solo seguras" no las marca y antes de aplicarlas a mano la app pregunta.
+# Con un perfil pregunta la lista de "Antes de aplicar" (Celular unido a la PC). "Bloquear apps en segundo plano" no esta:
+# deja afuera a Vincular con el telefono.
+$AvisosCelular = [ordered]@{
+    'Debloat|bt'   = 'Vincular con el telefono usa Bluetooth para los mensajes, las llamadas y los avisos del celular (con un iPhone, para todo): dejan de andar.'
+    'Debloat|cdps' = 'dejan de andar Vincular con el telefono (iPhone y Android) y Compartir cerca.'
+    'Debloat|usv'  = 'tambien apaga el servicio de Dispositivos conectados de tu usuario: Vincular con el telefono y Compartir cerca pueden dejar de andar.'
+    'Debloat|cdp'  = 'Compartir cerca deja de andar y Vincular con el telefono puede fallar al conectar.'
+    'Debloat|pvs'  = 'el portapapeles deja de pasar entre la PC y el celular (Android con Vincular con el telefono o SwiftKey).'
+    'Gaming|notif' = 'no saltan en la PC los avisos del celular (mensajes y llamadas de Vincular con el telefono).'
+}
+# Apps de "Apps del Sistema" que usa el celular unido a la PC: salen con su aviso en la lista y la app pregunta antes de borrarlas
+$AppsCelular = [ordered]@{
+    'Microsoft.YourPhone'          = 'es la app Vincular con el telefono: sin ella no ves los mensajes, las llamadas ni las fotos del celular en la PC.'
+    'MicrosoftWindows.CrossDevice' = 'la usa Vincular con el telefono para mostrar el celular en el Inicio y mandarle archivos desde el Explorador.'
 }
 
 # Opciones que necesitan un driver para funcionar bien: llevan un icono violeta de descarga y dicen cual bajar
@@ -3693,6 +3715,7 @@ function Detalles-Tarjeta($it, [string]$clave, $adv, $drv) {
     if ($adv) { Agregar-Linea $d 'Puede dar problemas: ' '#E5B567' $adv }
     if ($SinVuelta.Contains($clave)) { Agregar-Linea $d 'SIN VUELTA ATRAS: ' '#F28B82' ($SinVuelta[$clave] + ' ' + 'Antes de aplicarla, la app te pregunta.') }
     if ($AvisosXbox.Contains($clave)) { Agregar-Linea $d 'Xbox, Game Pass y Minecraft: ' '#E5B567' ($AvisosXbox[$clave] + ' ' + 'Antes de aplicarla, la app te pregunta.') }
+    if ($AvisosCelular.Contains($clave)) { Agregar-Linea $d 'Celular unido a la PC: ' '#E5B567' ($AvisosCelular[$clave] + ' ' + 'Antes de aplicarla, la app te pregunta.') }
     if (-not $it.ConR) { Agregar-Linea $d 'No tiene restablecimiento: ' '#E5B567' 'lo que haga no se puede volver atras desde la app.' }
     if ($d.Inlines.Count -gt 0) { $d.Inlines.Add(([Windows.Documents.LineBreak]::new())) }
     Agregar-Linea $d 'A favor: ' '#81C995' $it.Favor
@@ -3870,6 +3893,7 @@ function Nueva-Tarjeta($it, $casillas, [bool]$marcada, [string]$pagina) {
     if ($adv) { $chips.Children.Add((Nuevo-Chip 'Puede dar problemas' '#E5B567' $adv $Aviso)) | Out-Null }
     if ($SinVuelta.Contains($clave)) { $chips.Children.Add((Nuevo-Chip 'Sin vuelta atras' '#F28B82' $SinVuelta[$clave] $Aviso)) | Out-Null }
     if ($AvisosXbox.Contains($clave)) { $chips.Children.Add((Nuevo-Chip 'Afecta a Xbox' '#E5B567' $AvisosXbox[$clave] '')) | Out-Null }
+    if ($AvisosCelular.Contains($clave)) { $chips.Children.Add((Nuevo-Chip 'Afecta al celular' '#E5B567' $AvisosCelular[$clave] '')) | Out-Null }
     if ((-not $it.ConR) -and (-not $SinVuelta.Contains($clave))) { $chips.Children.Add((Nuevo-Chip 'Sin restablecer' '#E5B567' 'Lo que haga no se puede volver atras desde la app.' '')) | Out-Null }
     if ($Favoritas.ContainsKey($clave)) { $chips.Children.Add((Nuevo-Chip $Favoritas[$clave] '#60A5FA' '' '')) | Out-Null }
     $pie.Children.Add($chips) | Out-Null
@@ -4113,7 +4137,7 @@ $OrdenOpc = @{
         # Seguridad: LLMNR y NetBIOS suman proteccion; BitLocker la quita
         'llm', 'bl',
         # Apps, navegadores e IA: borrar apps basura es lo que mas libera
-        'db', 'eb', 'ia', 'iap', 'iao', 'rc', 'edge', 'chr',
+        'db', 'eb', 'ia', 'iap', 'iao', 'rc', 'chr',
         # Privacidad y telemetria: primero lo que ademas corre en segundo plano (servicios y tareas)
         'tel', 'tp', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'cdp', 'clh', 'wer',
         # Interfaz y comodidad
@@ -4322,7 +4346,7 @@ function Calcular-NoDisp($i, $cpu) {
     if (([int]$i.NicPlacas -gt 0) -and ($null -ne $i.NicMod) -and ([int]$i.NicMod -eq 0)) { $r['Gaming|nim'] = 'Tu placa de red no tiene la opcion de moderacion de interrupciones (depende del driver): no hace falta.' }
     if ($cpu -and (-not $cpu.Ok)) { $r['Gaming|afi'] = ('Tu procesador no sirve para esto: ' + $cpu.Motivo + '.') }
     # Windows ya recortado: borrar apps y componentes seria redundante (y en esas ediciones suele romper cosas)
-    if ($i.Recortado) { foreach ($x in 'db', 'edge', 'old', 'dold', 'dball', 'msx') { $r['Debloat|' + $x] = ('No hace falta: tu Windows ya viene recortado (' + $i.Recortado + ') y esto ya lo trae quitado.') } }
+    if ($i.Recortado) { foreach ($x in 'db', 'old', 'dold', 'dball', 'msx') { $r['Debloat|' + $x] = ('No hace falta: tu Windows ya viene recortado (' + $i.Recortado + ') y esto ya lo trae quitado.') } }
     if ($i.SpecLeido -and (-not $i.SpecActivas) -and (-not $i.SpecApagadas)) { $r['Gaming|spc'] = 'No hace falta: tu procesador no tiene activas las protecciones contra Spectre y Meltdown (no esta afectado), asi que no hay nada que apagar.' }
     return $r
 }
@@ -6870,6 +6894,441 @@ $bLag.Add_Click({ Medir-Lag })
 $spH.Children.Add((Nueva-Herramienta 'Medir el lag por descargas' 'mide tu ping sin nada, mientras baja algo pesado y mientras sube algo pesado, y te dice si tu router te da lag cuando alguien de tu casa usa internet (bufferbloat).' 'sabes si los picos de ping vienen de tu router y que activar en el para que no pase. Tambien te muestra tu velocidad de bajada y de subida.' 'usa unos 25 segundos de tu internet y hasta 1 GB de datos; no cambia nada en la PC ni en el router.' @($bLag))) | Out-Null
 
 # ------------------------------------------------------------
+# Medidor de RAM: que usa la RAM ahora, de mayor a menor, separado en tus programas, Windows y lo compartido.
+# Cada programa cuenta su memoria privada (la misma columna que el Administrador de tareas). Lo que no es de ningun
+# programa (el nucleo de Windows, los drivers, la cache de archivos y la memoria que comparten los programas) va aparte.
+# Ram-Medir tambien la usa Antes y despues (RAM de los procesos de Windows y de tus programas). Solo lee: no cambia nada.
+# ------------------------------------------------------------
+$FuncRam = @'
+# Que es cada proceso: 'win' (Windows, sus apps de fabrica y los drivers) o 'prog' (tus programas). $cache guarda lo ya visto.
+function Ram-Clase([string]$nom, [string]$ruta, $cache) {
+    $k = $nom.ToLower() + '|' + $ruta.ToLower()
+    $v = $cache[$k]
+    if ($v) { return $v }
+    $win = ([string]$env:SystemRoot).TrimEnd('\') + '\'
+    $v = 'prog'
+    if ($ruta) {
+        if ($ruta.StartsWith($win, [StringComparison]::OrdinalIgnoreCase)) { $v = 'win' }
+        elseif ($ruta -match '(?i)\\WindowsApps\\(Microsoft\.Windows\.|MicrosoftWindows\.|Microsoft\.(WindowsCopilot|Copilot|BingSearch|StartExperiencesApp|WidgetsPlatformRuntime|YourPhone|OutlookForWindows)_)|\\Windows Defender( Advanced Threat Protection)?\\|\\Microsoft\\EdgeWebView\\|\\Microsoft\\OneDrive\\|\\Microsoft OneDrive\\') { $v = 'win' }
+    } elseif ($nom -notmatch '(?i)^vmmem') {
+        # Los protegidos de Windows no dejan leer su ruta ni como administrador; los demas sin ruta, si estan en System32
+        if (@('system', 'registry', 'secure system', 'memory compression', 'smss.exe', 'csrss.exe', 'wininit.exe', 'services.exe', 'lsass.exe', 'lsaiso.exe', 'msmpeng.exe', 'nissrv.exe', 'mpdefendercoreservice.exe', 'securityhealthservice.exe', 'sgrmbroker.exe', 'mssense.exe', 'sensendr.exe', 'svchost.exe', 'fontdrvhost.exe', 'winlogon.exe', 'dwm.exe', 'audiodg.exe', 'wmiprvse.exe', 'nvdisplay.container.exe') -contains $nom.ToLower()) { $v = 'win' }
+        elseif ($nom -and (Test-Path -LiteralPath ($win + 'System32\' + $nom))) { $v = 'win' }
+    }
+    $cache[$k] = $v
+    return $v
+}
+
+# Mide la RAM (en MB). $yo: el proceso de Brio (todo lo que cuelga de el cuenta como Brio). $ini: lo que arranca con
+# Windows (Inicio-Lista, solo las activas) o $null. Devuelve los totales y los programas agrupados por nombre.
+function Ram-Medir([int]$yo, [string]$brioDir, $ini, $cache) {
+    if ($null -eq $cache) { $cache = @{} }
+    $os = Get-CimInstance Win32_OperatingSystem -Property TotalVisibleMemorySize, FreePhysicalMemory -ErrorAction Stop
+    # FreePhysicalMemory es la disponible: libre mas la cache que Windows suelta cuando hace falta
+    $r = @{ Total = [double]$os.TotalVisibleMemorySize / 1KB; Disp = [double]$os.FreePhysicalMemory / 1KB; Cache = $null; Aprox = $false }
+    $r.EnUso = $r.Total - $r.Disp
+    try {
+        $m = Get-CimInstance Win32_PerfFormattedData_PerfOS_Memory -Property StandbyCacheCoreBytes, StandbyCacheNormalPriorityBytes, StandbyCacheReserveBytes -ErrorAction Stop
+        $r.Cache = ([double]$m.StandbyCacheCoreBytes + [double]$m.StandbyCacheNormalPriorityBytes + [double]$m.StandbyCacheReserveBytes) / 1MB
+    } catch { }
+    # Memoria privada de cada proceso (la columna Memoria del Administrador de tareas)
+    $priv = @{}
+    try {
+        foreach ($p in @(Get-CimInstance Win32_PerfFormattedData_PerfProc_Process -Property IDProcess, WorkingSetPrivate, Name -ErrorAction Stop)) {
+            if (($p.Name -ne '_Total') -and ([int]$p.IDProcess -ne 0)) { $priv[[int]$p.IDProcess] = [double]$p.WorkingSetPrivate / 1MB }
+        }
+    } catch { }
+    $pr = @{}
+    foreach ($p in @(Get-CimInstance Win32_Process -Property ProcessId, ParentProcessId, Name, ExecutablePath -ErrorAction SilentlyContinue)) { $pr[[int]$p.ProcessId] = $p }
+    # Sin los contadores de Windows (apagados o rotos) va la memoria entera de cada proceso, que cuenta de mas lo compartido
+    if ($priv.Count -eq 0) {
+        $r.Aprox = $true
+        foreach ($p in @(Get-Process -ErrorAction SilentlyContinue)) { if ($p.Id -ne 0) { $priv[[int]$p.Id] = [double]$p.WorkingSet64 / 1MB } }
+    }
+    # Brio: su proceso, todo lo que cuelga de el y lo que vive en su carpeta (BrioFondo)
+    $esBrio = @{}
+    foreach ($id in @($pr.Keys)) {
+        $d = $id; $n = 0; $si = $false
+        while (($d -gt 4) -and ($n -lt 40)) {
+            if ($d -eq $yo) { $si = $true; break }
+            if ($esBrio.ContainsKey($d)) { $si = $esBrio[$d]; break }
+            $pp = $pr[$d]
+            if (-not $pp) { break }
+            $d = [int]$pp.ParentProcessId; $n++
+        }
+        $esBrio[$id] = $si
+    }
+    $bd = $(if ($brioDir) { $brioDir.TrimEnd('\') + '\' } else { $null })
+    # Lo que arranca con Windows: el nombre del .exe de cada entrada (y los paquetes de la Store). $true = Brio lo puede sacar
+    $arr = @{}; $pkgs = @()
+    foreach ($e in @($ini)) {
+        if (-not $e) { continue }
+        if ($e.Tipo -eq 'store') { if ($e.Nombre) { $pkgs += , @([string]$e.Nombre, (-not $e.Dejar)) }; continue }
+        foreach ($mm in [regex]::Matches([string]$e.Ruta, '(?i)"([^"]+?\.exe)"|([^\s"]+?\.exe)(?![\w.])')) {
+            $x = $(if ($mm.Groups[1].Success) { $mm.Groups[1].Value } else { $mm.Groups[2].Value })
+            $hoja = ($x -split '[\\/]')[-1].ToLower()
+            if ($hoja) { $arr[$hoja] = ([bool]$arr[$hoja] -or (-not $e.Dejar)) }
+        }
+    }
+    # Procesos que trabajan para otro (el navegador que llevan adentro muchas apps y las consolas): su RAM es del que los abrio
+    $hijos = @('msedgewebview2.exe', 'conhost.exe', 'cmd.exe', 'openconsole.exe')
+    $grupos = @{}
+    $tot = @{ win = 0.0; prog = 0.0; brio = 0.0 }
+    foreach ($id in @($priv.Keys)) {
+        $p = $pr[$id]
+        if (-not $p) { continue }   # se cerro entre las dos lecturas
+        $mb = [double]$priv[$id]
+        $nom = [string]$p.Name; $ruta = [string]$p.ExecutablePath
+        if ($esBrio[$id] -or ($bd -and $ruta -and $ruta.StartsWith($bd, [StringComparison]::OrdinalIgnoreCase))) { $clase = 'brio'; $nom = 'Brio'; $ruta = '' }
+        else {
+            if ($hijos -contains $nom.ToLower()) {
+                $d = $id; $n = 0
+                while (($n -lt 20) -and $pr[$d] -and ($hijos -contains ([string]$pr[$d].Name).ToLower())) { $d = [int]$pr[$d].ParentProcessId; $n++ }
+                $pa = $pr[$d]
+                if ($pa -and ($d -ne $id) -and (-not $esBrio[$d])) {
+                    $cp = Ram-Clase ([string]$pa.Name) ([string]$pa.ExecutablePath) $cache
+                    # El navegador de adentro siempre va con su app; las consolas abiertas desde Windows (el Explorador) quedan solas
+                    if (($nom -eq 'msedgewebview2.exe') -or ($cp -ne 'win')) { $nom = [string]$pa.Name; $ruta = [string]$pa.ExecutablePath }
+                }
+            }
+            $clase = Ram-Clase $nom $ruta $cache
+        }
+        $k = $clase + '|' + $nom.ToLower()
+        $g = $grupos[$k]
+        if (-not $g) { $g = @{ Clase = $clase; Exe = $nom; Ruta = $ruta; MB = 0.0; N = 0; Desc = ''; Inicio = $false; Sacable = $false }; $grupos[$k] = $g }
+        if ((-not $g.Ruta) -and $ruta) { $g.Ruta = $ruta }
+        $g.MB += $mb; $g.N++
+        $tot[$clase] += $mb
+    }
+    foreach ($g in $grupos.Values) {
+        # El nombre que trae el programa ("Google Chrome" en vez de chrome.exe), leido una sola vez por archivo
+        if ($g.Ruta) {
+            $kd = 'desc|' + $g.Ruta.ToLower()
+            if (-not $cache.ContainsKey($kd)) { $dd = ''; try { $dd = [string][Diagnostics.FileVersionInfo]::GetVersionInfo($g.Ruta).FileDescription } catch { }; $cache[$kd] = $dd.Trim() }
+            $g.Desc = $cache[$kd]
+        }
+        if ($g.Clase -ne 'prog') { continue }
+        $x = $g.Exe.ToLower()
+        if ($arr.ContainsKey($x)) { $g.Inicio = $true; $g.Sacable = [bool]$arr[$x] }
+        foreach ($pk in $pkgs) { if ($g.Ruta -match ('(?i)\\WindowsApps\\' + [regex]::Escape($pk[0]) + '_')) { $g.Inicio = $true; $g.Sacable = ($g.Sacable -or $pk[1]) } }
+    }
+    $r.Win = $tot.win; $r.Prog = $tot.prog; $r.Brio = $tot.brio
+    $r.Resto = [math]::Max(0.0, $r.EnUso - $tot.win - $tot.prog - $tot.brio)
+    $r.Grupos = @($grupos.Values | Sort-Object { $_.MB } -Descending)
+    return $r
+}
+'@
+
+# Trabajo de fondo del medidor: mide cada 3 segundos hasta que se cierra la ventana
+$CodigoRam = @'
+param($sync)
+. ([scriptblock]::Create($sync.FuncRam))
+$ini = $null; $cache = @{}
+while (-not $sync.Parar) {
+    try {
+        if ($null -eq $ini) {
+            $ini = @()
+            if ($sync.FuncInicio) { try { . ([scriptblock]::Create($sync.FuncInicio)); $ini = @(Inicio-Lista | Where-Object { $_.Activo }) } catch { } }
+        }
+        $sync.Res = Ram-Medir $sync.Yo $sync.BrioDir $ini $cache
+        $sync.Error = $null
+    } catch { $sync.Error = $_.Exception.Message }
+    $sync.Vuelta = [int]$sync.Vuelta + 1
+    for ($i = 0; ($i -lt 30) -and (-not $sync.Parar); $i++) { Start-Sleep -Milliseconds 100 }
+}
+'@
+
+$RamColores = @{ prog = '#60A5FA'; win = '#A78BFA'; brio = '#81C995'; resto = '#7D8590' }
+# Nombres claros para lo de Windows (el que trae el archivo suele ser tecnico y en ingles)
+$RamNombres = @{
+    'system' = 'Nucleo de Windows (System)'; 'registry' = 'Registro de Windows'; 'secure system' = 'Seguridad basada en virtualizacion (VBS)'
+    'memory compression' = 'Memoria comprimida'; 'svchost.exe' = 'Servicios de Windows (svchost)'; 'msmpeng.exe' = 'Antivirus de Windows (Defender)'
+    'mpdefendercoreservice.exe' = 'Antivirus de Windows: servicio central'; 'nissrv.exe' = 'Antivirus de Windows: proteccion de red'
+    'explorer.exe' = 'Explorador de Windows y barra de tareas'; 'dwm.exe' = 'Ventanas y efectos de Windows (dwm)'
+    'searchhost.exe' = 'Busqueda del Inicio'; 'searchindexer.exe' = 'Indice de busqueda'; 'startmenuexperiencehost.exe' = 'Menu Inicio'
+    'shellexperiencehost.exe' = 'Notificaciones, reloj y calendario'; 'textinputhost.exe' = 'Teclado en pantalla y emojis'
+    'lockapp.exe' = 'Pantalla de bloqueo'; 'crossdeviceresume.exe' = 'Seguir en otro dispositivo'; 'phoneexperiencehost.exe' = 'Vincular con el telefono'
+    'widgets.exe' = 'Widgets'; 'widgetservice.exe' = 'Widgets: servicio'; 'nvdisplay.container.exe' = 'Contenedor de NVIDIA'
+    'wmiprvse.exe' = 'Consultas del sistema (WMI)'; 'runtimebroker.exe' = 'Permisos de las apps (Runtime Broker)'; 'audiodg.exe' = 'Audio de Windows'
+    'onedrive.exe' = 'OneDrive'; 'vmmem' = 'Maquinas virtuales (WSL, Docker o Hyper-V)'; 'vmmemwsl' = 'Maquinas virtuales (WSL, Docker o Hyper-V)'
+    'brio' = 'Brio (esta app)'
+}
+# La opcion de Brio que baja cada uno (Pagina|Id): el medidor la muestra y, al tocarla, te lleva a su tarjeta
+$RamPistas = @{
+    'secure system' = 'Gaming|vbs'; 'searchindexer.exe' = 'Gaming|wsr'; 'svchost.exe' = 'Debloat|rsv'; 'nvdisplay.container.exe' = 'Debloat|rsv'
+    'widgets.exe' = 'Debloat|wg'; 'widgetservice.exe' = 'Debloat|wg'; 'phoneexperiencehost.exe' = 'Debloat|db'; 'crossdeviceresume.exe' = 'Debloat|db'
+    'onedrive.exe' = 'Debloat|db'
+}
+$RamNotas = @{
+    'memory compression' = 'Es RAM ya comprimida: en vez de gastar memoria, la ahorra.'
+    'msmpeng.exe' = 'El antivirus. Brio no lo apaga: es lo que protege tu PC.'
+    'brio' = 'Se va cuando cerras Brio.'
+}
+
+# Lleva a una opcion de Debloat o Zona gamer: despliega su categoria, la muestra y le titila el borde en celeste
+function Ir-Tarjeta([string]$k) {
+    $t = $script:Tarjetas[$k]
+    if ((-not $t) -or $script:Ocupado) { return }
+    $p = $k.Split('|')[0]
+    if (($script:Pagina -ne $p) -or $script:Buscando -or $ui.Buscar.Text) { Ir-A $p }
+    $cab = $script:CabDe[$t.Cb]
+    if ($cab -and $cab.Tag.Plegada) {
+        $cab.IsChecked = $true; $cab.Tag.Plegada = $false
+        [void]$script:Plegadas.Remove($cab.Tag.Clave); Guardar-Plegadas
+        Cabeza-Mostrar $cab
+    }
+    $c = $t.Card
+    $viejo = $c.BorderBrush
+    $col = Color-Tema '#60A5FA'
+    $c.BorderBrush = New-Object Windows.Media.SolidColorBrush $col
+    $an = [Windows.Media.Animation.ColorAnimation]::new([Windows.Media.Color]::FromArgb(40, $col.R, $col.G, $col.B), [Windows.Duration]::new([TimeSpan]::FromMilliseconds(420)))
+    $an.AutoReverse = $true; $an.RepeatBehavior = New-Object Windows.Media.Animation.RepeatBehavior 4
+    # Al terminar vuelve el borde que tenia (el de drivers, el amarillo o el invisible)
+    $an.Add_Completed({ $c.BorderBrush = $viejo }.GetNewClosure())
+    $c.BorderBrush.BeginAnimation([Windows.Media.SolidColorBrush]::ColorProperty, $an)
+    $script:TarjetaIr = $c
+    $win.Dispatcher.BeginInvoke([Windows.Threading.DispatcherPriority]::Loaded, [Action] { $script:TarjetaIr.BringIntoView() }) | Out-Null
+}
+
+# 813 MB / 1,2 GB
+function Ram-Txt([double]$mb) {
+    if ($mb -ge 1000) { return ((Ayd-Num ($mb / 1024) 1) + ' GB') }
+    return ([string][int][math]::Round($mb) + ' MB')
+}
+# Puntito de color y texto, para la leyenda de la barra
+function Ram-Leyenda($panel, [string]$color, [string]$texto, [string]$valor) {
+    $sp = New-Object Windows.Controls.StackPanel
+    $sp.Orientation = 'Horizontal'; $sp.Margin = '0,6,18,0'
+    $pt = New-Object Windows.Shapes.Ellipse
+    $pt.Width = 9; $pt.Height = 9; $pt.Fill = (Pincel $color); $pt.Margin = '0,0,6,0'; $pt.VerticalAlignment = 'Center'
+    $sp.Children.Add($pt) | Out-Null
+    $tb = Nuevo-Texto $texto 12.5 '#C3C8D0' $false
+    $tb.TextWrapping = 'NoWrap'
+    $r = [Windows.Documents.Run]::new('  ' + $valor)
+    $r.Foreground = (Pincel '#FFFFFF'); $r.FontWeight = 'SemiBold'
+    $tb.Inlines.Add($r)
+    $sp.Children.Add($tb) | Out-Null
+    $panel.Children.Add($sp) | Out-Null
+}
+function Ram-Nombre($g) {
+    $x = $g.Exe.ToLower()
+    $n = $RamNombres[$x]
+    if ($n) { return (Con-Enie $n) }
+    if ($g.Desc -and ($g.Desc -ne $g.Exe)) { return $g.Desc }
+    return ($g.Exe -replace '(?i)\.exe$', '')
+}
+
+function Ram-Pintar {
+    $A = $script:Ram
+    $r = $A.Sync.Res
+    if (-not $r) {
+        if ($A.Sync.Error) { $A.Estado.Text = ((Con-Enie 'No se pudo medir la RAM:') + ' ' + $A.Sync.Error); $A.Estado.Foreground = (Pincel (Tema-Letra '#F28B82')) }
+        return
+    }
+    # Arriba: cuanto esta en uso de cuanto hay
+    $A.Grande.Inlines.Clear()
+    $r1 = [Windows.Documents.Run]::new((Ayd-Num ($r.EnUso / 1024) 1) + ' GB')
+    $r1.FontSize = 26; $r1.FontWeight = 'SemiBold'; $r1.Foreground = (Pincel '#FFFFFF')
+    $pc = [int][math]::Round(100 * $r.EnUso / [math]::Max(1.0, $r.Total))
+    $r2 = [Windows.Documents.Run]::new('  ' + (Con-Enie 'en uso de') + ' ' + (Ayd-Num ($r.Total / 1024) 1) + ' GB (' + $pc + ' %)')
+    $r2.FontSize = 14; $r2.Foreground = (Pincel '#9AA0A6')
+    $A.Grande.Inlines.Add($r1); $A.Grande.Inlines.Add($r2)
+    # La barra: tus programas, Windows, Brio, lo compartido y lo disponible
+    $partes = @(@('prog', $r.Prog), @('win', $r.Win), @('brio', $r.Brio), @('resto', $r.Resto), @('disp', $r.Disp))
+    for ($i = 0; $i -lt 5; $i++) {
+        $A.Barra.ColumnDefinitions[$i].Width = New-Object Windows.GridLength ([math]::Max(0.0, [double]$partes[$i][1])), ([Windows.GridUnitType]::Star)
+    }
+    $A.Leyenda.Children.Clear()
+    Ram-Leyenda $A.Leyenda $RamColores.prog 'Tus programas' (Ram-Txt $r.Prog)
+    Ram-Leyenda $A.Leyenda $RamColores.win 'Windows' (Ram-Txt $r.Win)
+    if ($r.Brio -ge 1) { Ram-Leyenda $A.Leyenda $RamColores.brio 'Brio' (Ram-Txt $r.Brio) }
+    Ram-Leyenda $A.Leyenda $RamColores.resto 'Compartida y sistema' (Ram-Txt $r.Resto)
+    Ram-Leyenda $A.Leyenda '#3B3B43' 'Disponible' (Ram-Txt $r.Disp)
+    $cache = $(if ($null -ne $r.Cache) { [string]::Format((Con-Enie 'De la disponible, {0} es cache: archivos que Windows guarda por si los volves a abrir y suelta sola cuando un programa necesita RAM.'), (Ram-Txt $r.Cache)) } else { '' })
+    if ($r.Aprox) { $cache = ((Con-Enie 'Los contadores de memoria de Windows no responden: cada programa cuenta tambien lo que comparte, asi que los numeros dan de mas.') + ' ' + $cache).Trim() }
+    $A.Cache.Text = $cache
+    # La lista: de mayor a menor
+    $A.Lista.Children.Clear()
+    $max = 1.0
+    foreach ($g in $r.Grupos) { if ($g.MB -gt $max) { $max = $g.MB } }
+    $muestra = @($r.Grupos | Select-Object -First 30)
+    foreach ($g in $muestra) {
+        $fila = New-Object Windows.Controls.Grid
+        $fila.Margin = '0,0,0,8'
+        foreach ($ancho in '*', '150', '84') {
+            $cd = New-Object Windows.Controls.ColumnDefinition
+            $cd.Width = $(if ($ancho -eq '*') { New-Object Windows.GridLength 1, ([Windows.GridUnitType]::Star) } else { New-Object Windows.GridLength ([double]$ancho) })
+            $fila.ColumnDefinitions.Add($cd)
+        }
+        $izq = New-Object Windows.Controls.StackPanel
+        $nt = New-Object Windows.Controls.TextBlock
+        $nt.Text = (Ram-Nombre $g); $nt.FontSize = 13; $nt.FontWeight = 'SemiBold'; $nt.Foreground = (Pincel '#FFFFFF'); $nt.TextTrimming = 'CharacterEllipsis'
+        $izq.Children.Add($nt) | Out-Null
+        # Debajo: el archivo, cuantos procesos y de quien es
+        $sub = New-Object Windows.Controls.TextBlock
+        $sub.FontSize = 11.5; $sub.Foreground = (Pincel '#9AA0A6'); $sub.TextTrimming = 'CharacterEllipsis'
+        $quien = $(switch ($g.Clase) { 'win' { 'Windows' } 'brio' { Con-Enie 'Brio' } default { Con-Enie 'Tu programa' } })
+        $txt = $(if ($g.Clase -eq 'brio') { '' } else { $g.Exe + '  -  ' })
+        if ($g.N -gt 1) { $txt += [string]$g.N + ' ' + (Con-Enie 'procesos') + '  -  ' }
+        $sub.Inlines.Add([Windows.Documents.Run]::new($txt))
+        $rq = [Windows.Documents.Run]::new($quien); $rq.Foreground = (Pincel (Tema-Letra $RamColores[$g.Clase]))
+        $sub.Inlines.Add($rq)
+        if ($g.Inicio) {
+            $ri = [Windows.Documents.Run]::new('  -  ' + (Con-Enie 'Arranca con Windows')); $ri.Foreground = (Pincel (Tema-Letra '#E5B567'))
+            $sub.Inlines.Add($ri)
+        }
+        $izq.Children.Add($sub) | Out-Null
+        # Que hacer: la opcion de Brio que lo baja (se toca y te lleva) o una nota
+        $x = $g.Exe.ToLower()
+        $pista = $(if ($g.Inicio -and $g.Sacable) { 'Debloat|ini' } else { $RamPistas[$x] })
+        $nota = $RamNotas[$x]
+        if ($pista -and $script:Tarjetas[$pista]) {
+            $pp = $pista.Split('|')
+            $tit = Titulo-De $pp[0] $pp[1]
+            if ($tit) {
+                $lk = New-Object Windows.Controls.TextBlock
+                $lk.FontSize = 11.5; $lk.Foreground = (Pincel (Tema-Letra '#60A5FA')); $lk.Cursor = [Windows.Input.Cursors]::Hand; $lk.Margin = '0,1,0,0'
+                $lk.HorizontalAlignment = 'Left'; $lk.TextTrimming = 'CharacterEllipsis'
+                $lk.Text = $(if ($pista -eq 'Debloat|ini') { (Con-Enie 'Lo sacas del arranque con:') } else { (Con-Enie 'Lo bajas con:') }) + ' ' + (Con-Enie $tit) + '  >'
+                $lk.Tag = $pista
+                $lk.ToolTip = (Con-Enie 'Cierra el medidor y te lleva a esa opcion.')
+                $lk.Add_MouseEnter({ $this.TextDecorations = [Windows.TextDecorations]::Underline })
+                $lk.Add_MouseLeave({ $this.TextDecorations = $null })
+                $lk.Add_MouseLeftButtonDown({ param($s, $e) $e.Handled = $true; $script:Ram.Ir = [string]$this.Tag; [Windows.Window]::GetWindow($this).DialogResult = $true })
+                $izq.Children.Add($lk) | Out-Null
+                $nota = $null
+            }
+        }
+        if ($nota) {
+            $nn = Nuevo-Texto $nota 11.5 '#7D8590' $false
+            $nn.Margin = '0,1,0,0'
+            $izq.Children.Add($nn) | Out-Null
+        }
+        $fila.Children.Add($izq) | Out-Null
+        # Barrita proporcional al que mas usa
+        $pista2 = New-Object Windows.Controls.Border
+        $pista2.Height = 8; $pista2.CornerRadius = 4; $pista2.Background = (Pincel '#3B3B43'); $pista2.Margin = '12,0,10,0'; $pista2.VerticalAlignment = 'Center'
+        $lleno = New-Object Windows.Controls.Border
+        $lleno.Height = 8; $lleno.CornerRadius = 4; $lleno.HorizontalAlignment = 'Left'; $lleno.Background = (Pincel $RamColores[$g.Clase])
+        $lleno.Width = [math]::Max(3.0, 128.0 * $g.MB / $max)
+        $pista2.Child = $lleno
+        [Windows.Controls.Grid]::SetColumn($pista2, 1)
+        $fila.Children.Add($pista2) | Out-Null
+        $vt = Nuevo-Texto (Ram-Txt $g.MB) 13 '#FFFFFF' $true
+        $vt.TextAlignment = 'Right'; $vt.VerticalAlignment = 'Center'; $vt.TextWrapping = 'NoWrap'
+        [Windows.Controls.Grid]::SetColumn($vt, 2)
+        $fila.Children.Add($vt) | Out-Null
+        $A.Lista.Children.Add($fila) | Out-Null
+    }
+    $resto = @($r.Grupos | Select-Object -Skip 30)
+    if ($resto.Count -gt 0) {
+        $s = 0.0; foreach ($g in $resto) { $s += $g.MB }
+        $mas = Nuevo-Texto ([string]::Format((Con-Enie 'Y {0} programas mas, que juntos usan {1}.'), $resto.Count, (Ram-Txt $s))) 12 '#7D8590' $false
+        $mas.Margin = '0,2,0,4'
+        $A.Lista.Children.Add($mas) | Out-Null
+    }
+    $A.Estado.Text = (Con-Enie 'Se actualiza solo cada 3 segundos.')
+    $A.Estado.Foreground = (Pincel (Tema-Letra '#9AA0A6'))
+}
+
+function Abrir-MedidorRam {
+    $sync = [hashtable]::Synchronized(@{ FuncRam = $FuncRam; FuncInicio = $FuncInicio; Yo = $PID; BrioDir = $BrioDir; Parar = $false; Vuelta = 0; Res = $null; Error = $null })
+    $script:Ram = @{ Sync = $sync; Visto = 0; Ir = $null; Ayd = $false }
+    $A = $script:Ram
+    $w = Nuevo-Dialogo 760
+    $w.SizeToContent = 'Manual'; $w.Height = [math]::Min(820, [Windows.SystemParameters]::WorkArea.Height - 40)
+    $dock = New-Object Windows.Controls.DockPanel
+    $cab = New-Object Windows.Controls.StackPanel
+    [Windows.Controls.DockPanel]::SetDock($cab, 'Top')
+    $cab.Children.Add((Nuevo-Texto 'Medidor de RAM' 17 '#FFFFFF' $true)) | Out-Null
+    $msg = Nuevo-Texto 'Lo que usa tu RAM ahora, de mayor a menor. Cada programa muestra su memoria privada, como el Administrador de tareas. Solo mira: no cierra ni cambia nada.' 13 '#C3C8D0' $false
+    $msg.Margin = '0,6,0,10'; $msg.LineHeight = 19
+    $cab.Children.Add($msg) | Out-Null
+    $grande = New-Object Windows.Controls.TextBlock
+    $grande.Text = (Con-Enie 'Midiendo...'); $grande.FontSize = 14; $grande.Foreground = (Pincel '#9AA0A6')
+    $cab.Children.Add($grande) | Out-Null
+    $A.Grande = $grande
+    # Barra apilada: cada parte ocupa lo que usa (columnas proporcionales)
+    $fondo = New-Object Windows.Controls.Border
+    $fondo.Height = 14; $fondo.CornerRadius = 4; $fondo.Margin = '0,10,0,0'; $fondo.Background = (Pincel '#3B3B43'); $fondo.ClipToBounds = $true
+    $barra = New-Object Windows.Controls.Grid
+    foreach ($c in @($RamColores.prog, $RamColores.win, $RamColores.brio, $RamColores.resto, '#3B3B43')) {
+        $cd = New-Object Windows.Controls.ColumnDefinition
+        $cd.Width = New-Object Windows.GridLength 0, ([Windows.GridUnitType]::Star)
+        $barra.ColumnDefinitions.Add($cd)
+        $seg = New-Object Windows.Controls.Border
+        $seg.Background = (Pincel $c)
+        [Windows.Controls.Grid]::SetColumn($seg, $barra.Children.Count)
+        $barra.Children.Add($seg) | Out-Null
+    }
+    $fondo.Child = $barra
+    $cab.Children.Add($fondo) | Out-Null
+    $A.Barra = $barra
+    $ley = New-Object Windows.Controls.WrapPanel
+    $ley.Margin = '0,2,0,0'
+    $cab.Children.Add($ley) | Out-Null
+    $A.Leyenda = $ley
+    $cache = Nuevo-Texto '' 11.5 '#7D8590' $false
+    $cache.Margin = '0,6,0,10'; $cache.LineHeight = 16
+    $cab.Children.Add($cache) | Out-Null
+    $A.Cache = $cache
+    $dock.Children.Add($cab) | Out-Null
+
+    $abajo = New-Object Windows.Controls.StackPanel
+    [Windows.Controls.DockPanel]::SetDock($abajo, 'Bottom')
+    $pie = Nuevo-Texto 'Compartida y sistema: lo que usan el nucleo de Windows y los drivers, la cache de archivos abiertos y la memoria que comparten los programas. No es de uno solo y baja cuando cerras programas. Para ver cuanto bajo despues de aplicar opciones, usa Antes y despues.' 11.5 '#7D8590' $false
+    $pie.Margin = '0,10,0,0'; $pie.LineHeight = 16
+    $abajo.Children.Add($pie) | Out-Null
+    $est = Nuevo-Texto '' 12 '#9AA0A6' $false
+    $est.Margin = '0,6,0,0'
+    $abajo.Children.Add($est) | Out-Null
+    $A.Estado = $est
+    $bAyd2 = Nuevo-Boton 'Antes y despues'
+    $bAyd2.Add_Click({ $script:Ram.Ayd = $true; [Windows.Window]::GetWindow($this).DialogResult = $true })
+    $bOk = Nuevo-Boton 'Cerrar' '#60A5FA'; $bOk.IsCancel = $true; $bOk.IsDefault = $true
+    $bOk.Add_Click({ [Windows.Window]::GetWindow($this).DialogResult = $true })
+    $abajo.Children.Add((Fila-Botones @($bAyd2) @($bOk))) | Out-Null
+    $dock.Children.Add($abajo) | Out-Null
+
+    $lista = New-Object Windows.Controls.StackPanel
+    $lista.Margin = '0,0,8,0'
+    $A.Lista = $lista
+    $sv = New-Object Windows.Controls.ScrollViewer
+    $sv.VerticalScrollBarVisibility = 'Auto'
+    Scroll-Suave $sv
+    $sv.Content = $lista
+    $dock.Children.Add($sv) | Out-Null
+
+    $ps = [powershell]::Create()
+    [void]$ps.AddScript($CodigoRam).AddArgument($sync)
+    $h = $ps.BeginInvoke()
+    $tm = New-Object Windows.Threading.DispatcherTimer
+    $tm.Interval = [TimeSpan]::FromMilliseconds(250)
+    $tm.Add_Tick({
+        $A = $script:Ram
+        if ((-not $A) -or ([int]$A.Sync.Vuelta -eq $A.Visto)) { return }
+        $A.Visto = [int]$A.Sync.Vuelta
+        try { Ram-Pintar } catch { $A.Estado.Text = ((Con-Enie 'No se pudo medir la RAM:') + ' ' + $_.Exception.Message) }
+    })
+    $tm.Start()
+    $w.Content.Child = $dock
+    try { [void]$w.ShowDialog() }
+    finally {
+        $tm.Stop()
+        $sync.Parar = $true
+        try { if ($h.IsCompleted) { [void]$ps.EndInvoke($h) } else { [void]$ps.BeginStop($null, $null) } } catch { }
+        try { $ps.Dispose() } catch { }
+        $script:Ram = $null
+    }
+    if ($A.Ayd) { Abrir-AntesDespues }
+    elseif ($A.Ir) { Ir-Tarjeta $A.Ir }
+}
+
+$bRam = Nuevo-Boton 'Abrir' '#60A5FA'
+$bRam.Add_Click({ Abrir-MedidorRam })
+$spH.Children.Add((Nueva-Herramienta 'Medidor de RAM' 'te muestra que usa tu RAM ahora, de mayor a menor: tus programas, Windows y lo compartido, si cada uno arranca con Windows y con que opcion de Brio lo bajas.' 'sabes que programa te come la RAM antes de cerrar o apagar algo a ciegas. Tocas la opcion que lo baja y te lleva a su tarjeta.' 'solo mira: no cierra programas ni cambia nada. Mientras esta abierto mide cada 3 segundos.' @($bRam))) | Out-Null
+
+# ------------------------------------------------------------
 # Antes y despues: una foto de como anda la PC antes de aplicar opciones y otra despues, lado a lado.
 # Si queres, tambien mide los FPS de un juego con PresentMon de Intel (gratis, codigo abierto). PresentMon lee los
 # eventos de Windows (ETW) y no se mete en el juego, asi que los antitrampas no lo marcan. Se baja la primera vez,
@@ -6906,6 +7365,14 @@ try {
             $r.RamTotal = [math]::Round($os.TotalVisibleMemorySize / 1MB, 1)
             $r.Ram = [math]::Round(($os.TotalVisibleMemorySize - $os.FreePhysicalMemory) / 1MB, 2)
         } catch { }
+        # La RAM separada (la misma medida del Medidor de RAM): la de Windows no depende de los programas que tengas abiertos
+        if ($sync.FuncRam) {
+            try {
+                . ([scriptblock]::Create($sync.FuncRam))
+                $mr = Ram-Medir $sync.Yo $sync.BrioDir $null $null
+                if (-not $mr.Aprox) { $r.RamWin = [math]::Round($mr.Win / 1KB, 2); $r.RamProg = [math]::Round($mr.Prog / 1KB, 2) }
+            } catch { }
+        }
         try { $r.Procesos = @(Get-Process -ErrorAction Stop).Count } catch { }
         try { $r.Servicios = @(Get-CimInstance Win32_Service -Filter "State='Running'" -ErrorAction Stop).Count } catch { }
         if ($sync.FuncInicio) { try { . ([scriptblock]::Create($sync.FuncInicio)); $r.Inicio = @(Inicio-Lista | Where-Object { $_.Activo }).Count } catch { } }
@@ -7030,6 +7497,8 @@ $sync.Listo = $true
 # Ruido / Rel: diferencias de este tamano (absoluto o relativo al antes) cuentan como "igual".
 $AydFilasPC = @(
     @{ K = 'Ram'; N = 'RAM usada'; U = 'GB'; Dec = 1; Mejor = -1; Ruido = 0.25; Rel = 0.03 },
+    @{ K = 'RamWin'; N = 'RAM de los procesos de Windows'; U = 'GB'; Dec = 2; Mejor = -1; Ruido = 0.08; Rel = 0.05 },
+    @{ K = 'RamProg'; N = 'RAM de tus programas'; U = 'GB'; Dec = 1; Mejor = -1; Ruido = 0.2; Rel = 0.05 },
     @{ K = 'Procesos'; N = 'Procesos abiertos'; Dec = 0; Mejor = -1; Ruido = 3; Rel = 0 },
     @{ K = 'Servicios'; N = 'Servicios corriendo'; Dec = 0; Mejor = -1; Ruido = 2; Rel = 0 },
     @{ K = 'Inicio'; N = 'Programas que arrancan con Windows'; Dec = 0; Mejor = -1; Ruido = 0; Rel = 0 },
@@ -7226,7 +7695,7 @@ function Ayd-Medir([string]$cual) {
         if (-not (Confirmar 'Medir el antes' 'Ya tenes un antes guardado. Si medis de nuevo, se reemplaza y se borra el despues.' 'Medir de nuevo' '#60A5FA' 'Cancelar')) { return }
     }
     $A.Cual = $cual; $A.ConJuego = ($A.Chk.IsChecked -eq $true); $A.ErrJuego = $null; $A.Foto = $null
-    $sync = [hashtable]::Synchronized(@{ Modo = 'foto'; FuncInicio = $FuncInicio; BajarPm = $false; PmUrl = $PmUrl; PmSha = $PmSha; PmRuta = $PmRuta; Listo = $false; Prog = 0.0 })
+    $sync = [hashtable]::Synchronized(@{ Modo = 'foto'; FuncInicio = $FuncInicio; FuncRam = $FuncRam; Yo = $PID; BrioDir = $BrioDir; BajarPm = $false; PmUrl = $PmUrl; PmSha = $PmSha; PmRuta = $PmRuta; Listo = $false; Prog = 0.0 })
     if ($A.ConJuego) { $fs = Pm-Abrir; if ($fs) { $fs.Close() } else { $sync.BajarPm = $true } }
     $A.Fase = 'foto'
     Ayd-Botones
@@ -7433,7 +7902,18 @@ $spH.Children.Add((Nueva-Herramienta 'Antes y despues' 'mide como anda tu PC (RA
 
 
 $bAcc = Nuevo-Boton 'Elegir cuenta para borrar' '#B3412F'; $bAcc.Tag = 'ms_acc=S'
-$spH.Children.Add((Nueva-Herramienta 'Borrar una cuenta de esta PC' 'te muestra las otras cuentas de la PC (usuarios de Windows y cuentas de Microsoft vinculadas) y borras la que elijas. Tu cuenta actual no aparece.' 'limpia cuentas viejas que ya no usas.' 'si tambien borras su carpeta, se pierden sus archivos.' @($bAcc))) | Out-Null
+# Volver a tener Edge: sale solo si Edge no esta en la PC (lo quitaste con Apps del Sistema o con "Quitar Edge y Bing" de una version vieja).
+# Saca el bloqueo de Edge Update que pone Brio y lo instala con winget (la R de "edge", que ya no tiene tarjeta).
+function Edge-Falta { return (@(@((${env:ProgramFiles(x86)} + '\Microsoft\Edge\Application\msedge.exe'), ($env:ProgramFiles + '\Microsoft\Edge\Application\msedge.exe')) | Where-Object { Test-Path -LiteralPath $_ }).Count -eq 0) }
+$bEdge = Nuevo-Boton 'Instalar Edge' '#60A5FA'
+$bEdge.Add_Click({
+    if (-not (Confirmar 'Volver a instalar Microsoft Edge' ('Saca el bloqueo que pone Brio para que Edge no vuelva solo y lo instala con winget (hace falta internet). Tarda unos minutos.' + "`n`n" + 'Seguir?') 'Instalar Edge' '#60A5FA' 'Cancelar')) { return }
+    $script:HerrTitulo = 'Volver a instalar Microsoft Edge'
+    Correr @([pscustomobject]@{ Nombre = 'Volver a instalar Microsoft Edge'; Ruta = $Rutas.Debloat; Vars = @{ XR_edge = 'R' }; Cambios = 1; Visible = $false; Tipo = 'herroculta' }) $false 'Instalando Microsoft Edge'
+})
+$spH.Children.Add(($script:CardEdge = Nueva-Herramienta 'Volver a instalar Microsoft Edge' 'instala Edge de nuevo y saca el bloqueo que pone Brio para que no vuelva solo. Sale solo si Edge no esta en tu PC.' 'tenes Edge otra vez, por ejemplo si una pagina o un programa te lo pide.' 'Edge vuelve a abrirse solo y a correr de fondo, como viene en Windows.' @($bEdge))) | Out-Null
+$script:CardEdge.Visibility = 'Collapsed'
+$spH.Children.Add((Nueva-Herramienta 'Borrar una cuenta de esta PC''te muestra las otras cuentas de la PC (usuarios de Windows y cuentas de Microsoft vinculadas) y borras la que elijas. Tu cuenta actual no aparece.' 'limpia cuentas viejas que ya no usas.' 'si tambien borras su carpeta, se pierden sus archivos.' @($bAcc))) | Out-Null
 
 $bSin = Nuevo-Boton 'Quitar la contrasena' '#60A5FA'; $bSin.Tag = 'al=S'
 $bCon = Nuevo-Boton 'Volver a usar contrasena'; $bCon.Tag = 'al=R'
@@ -7514,6 +7994,8 @@ function Actualizar-Viejos {
         if ($si) { $hay++ }
     }
     $script:CajaViejos.Visibility = $(if ($hay -gt 0) { 'Visible' } else { 'Collapsed' })
+    # No es un resto de version vieja (no cuenta para el recuadro): sale solo mientras falte Edge
+    if ($script:CardEdge) { $script:CardEdge.Visibility = $(if (Edge-Falta) { 'Visible' } else { 'Collapsed' }) }
     if ($ui.VieHerr) {
         $ui.VieHerr.Visibility = $script:CajaViejos.Visibility
         $ui.VieHerr.ToolTip = $(if ($hay -eq 1) { Con-Enie 'Quedo algo de una version vieja de Brio. Toca para verlo.' } else { [string]::Format((Con-Enie 'Quedaron {0} cosas de una version vieja de Brio. Toca para verlas.'), $hay) })
@@ -8626,6 +9108,8 @@ $PreguntasPerfil = @(
     @{ Req = @('Debloat|db', 'Debloat|ia'); Titulo = 'Copilot y la IA de Windows'; Desc = 'Uso Copilot, Click to Do o la IA del Bloc de notas, Paint, Word o Excel. No se borran ni se apagan.'; Dejar = @('Copilot'); Desmarcar = @('Debloat|ia', 'Debloat|iap', 'Debloat|iao') }
     @{ Req = @('Debloat|pvu'); Titulo = 'Ubicacion'; Desc = 'Uso el clima de mi zona, mapas, Buscar mi dispositivo o la zona horaria automatica. La ubicacion de Windows queda prendida.'; Desmarcar = @('Debloat|pvu') }
     @{ Req = @('Debloat|bt'); Titulo = 'Bluetooth'; Desc = 'Uso auriculares, mouse, teclado o joystick Bluetooth. Bluetooth queda prendido.'; Desmarcar = @('Debloat|bt') }
+    # Las apps que usa (Vincular con el telefono y Cross-device) no se borran y queda prendido lo que necesita ($AvisosCelular, menos los avisos de Gaming: esos tienen su pregunta)
+    @{ Req = @('Debloat|db', 'Debloat|bt', 'Debloat|cdp', 'Debloat|cdps', 'Debloat|usv', 'Debloat|pvs'); Titulo = 'Celular unido a la PC'; Desc = 'Uso Vincular con el telefono (iPhone o Android) para ver los mensajes, las llamadas o las fotos del celular en la PC, o para pasarme cosas. No se borra la app y queda prendido lo que necesita, como Bluetooth.'; Dejar = @('YourPhone', 'CrossDevice'); Desmarcar = @('Debloat|bt', 'Debloat|cdp', 'Debloat|cdps', 'Debloat|usv', 'Debloat|pvs') }
     @{ Req = @('Debloat|clh'); Titulo = 'Historial del portapapeles (Win + V)'; Desc = 'Uso Win + V para pegar algo que copie antes. Queda prendido.'; Desmarcar = @('Debloat|clh') }
     @{ Req = @('Debloat|ini'); Titulo = 'Programas al prender la PC'; Desc = 'Quiero que Discord, Steam, Spotify y parecidos se sigan abriendo solos al prender la PC.'; Desmarcar = @('Debloat|ini') }
     @{ Req = @('Debloat|wud'); Titulo = 'Drivers por Windows Update'; Desc = 'No actualizo los drivers yo: Windows Update los sigue instalando (lo mas seguro si no sabes cuales poner).'; Desmarcar = @('Debloat|wud') }
@@ -8640,7 +9124,7 @@ $PreguntasPerfil = @(
     # Sumar = se aplica solo si la marcas (las demas se aplican si no las marcas). Si = solo aparece cuando da $true
     @{ Req = @('Gaming|afi'); Sumar = $true; Si = { (Afi-Nivel) -ne 'GRANDE' }; Titulo = 'Afinidad de CPU'; Desc = { Desc-Afinidad }; Desmarcar = @('Gaming|afi') }
     @{ Req = @('Gaming|cpu'); Titulo = 'Procesador fresco o con undervolt'; Desc = 'Prefiero el procesador fresco y silencioso, o le hice undervolt u overclock. El Modo Nitro queda apagado (deja el procesador siempre a maxima velocidad y calienta mas, incluso sin jugar).'; Desmarcar = @('Gaming|cpu') }
-    @{ Req = @('Gaming|notif'); Titulo = 'Avisos en pantalla'; Desc = 'Quiero seguir viendo los avisos de Discord, el correo y las invitaciones de Xbox.'; Desmarcar = @('Gaming|notif') }
+    @{ Req = @('Gaming|notif'); Titulo = 'Avisos en pantalla'; Desc = 'Quiero seguir viendo los avisos de Discord, el correo, el celular y las invitaciones de Xbox.'; Desmarcar = @('Gaming|notif') }
 )
 function Casilla-Marcada([string]$k) { $a, $b = $k -split '\|'; return [bool]($Casillas[$a][$b] -and ($Casillas[$a][$b].IsChecked -eq $true)) }
 # Devuelve $false si tocas Cancelar (no se aplica nada)
@@ -10513,13 +10997,13 @@ $ui.BtnTodo.Add_Click({ foreach ($kk in @($Casillas[$script:Pagina].Keys)) { if 
 $ui.BtnNada.Add_Click({ foreach ($cb in $Casillas[$script:Pagina].Values) { $cb.IsChecked = $false }; Actualizar-Contador })
 
 # Boton verde: marca solo lo que no tiene el icono de advertencia, y nunca "Instalar Google Chrome". Lo demas de la pagina se desmarca.
-$ui.BtnSeguras.ToolTip = (Con-Enie 'Marca solo las opciones sin el icono de advertencia (no incluye instalar Google Chrome ni lo que toca Xbox).')
+$ui.BtnSeguras.ToolTip = (Con-Enie 'Marca solo las opciones sin el icono de advertencia (no incluye instalar Google Chrome ni lo que toca Xbox o el celular unido a la PC).')
 $ui.BtnSeguras.Add_Click({
     $p = $script:Pagina
     foreach ($id in @($Casillas[$p].Keys)) {
         $k = $p + '|' + $id
         $cb = $Casillas[$p][$id]
-        $riesgo = $Advertencias.ContainsKey($k) -or $AvisosXbox.Contains($k) -or $SinVuelta.Contains($k) -or ($k -eq 'Debloat|chr') -or (($k -eq 'Gaming|xb') -and $script:XbIcono -and ($script:XbIcono.Visibility -eq 'Visible'))
+        $riesgo = $Advertencias.ContainsKey($k) -or $AvisosXbox.Contains($k) -or $AvisosCelular.Contains($k) -or $SinVuelta.Contains($k) -or ($k -eq 'Debloat|chr') -or (($k -eq 'Gaming|xb') -and $script:XbIcono -and ($script:XbIcono.Visibility -eq 'Visible'))
         $cb.IsChecked = ($cb.IsEnabled -and -not $riesgo)
     }
     Actualizar-Contador
@@ -10638,7 +11122,7 @@ function Items-Submenu([string]$id) {
     $its = New-Object System.Collections.Generic.List[object]
     $nb = [bool]$script:EsNotebook
     function Item($idx, $nombre, $desc, $marcado, $icono, $img, $eti, $col, $prot) {
-        [pscustomobject]@{ Nombre = $nombre; Procs = @([string]$idx); Marcado = [bool]$marcado; Desc = $desc; Icono = $icono; Img = $img; Etiqueta = $eti; EtiColor = $col; Prot = [bool]$prot; Clave = ''; Loc = ''; Exe = ''; Hecha = $false; Seccion = 'pend'; Tip = ''; Aviso = ''; Enc = $false; Uso = ''; UsoColor = '' }
+        [pscustomobject]@{ Nombre = $nombre; Procs = @([string]$idx); Marcado = [bool]$marcado; Desc = $desc; Icono = $icono; Img = $img; Etiqueta = $eti; EtiColor = $col; Prot = [bool]$prot; Clave = ''; Loc = ''; Exe = ''; Hecha = $false; Seccion = 'pend'; Tip = ''; Aviso = ''; Cel = ''; Enc = $false; Uso = ''; UsoColor = '' }
     }
     # Cuanto se usa hoy (Servicios del Sistema y Apps del Sistema), en palabras simples. Verde: casi nadie lo extrana;
     # azul: depende de vos; amarillo: lo usa mucha gente o Windows mismo. Sale como una linea de color arriba de la explicacion.
@@ -10698,6 +11182,11 @@ function Items-Submenu([string]$id) {
                 }
                 elseif ($bas -contains $n) { $x = Item $its.Count (Nombre-App $n) $(if ($inf -and $inf.Desc) { $inf.Desc } else { 'App que viene de fabrica.' }) $true 0xE71D $null 'Seguro de quitar' '#81C995' $false; $x.Clave = $n; $x.Loc = [string](& $locDe $n) }
                 else { $x = Item $its.Count $e.Nombre $e.Desc $e.Def 0xE71D $null '' '' $false; $x.Clave = $e.Id; $x.Loc = [string](& $locDe $e.Id) }
+                # Las que usa el celular unido a la PC: aviso en la fila (las protegidas conservan su etiqueta roja) y pregunta antes de borrarlas
+                if ($AppsCelular.Contains($n)) {
+                    $x.Cel = $AppsCelular[$n]
+                    if (-not $esProt) { $x.Etiqueta = 'Si unis el celular con la PC, dejala'; $x.EtiColor = '#E5B567' }
+                }
                 Poner-Uso $x $inf
                 if ($estado -ne 'pendiente') {
                     $x.Hecha = $true; $x.Seccion = 'hecha'; $x.Marcado = $false; $x.Prot = $false; $x.Loc = ''; $x.Exe = ''; $x.Icono = 0xE74D
@@ -10777,7 +11266,7 @@ function Submenu-Opcion([string]$id) {
     if ($null -eq $r) { return $null }
     $idx = @(([string]$r -split ',') | Where-Object { $_ -match '^\d+$' } | ForEach-Object { [int]$_ })
     $sel = @($idx | ForEach-Object { $its[$_] })
-    return @{ Valor = (@($sel | Where-Object { -not $_.Enc } | ForEach-Object { $_.Clave }) -join "`t"); On = @($sel | Where-Object { $_.Enc } | ForEach-Object { $_.Clave }); Prot = @($sel | Where-Object { $_.Prot } | ForEach-Object { $_.Nombre }); ProtIds = @($sel | Where-Object { $_.Prot } | ForEach-Object { $_.Clave }); Av = @($sel | Where-Object { $_.Aviso }) }
+    return @{ Valor = (@($sel | Where-Object { -not $_.Enc } | ForEach-Object { $_.Clave }) -join "`t"); On = @($sel | Where-Object { $_.Enc } | ForEach-Object { $_.Clave }); Prot = @($sel | Where-Object { $_.Prot } | ForEach-Object { $_.Nombre }); ProtIds = @($sel | Where-Object { $_.Prot } | ForEach-Object { $_.Clave }); Av = @($sel | Where-Object { $_.Aviso }); Cel = @($sel | Where-Object { $_.Cel -and (-not $_.Enc) }) }
 }
 
 # ------------------------------------------------------------
@@ -11000,7 +11489,7 @@ function Aplicar-Seleccion([string]$perfil = '') {
     if ($perfil -and ($selD -contains 'db') -and ($script:PerfilDejar.Count -gt 0)) { $vD['XKEEP_db'] = ($script:PerfilDejar -join "`t") }
     if (-not $perfil) {
         # Submenus en cadena: uno por cada opcion con lista. Cancelar uno solo desmarca esa opcion y sigue con el resto.
-        $prot = @(); $protIds = @(); $avSvc = @()
+        $prot = @(); $protIds = @(); $avSvc = @(); $celSub = @()
         foreach ($sid in 'ini', 'db', 'rsv', 'dold', 'dball') {
             if ($selD -notcontains $sid) { continue }
             $r = Submenu-Opcion $sid
@@ -11017,6 +11506,7 @@ function Aplicar-Seleccion([string]$perfil = '') {
             $vD['XSEL_' + $sid] = $(if ($r.Valor) { $r.Valor } else { '-' })
             $prot += $r.Prot; $protIds += $r.ProtIds
             if ($r.Av) { $avSvc += $r.Av }
+            foreach ($c in @($r.Cel)) { if ($c) { $celSub += @{ Sid = $sid; It = $c } } }
         }
         # OneDrive en Apps del Sistema con las carpetas dentro de OneDrive: se ofrece moverlas a su lugar normal (con todo su contenido) antes de desinstalar
         if ($vD['XSEL_db'] -and ((([string]$vD['XSEL_db']) -split "`t") -contains 'OneDrive')) {
@@ -11042,6 +11532,23 @@ function Aplicar-Seleccion([string]$perfil = '') {
                 $quitar = @($avSvc | ForEach-Object { $_.Clave })
                 $vD['XSEL_rsv'] = (@(([string]$vD['XSEL_rsv']) -split "`t" | Where-Object { $_ -and ($quitar -notcontains $_) }) -join "`t")
                 if (-not $vD['XSEL_rsv']) { $vD.Remove('XSEL_rsv'); $Casillas.Debloat['rsv'].IsChecked = $false }
+            }
+        }
+        # Lo que corta o toca el celular unido a la PC (Vincular con el telefono, Compartir cerca): opciones sueltas y apps de los submenus.
+        # Con un perfil no sale: lo pregunta la lista de "Antes de aplicar" (Celular unido a la PC).
+        $celOpc = @(@(Elegidas 'Debloat' | ForEach-Object { 'Debloat|' + $_ }) + @(Elegidas 'Gaming' | ForEach-Object { 'Gaming|' + $_ }) | Where-Object { $AvisosCelular.Contains($_) })
+        $celApps = @($celSub | Where-Object { ((([string]$vD['XSEL_' + $_.Sid]) -split "`t") -contains [string]$_.It.Clave) })
+        if (($celOpc.Count + $celApps.Count) -gt 0) {
+            $lin = @(@($celOpc | ForEach-Object { '- ' + (Titulo-De ($_ -split '\|')[0] ($_ -split '\|')[1]) + ': ' + (Con-Enie $AvisosCelular[$_]) }) + @($celApps | ForEach-Object { '- ' + (Con-Enie ([string]$_.It.Nombre)) + ': ' + (Con-Enie ([string]$_.It.Cel)) }))
+            $q = (Con-Enie 'Marcaste cosas que usa el celular para unirse con la PC (Vincular con el telefono, con iPhone o Android, y Compartir cerca):') + "`n" + ($lin -join "`n") + "`n`n" + $(if (Unico-Aviso $celOpc) { Con-Enie 'Si unis tu celular con la PC para ver los mensajes o pasarte cosas, toca "Cancelar".' } else { Con-Enie 'Si unis tu celular con la PC para ver los mensajes o pasarte cosas, toca "Todo menos esto": se aplica lo demas y esto queda como esta.' })
+            $r3 = Preguntar-Tres ($Aviso + ' Celular y PC') $q $celOpc $perfil
+            if ($r3 -eq 'salir') { return }
+            if ($r3 -eq 'menos') {
+                foreach ($sid in @($celApps | ForEach-Object { $_.Sid } | Select-Object -Unique)) {
+                    $quitar = @($celApps | Where-Object { $_.Sid -eq $sid } | ForEach-Object { [string]$_.It.Clave })
+                    $vD['XSEL_' + $sid] = (@(([string]$vD['XSEL_' + $sid]) -split "`t" | Where-Object { $_ -and ($quitar -notcontains $_) }) -join "`t")
+                    if (-not $vD['XSEL_' + $sid]) { $vD.Remove('XSEL_' + $sid); $Casillas.Debloat[$sid].IsChecked = $false }
+                }
             }
         }
         Actualizar-Contador
@@ -11099,7 +11606,7 @@ function Restablecer-Seleccion {
     $m = $(if ($n -eq 1) { 'Se va a restablecer 1 opcion a como viene en Windows.' } else { 'Se van a restablecer ' + $n + ' opciones a como vienen en Windows.' })
     $notas = @()
     if ($sel -contains 'Debloat|bl') { $notas += 'BitLocker solo deja de estar bloqueado: no vuelve a cifrar el disco.' }
-    if (($sel -contains 'Debloat|edge') -or ($sel -contains 'Debloat|wg') -or ($sel -contains 'Gaming|xb')) { $notas += 'Edge, los Widgets y la Game Bar se reinstalan (tarda un poco mas).' }
+    if (($sel -contains 'Debloat|wg') -or ($sel -contains 'Gaming|xb')) { $notas += 'Los Widgets y la Game Bar se reinstalan (tarda un poco mas).' }
     if ($sel -contains 'Gaming|xbt') { $notas += 'Xbox se reinstala desde la Store con winget (hace falta internet). Xbox TCUI y la transcripcion del chat de Xbox los instala la app de Xbox o la Store cuando hagan falta. Despues reinicia la PC.' }
     if ($notas.Count -gt 0) { $m += ("`n`n" + 'Tene en cuenta: ' + ($notas -join ' ')) }
     if ($sinR.Count -gt 0) {

@@ -79,6 +79,9 @@ $XboxFondo = @(
     'Microsoft.XboxDevices_8wekyb3d8bbwe', 'Microsoft.XboxSpeechToTextOverlay_8wekyb3d8bbwe',
     'Microsoft.GamingServices_8wekyb3d8bbwe', 'Microsoft.MinecraftUWP_8wekyb3d8bbwe', 'Microsoft.4297127D64EC6_8wekyb3d8bbwe'
 ) -join '|'
+# v1.0.16: Vincular con el telefono (y Cross-device, que lo muestra en el Inicio y el Explorador) tambien quedan afuera del bloqueo:
+# sin segundo plano no le llegan los mensajes, las llamadas ni los avisos del celular (iPhone o Android) hasta que la abris.
+$CelularFondo = @('Microsoft.YourPhone_8wekyb3d8bbwe', 'MicrosoftWindows.CrossDevice_cw5n1h2txyewy') -join '|'
 
 # Tareas que precargan Office al iniciar sesion (opcion "ofb"). Si no hay Office, Tarea las anota como que no existen.
 $TareasOffice = @('\Microsoft\Office\Office Startup Boost', '\Microsoft\Office\Office Startup Boost Logon')
@@ -171,7 +174,7 @@ $Elegibles = @{
         (Elegible 'Microsoft.WindowsAlarms' 'Reloj' 'Alarmas, temporizador y sesiones de concentracion. Si la quitas: te quedas sin las alarmas de Windows.' $false -uso 'poco'),
         (Elegible 'Microsoft.WindowsCamera' 'Camara' 'La app Camara de Windows. Si la quitas: las otras apps siguen usando la webcam, solo se va esta app.' $false -uso 'poco'),
         (Elegible 'Microsoft.ZuneMusic' 'Reproductor multimedia' 'El reproductor de musica y video de Windows. Si la quitas: necesitas otro reproductor, como VLC.' $false -uso 'muchos'),
-        (Elegible 'EDGE' 'Microsoft Edge' 'El navegador de Windows. Si la quitas: sin otro navegador te quedas sin uno. WebView2 se queda.' $false $false $true -uso 'muchos'),
+        (Elegible 'EDGE' 'Microsoft Edge' 'El navegador de Windows. Si la quitas: sin otro navegador te quedas sin uno. WebView2 se queda. Lo volves a instalar desde Herramientas.' $false $false $true -uso 'muchos'),
         # No es un paquete Appx: se quita con su propio desinstalador (WEBVIEW2_REMOVE). Solo si lo tildas; quitar solo Edge lo conserva.
         (Elegible 'WEBVIEW2' 'Microsoft Edge WebView2 Runtime' 'El motor web que usan Teams, Office, Widgets y muchas apps. Si la quitas: esas apps pueden fallar o no abrir.' $false $false $true -uso 'auto'),
         (Elegible 'Microsoft.BingSearch' 'Bing' 'Los resultados de internet en la busqueda de Windows. Si la quitas: la busqueda muestra solo lo de tu PC.' $false $false $true -uso 'auto'),
@@ -2985,16 +2988,16 @@ $ListaOpciones = @(
     },
     @{
         Id = 'apps'; Seccion = 'APPS Y PROCESOS EN SEGUNDO PLANO'
-        Q = '- Desea bloquear las apps de la Store en segundo plano? (Ahorra RAM; Xbox, Game Bar y Minecraft quedan afuera)'
-        Hace = 'no deja que las apps de la Store sigan corriendo cuando no las usas. La app de Xbox, la Game Bar, Gaming Services y Minecraft siguen pudiendo correr en segundo plano.'
+        Q = '- Desea bloquear las apps de la Store en segundo plano? (Ahorra RAM; Xbox, Game Bar, Minecraft y Vincular con el telefono quedan afuera)'
+        Hace = 'no deja que las apps de la Store sigan corriendo cuando no las usas. La app de Xbox, la Game Bar, Gaming Services, Minecraft y Vincular con el telefono siguen pudiendo correr en segundo plano.'
         Favor = 'ahorra RAM y CPU.'
         Contra = 'algunas apps no te avisan de nada hasta que las abris.'
         S = {
             Opt-Ini 'Apps en segundo plano'
             Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy' 'LetAppsRunInBackground' 'REG_DWORD' '2'
-            # Excepcion por app: Game Pass, las invitaciones de Xbox y la Game Bar siguen andando
-            Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy' 'LetAppsRunInBackground_ForceAllowTheseApps' 'REG_MULTI_SZ' $XboxFondo
-            Opt-Fin 'Apps de la Store bloqueadas en segundo plano (menos Xbox y Minecraft)'
+            # Excepcion por app: Game Pass, las invitaciones de Xbox, la Game Bar y el celular (Vincular con el telefono) siguen andando
+            Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy' 'LetAppsRunInBackground_ForceAllowTheseApps' 'REG_MULTI_SZ' ($XboxFondo + '|' + $CelularFondo)
+            Opt-Fin 'Apps de la Store bloqueadas en segundo plano (menos Xbox, Minecraft y Vincular con el telefono)'
         }
         R = {
             Opt-Ini 'Apps en segundo plano (restaurar)'
@@ -3435,19 +3438,20 @@ $ListaOpciones = @(
     @{
         Id = 'clh'; Seccion = 'PRIVACIDAD Y TELEMETRIA'
         Q = '- Desea apagar el historial del portapapeles? (Win+V deja de guardar lo que copiaste)'
-        Hace = 'apaga el historial del portapapeles (Win+V) y que el portapapeles se sincronice entre dispositivos.'
-        Favor = 'lo que copias, como contrasenas, no queda guardado en el historial ni pasa a otros dispositivos.'
-        Contra = 'Win+V deja de mostrar lo que copiaste antes y el portapapeles no pasa a tu celular ni a otras PCs.'
+        Hace = 'apaga el historial del portapapeles (Win+V). Que el portapapeles pase a otros dispositivos lo apaga "Apagar la sincronizacion de ajustes en la nube".'
+        Favor = 'lo que copias, como contrasenas, no queda guardado en el historial.'
+        Contra = 'Win+V deja de mostrar lo que copiaste antes.'
         S = {
             Opt-Ini 'Historial del portapapeles'
             Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System' 'AllowClipboardHistory' 'REG_DWORD' '0'
-            Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System' 'AllowCrossDeviceClipboard' 'REG_DWORD' '0'
+            # Hasta v1.0.16 tambien ponia AllowCrossDeviceClipboard, que es de "pvs": las dos escribian la misma clave y el restablecer de una deshacia a la otra
             Opt-Fin 'Historial del portapapeles apagado'
         }
         R = {
             Opt-Ini 'Historial del portapapeles (restaurar)'
             Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System' 'AllowClipboardHistory'
-            Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System' 'AllowCrossDeviceClipboard'
+            # Lo que dejaron las versiones viejas: se borra salvo que "pvs" este aplicada (esa clave ahora es solo suya)
+            if ((Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\SettingSync' -ErrorAction SilentlyContinue).DisableSettingSync -ne 2) { Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System' 'AllowCrossDeviceClipboard' }
             Opt-Fin 'Historial del portapapeles restaurado'
         }
     },
@@ -4549,28 +4553,15 @@ $ListaOpciones = @(
         }
     },
     @{
+        # v1.0.16: "Quitar Edge y Bing" ya no es una opcion: repetia lo de "Apps del Sistema" (Edge, Bing y Primeros pasos) y de
+        # "bng" (la busqueda web). Queda solo su vuelta, para Herramientas > Volver a instalar Microsoft Edge (sin tarjeta, como "av").
         Id = 'edge'; Seccion = 'APPS, NAVEGADORES E IA'
-        Q = '- Desea quitar Edge, Bing y Primeros pasos? (Conserva EdgeWebView)'
-        Hace = 'desinstala Edge, Bing y Primeros pasos, pero deja WebView2, que usan otros programas.'
-        Favor = 'menos procesos de fondo y Edge deja de abrirse solo.'
-        Contra = 'una actualizacion grande de Windows puede traerlo de vuelta.'
-        Antes = {
-            'AVISO: si Windows Update trae Edge de vuelta tras una actualizacion grande, repeti esta opcion.'
-        }
-        S = {
-            Opt-Ini 'Quitar Edge y Bing'
-            Say '  Revisando Edge y las apps, un momento...'
-            Resps (Act 'EDGE_REMOVE')
-            Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate' 'Install{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}' 'REG_DWORD' '0'
-            Reg-Set 'HKCU\Software\Microsoft\Windows\CurrentVersion\Search' 'BingSearchEnabled' 'REG_DWORD' '0'
-            Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer' 'DisableSearchBoxSuggestions' 'REG_DWORD' '1'
-            Opt-Fin 'Edge, Bing y Primeros pasos quitados (EdgeWebView conservado)'
-        }
+        Q = '- Desea volver a instalar Microsoft Edge? (Si lo quitaste con Apps del Sistema o con una version vieja de Brio)'
+        Hace = 'saca el bloqueo que pone Brio para que Edge no vuelva solo y lo instala con winget.'
+        Saltar = { (Respuesta 'edge') -ne 'R' }
         R = {
-            Opt-Ini 'Edge (restaurar)'
+            Opt-Ini 'Microsoft Edge (volver a instalar)'
             Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate' 'Install{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}'
-            Reg-Set 'HKCU\Software\Microsoft\Windows\CurrentVersion\Search' 'BingSearchEnabled' 'REG_DWORD' '1'
-            Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer' 'DisableSearchBoxSuggestions'
             Resps (Act 'EDGE_BACK')
             Opt-Fin 'Edge reinstalado.'
         }

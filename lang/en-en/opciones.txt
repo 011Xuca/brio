@@ -99,7 +99,7 @@ Contra: you don't see the calendar or the notification history; Win + N doesn't 
 
 [Debloat apps]
 Titulo: Block background apps
-Hace: stops Store apps from running when you aren't using them. The Xbox app, the Game Bar, Gaming Services and Minecraft can still run in the background.
+Hace: stops Store apps from running when you aren't using them. The Xbox app, the Game Bar, Gaming Services, Minecraft and Phone Link can still run in the background.
 Favor: saves RAM and CPU.
 Contra: some apps don't notify you of anything until you open them.
 
@@ -264,12 +264,6 @@ Titulo: System apps
 Hace: deletes system apps: OneDrive, Copilot, the AI packages and the apps that come preinstalled.
 Favor: more space, less RAM and fewer processes.
 Contra: it can't be reset: if you want one back, reinstall it from the Store. Your OneDrive files on the PC are not deleted. If your Desktop, Documents or Pictures folders are inside OneDrive, Brio asks you to confirm moving them back to their normal place before removing it (no automatic undo: your programs' paths change).
-
-[Debloat edge]
-Titulo: Remove Edge and Bing
-Hace: uninstalls Edge, Bing and Get Started, but keeps WebView2, which other programs use.
-Favor: fewer background processes and Edge stops opening by itself.
-Contra: a big Windows update can bring it back.
 
 [Debloat chr]
 Titulo: Install Google Chrome
@@ -604,9 +598,9 @@ Contra: you can't send files or links between your PC and your phone or other PC
 
 [Debloat clh]
 Titulo: Turn off clipboard history
-Hace: turns off clipboard history (Win+V) and clipboard sync between devices.
-Favor: what you copy, like passwords, isn't kept in the history or sent to other devices.
-Contra: Win+V stops showing what you copied before and the clipboard doesn't move to your phone or other PCs.
+Hace: turns off clipboard history (Win+V). Moving the clipboard to other devices is turned off by "Turn off cloud settings sync".
+Favor: what you copy, like passwords, isn't kept in the history.
+Contra: Win+V stops showing what you copied before.
 
 [Debloat fsb]
 Titulo: Fewer disk writes

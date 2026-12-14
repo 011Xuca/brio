@@ -918,8 +918,8 @@ en: " options to how they come in Windows."
 es: BitLocker solo deja de estar bloqueado: no vuelve a cifrar el disco.
 en: BitLocker just stops being blocked: it doesn't encrypt the disk again.
 
-es: Edge, los Widgets y la Game Bar se reinstalan (tarda un poco mas).
-en: Edge, Widgets and the Game Bar are reinstalled (it takes a bit longer).
+es: Los Widgets y la Game Bar se reinstalan (tarda un poco mas).
+en: Widgets and the Game Bar are reinstalled (it takes a bit longer).
 
 es: "Tene en cuenta: "
 en: "Keep in mind: "
@@ -1248,8 +1248,8 @@ en: Xbox mode restored
 es: Marcar solo seguras
 en: Select only safe
 
-es: Marca solo las opciones sin el icono de advertencia (no incluye instalar Google Chrome ni lo que toca Xbox).
-en: Selects only the options without the warning icon (does not include installing Google Chrome or anything that touches Xbox).
+es: Marca solo las opciones sin el icono de advertencia (no incluye instalar Google Chrome ni lo que toca Xbox o el celular unido a la PC).
+en: Selects only the options without the warning icon (does not include installing Google Chrome or anything that touches Xbox or your phone linked to the PC).
 
 es: "Tu Windows todavia no trae el Modo Xbox: llega con Windows 11 24H2 o 25H2 actualizado (build .8328 o mas nueva). Tenes la build "
 en: "Your Windows doesn't have Xbox mode yet: it comes with an updated Windows 11 24H2 or 25H2 (build .8328 or newer). You have build "
@@ -4533,8 +4533,8 @@ en: I use my own DNS (Pi-hole, NextDNS, AdGuard, parental control or my work's).
 es: Avisos en pantalla
 en: On-screen notifications
 
-es: Quiero seguir viendo los avisos de Discord, el correo y las invitaciones de Xbox.
-en: I want to keep seeing notifications from Discord, email and Xbox invites.
+es: Quiero seguir viendo los avisos de Discord, el correo, el celular y las invitaciones de Xbox.
+en: I want to keep seeing notifications from Discord, email, my phone and Xbox invites.
 
 es: saca publicidad, sugerencias, Bing, telemetria, rastreo y Widgets, apaga la IA de Windows, borra las apps basura y apaga servicios que casi nadie usa; suma ajustes comodos sin riesgo (sin carteles de Teclas especiales, sin bajar el volumen en llamadas, Modo Juego, submenus sin retraso y las extensiones de los archivos a la vista).
 en: removes ads, suggestions, Bing, telemetry, tracking and Widgets, turns off Windows AI, deletes bloatware apps and turns off services almost nobody uses; adds risk-free comfort tweaks (no Sticky Keys pop-ups, no volume lowering during calls, Game Mode, submenus without delay and file extensions visible).
@@ -5367,8 +5367,8 @@ es: La app Camara de Windows. Si la quitas: las otras apps siguen usando la webc
 en: The Windows Camera app. If you remove it: other apps still use the webcam, only this app goes away.
 es: El reproductor de musica y video de Windows. Si la quitas: necesitas otro reproductor, como VLC.
 en: The Windows music and video player. If you remove it: you need another player, like VLC.
-es: El navegador de Windows. Si la quitas: sin otro navegador te quedas sin uno. WebView2 se queda.
-en: The Windows browser. If you remove it: without another browser you're left with none. WebView2 stays.
+es: El navegador de Windows. Si la quitas: sin otro navegador te quedas sin uno. WebView2 se queda. Lo volves a instalar desde Herramientas.
+en: The Windows browser. If you remove it: without another browser you're left with none. WebView2 stays. You can reinstall it from Tools.
 es: El motor web que usan Teams, Office, Widgets y muchas apps. Si la quitas: esas apps pueden fallar o no abrir.
 en: The web engine Teams, Office, Widgets and many apps use. If you remove it: those apps may fail or not open.
 es: Los resultados de internet en la busqueda de Windows. Si la quitas: la busqueda muestra solo lo de tu PC.
@@ -5519,3 +5519,156 @@ es: La app de Pandora, radio de musica. Si la quitas: la podes volver a bajar de
 en: The Pandora app, a music radio. If you remove it: you can download it again from the Store.
 es: Microsoft ya la abandono
 en: Microsoft has abandoned it
+
+# v1.0.16: medidor de RAM
+es: Medidor de RAM
+en: RAM meter
+es: te muestra que usa tu RAM ahora, de mayor a menor: tus programas, Windows y lo compartido, si cada uno arranca con Windows y con que opcion de Brio lo bajas.
+en: shows what's using your RAM right now, from most to least: your programs, Windows and shared memory, whether each one starts with Windows and which Brío option lowers it.
+es: sabes que programa te come la RAM antes de cerrar o apagar algo a ciegas. Tocas la opcion que lo baja y te lleva a su tarjeta.
+en: you know which program is eating your RAM before closing or turning something off blindly. Tap the option that lowers it and it takes you to its card.
+es: solo mira: no cierra programas ni cambia nada. Mientras esta abierto mide cada 3 segundos.
+en: it only looks: it doesn't close programs or change anything. While it's open it measures every 3 seconds.
+es: Lo que usa tu RAM ahora, de mayor a menor. Cada programa muestra su memoria privada, como el Administrador de tareas. Solo mira: no cierra ni cambia nada.
+en: What's using your RAM right now, from most to least. Each program shows its private memory, like Task Manager. It only looks: it doesn't close or change anything.
+es: Compartida y sistema: lo que usan el nucleo de Windows y los drivers, la cache de archivos abiertos y la memoria que comparten los programas. No es de uno solo y baja cuando cerras programas. Para ver cuanto bajo despues de aplicar opciones, usa Antes y despues.
+en: Shared and system: what the Windows kernel and drivers use, the cache of open files and the memory programs share. It doesn't belong to any single one and it goes down when you close programs. To see how much it dropped after applying options, use Before and after.
+es: No se pudo medir la RAM:
+en: Couldn't measure the RAM:
+es: en uso de
+en: in use out of
+es: Tus programas
+en: Your programs
+es: Compartida y sistema
+en: Shared and system
+es: Disponible
+en: Available
+es: De la disponible, {0} es cache: archivos que Windows guarda por si los volves a abrir y suelta sola cuando un programa necesita RAM.
+en: Of the available RAM, {0} is cache: files Windows keeps in case you open them again, and frees on its own when a program needs RAM.
+es: Los contadores de memoria de Windows no responden: cada programa cuenta tambien lo que comparte, asi que los numeros dan de mas.
+en: Windows' memory counters aren't responding: each program also counts what it shares, so the numbers come out too high.
+es: Tu programa
+en: Your program
+es: procesos
+en: processes
+es: Arranca con Windows
+en: Starts with Windows
+es: Lo sacas del arranque con:
+en: Take it out of startup with:
+es: Lo bajas con:
+en: Lower it with:
+es: Cierra el medidor y te lleva a esa opcion.
+en: Closes the meter and takes you to that option.
+es: Y {0} programas mas, que juntos usan {1}.
+en: And {0} more programs, using {1} together.
+es: Se actualiza solo cada 3 segundos.
+en: Updates on its own every 3 seconds.
+es: Nucleo de Windows (System)
+en: Windows kernel (System)
+es: Registro de Windows
+en: Windows Registry
+es: Seguridad basada en virtualizacion (VBS)
+en: Virtualization-based security (VBS)
+es: Memoria comprimida
+en: Compressed memory
+es: Servicios de Windows (svchost)
+en: Windows services (svchost)
+es: Antivirus de Windows (Defender)
+en: Windows antivirus (Defender)
+es: Antivirus de Windows: servicio central
+en: Windows antivirus: core service
+es: Antivirus de Windows: proteccion de red
+en: Windows antivirus: network protection
+es: Explorador de Windows y barra de tareas
+en: File Explorer and taskbar
+es: Ventanas y efectos de Windows (dwm)
+en: Window manager and effects (dwm)
+es: Busqueda del Inicio
+en: Start search
+es: Indice de busqueda
+en: Search index
+es: Menu Inicio
+en: Start menu
+es: Notificaciones, reloj y calendario
+en: Notifications, clock and calendar
+es: Teclado en pantalla y emojis
+en: On-screen keyboard and emoji
+es: Pantalla de bloqueo
+en: Lock screen
+es: Seguir en otro dispositivo
+en: Continue on another device
+es: Vincular con el telefono
+en: Phone Link
+es: Widgets: servicio
+en: Widgets: service
+es: Consultas del sistema (WMI)
+en: System queries (WMI)
+es: Permisos de las apps (Runtime Broker)
+en: App permissions (Runtime Broker)
+es: Audio de Windows
+en: Windows audio
+es: Maquinas virtuales (WSL, Docker o Hyper-V)
+en: Virtual machines (WSL, Docker or Hyper-V)
+es: Brio (esta app)
+en: Brío (this app)
+es: Es RAM ya comprimida: en vez de gastar memoria, la ahorra.
+en: It's RAM that's already compressed: instead of using memory, it saves it.
+es: El antivirus. Brio no lo apaga: es lo que protege tu PC.
+en: The antivirus. Brío doesn't turn it off: it's what protects your PC.
+es: Se va cuando cerras Brio.
+en: It goes away when you close Brío.
+es: RAM de los procesos de Windows
+en: RAM of Windows processes
+es: RAM de tus programas
+en: RAM of your programs
+es: Brio
+en: Brío
+
+# v1.0.16: avisos del celular unido a la PC (Vincular con el telefono)
+es: Vincular con el telefono usa Bluetooth para los mensajes, las llamadas y los avisos del celular (con un iPhone, para todo): dejan de andar.
+en: Phone Link uses Bluetooth for your phone's messages, calls and notifications (with an iPhone, for everything): they stop working.
+es: dejan de andar Vincular con el telefono (iPhone y Android) y Compartir cerca.
+en: Phone Link (iPhone and Android) and Nearby Sharing stop working.
+es: tambien apaga el servicio de Dispositivos conectados de tu usuario: Vincular con el telefono y Compartir cerca pueden dejar de andar.
+en: it also turns off your user's Connected Devices service: Phone Link and Nearby Sharing may stop working.
+es: Compartir cerca deja de andar y Vincular con el telefono puede fallar al conectar.
+en: Nearby Sharing stops working and Phone Link may fail to connect.
+es: el portapapeles deja de pasar entre la PC y el celular (Android con Vincular con el telefono o SwiftKey).
+en: the clipboard stops moving between the PC and your phone (Android with Phone Link or SwiftKey).
+es: no saltan en la PC los avisos del celular (mensajes y llamadas de Vincular con el telefono).
+en: your phone's notifications (Phone Link messages and calls) don't pop up on the PC.
+es: es la app Vincular con el telefono: sin ella no ves los mensajes, las llamadas ni las fotos del celular en la PC.
+en: it's the Phone Link app: without it you don't see your phone's messages, calls or photos on the PC.
+es: la usa Vincular con el telefono para mostrar el celular en el Inicio y mandarle archivos desde el Explorador.
+en: Phone Link uses it to show your phone in Start and send it files from File Explorer.
+es: Celular unido a la PC
+en: Phone linked to the PC
+es: Afecta al celular
+en: Affects your phone
+es: Si unis el celular con la PC, dejala
+en: If you link your phone to the PC, keep it
+es: Marcaste cosas que usa el celular para unirse con la PC (Vincular con el telefono, con iPhone o Android, y Compartir cerca):
+en: You selected things your phone uses to link with the PC (Phone Link, with iPhone or Android, and Nearby Sharing):
+es: Si unis tu celular con la PC para ver los mensajes o pasarte cosas, toca "Cancelar".
+en: If you link your phone to the PC to see messages or send yourself things, press "Cancel".
+es: Si unis tu celular con la PC para ver los mensajes o pasarte cosas, toca "Todo menos esto": se aplica lo demas y esto queda como esta.
+en: If you link your phone to the PC to see messages or send yourself things, press "Everything except this": everything else is applied and this stays as it is.
+es: Celular y PC
+en: Phone and PC
+es: Uso Vincular con el telefono (iPhone o Android) para ver los mensajes, las llamadas o las fotos del celular en la PC, o para pasarme cosas. No se borra la app y queda prendido lo que necesita, como Bluetooth.
+en: I use Phone Link (iPhone or Android) to see my phone's messages, calls or photos on the PC, or to send myself things. The app isn't removed and what it needs, like Bluetooth, stays on.
+# v1.0.16: Quitar Edge y Bing ya no es opcion; su vuelta queda en Herramientas
+es: Volver a instalar Microsoft Edge
+en: Reinstall Microsoft Edge
+es: Instalar Edge
+en: Install Edge
+es: Instalando Microsoft Edge
+en: Installing Microsoft Edge
+es: Saca el bloqueo que pone Brio para que Edge no vuelva solo y lo instala con winget (hace falta internet). Tarda unos minutos.
+en: Removes the block Brío sets so Edge doesn't come back on its own and installs it with winget (needs internet). It takes a few minutes.
+es: instala Edge de nuevo y saca el bloqueo que pone Brio para que no vuelva solo. Sale solo si Edge no esta en tu PC.
+en: installs Edge again and removes the block Brío sets so it doesn't come back on its own. It only shows up if Edge isn't on your PC.
+es: tenes Edge otra vez, por ejemplo si una pagina o un programa te lo pide.
+en: you have Edge again, for example if a website or a program asks for it.
+es: Edge vuelve a abrirse solo y a correr de fondo, como viene en Windows.
+en: Edge opens on its own and runs in the background again, as it comes with Windows.
