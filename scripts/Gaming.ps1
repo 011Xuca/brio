@@ -1592,6 +1592,238 @@ function Juegos-Detectados {
 }
 # <<< XUCA-JUEGOS
 
+# >>> XUCA-LISTAS (la app copia todo lo que esta entre estas dos marcas: las listas de juegos las usan la app y la tarea BrioJuegos)
+# listas_app.txt: una lista de juegos por opcion (pri= prioridad alta, afi= afinidad, qos= prioridad de red), la del Modo foco (foco=),
+# la de pantalla completa (fso=), los programas de fondo de la afinidad (fondo=) y los juegos instalados que ya se vieron (detectados=).
+# Una lista que no esta = nunca se eligio: van todos los juegos que se detectan (el Modo foco, cualquier juego a pantalla completa).
+# "juegos=" lleva los de pri, afi y qos juntos: lo lee el DNS automatico (no cambia el DNS con un juego abierto). Hasta v1.0.16 era
+# la unica lista, compartida por las tres.
+$ListasArchivo = Join-Path (Join-Path $env:ProgramData 'Brio') 'listas_app.txt'
+$ListasJuegos = @('pri', 'afi', 'qos')
+
+# "Juego.EXE", ' "cs2" ' -> "juego", "cs2"
+function Normalizar-Procesos([string]$txt) {
+    return @(($txt -split ',') | ForEach-Object { ($_.Trim().Trim('"').Trim() -replace '(?i)\.exe$', '').ToLower() } |
+        Where-Object { $_ -and ($_ -match '^[^\\/:*?"<>|=;,\[\]]{1,100}$') -and ($_ -notmatch '^[. ]+$') } | Select-Object -Unique)
+}
+# Un renglon de listas_app.txt ($null si no esta)
+function Listas-Renglon([string]$clave) {
+    $v = $null
+    if (Test-Path -LiteralPath $ListasArchivo) {
+        foreach ($lin in @(Get-Content -LiteralPath $ListasArchivo -ErrorAction SilentlyContinue)) { if ($lin.StartsWith($clave + '=')) { $v = @(Normalizar-Procesos $lin.Substring($clave.Length + 1)) } }
+    }
+    return , $v
+}
+# Juegos instalados que ya se vieron alguna vez (los nuevos se suman solos a tus listas)
+function Leer-Vistos { $v = Listas-Renglon 'detectados'; if ($null -eq $v) { $v = @() }; return , $v }
+# Juegos elegidos para "Juegos en pantalla completa y en ventana" ($null = nunca elegiste: van todos los que se detectan)
+function Leer-Lista-Fso { return , (Listas-Renglon 'fso') }
+
+# Lo guardado, tal cual: @{ pri; afi; qos; fondo; foco; fso } ($null = nunca se eligio). Mientras ninguna de las tres tenga su
+# lista, arrancan con la compartida de antes (juegos=).
+function Listas-Leer {
+    $r = @{ pri = $null; afi = $null; qos = $null; juegos = $null; fondo = $null; foco = $null; fso = $null }
+    if (Test-Path -LiteralPath $ListasArchivo) {
+        foreach ($lin in @(Get-Content -LiteralPath $ListasArchivo -ErrorAction SilentlyContinue)) {
+            $i = $lin.IndexOf('='); if ($i -lt 1) { continue }
+            $k = $lin.Substring(0, $i)
+            if ($r.ContainsKey($k)) { $r[$k] = @(Normalizar-Procesos $lin.Substring($i + 1)) }
+        }
+    }
+    if (($null -eq $r.pri) -and ($null -eq $r.afi) -and ($null -eq $r.qos) -and ($null -ne $r.juegos)) { foreach ($k in $ListasJuegos) { $r[$k] = @($r.juegos) } }
+    $r.Remove('juegos')
+    return $r
+}
+
+# Todos los juegos de las tres listas juntos (las que nunca se eligieron no suman: ahi van todos los detectados)
+function Juegos-DeTodas($L) {
+    $t = @(foreach ($k in $ListasJuegos) { @($L[$k]) })
+    return @($t | Where-Object { $_ } | Select-Object -Unique)
+}
+
+# Guarda las listas de $L, como las devuelve Listas-Leer ($null = nunca elegida, no se escribe).
+# $vistos = juegos instalados ya vistos ($null = deja los que habia). Modo foco vacio = sin lista: cualquier juego a pantalla completa.
+# La lista de pantalla completa (fso=) se conserva siempre: la cambia solo Guardar-Lista-Fso.
+function Guardar-Listas($L, $vistos = $null) {
+    if ($null -eq $vistos) { $vistos = Leer-Vistos }
+    $fso = Leer-Lista-Fso
+    $dirL = Split-Path -Parent $ListasArchivo
+    if (-not (Test-Path -LiteralPath $dirL)) { New-Item -ItemType Directory -Path $dirL -Force | Out-Null }
+    # Ojo: PowerShell no distingue mayusculas, asi que los renglones no pueden ir en $l (seria el mismo $L)
+    $lin = @()
+    foreach ($k in $ListasJuegos) { if ($null -ne $L[$k]) { $lin += ($k + '=' + (@($L[$k]) -join ',')) } }
+    if ($lin.Count -gt 0) { $lin += ('juegos=' + ((Juegos-DeTodas $L) -join ',')) }
+    if ($null -ne $L.fondo) { $lin += ('fondo=' + (@($L.fondo) -join ',')) }
+    $f = @($L.foco | Where-Object { $_ })
+    if ($f.Count -gt 0) { $lin += ('foco=' + ($f -join ',')) }
+    if ($null -ne $fso) { $lin += ('fso=' + (@($fso) -join ',')) }
+    if (@($vistos).Count -gt 0) { $lin += ('detectados=' + (@($vistos | Select-Object -Unique) -join ',')) }
+    Set-Content -LiteralPath $ListasArchivo -Value $lin -Encoding ASCII
+}
+function Guardar-Lista-Fso($sel) {
+    $dirL = Split-Path -Parent $ListasArchivo
+    if (-not (Test-Path -LiteralPath $dirL)) { New-Item -ItemType Directory -Path $dirL -Force | Out-Null }
+    $lin = @()
+    if (Test-Path -LiteralPath $ListasArchivo) { $lin = @(Get-Content -LiteralPath $ListasArchivo -ErrorAction SilentlyContinue | Where-Object { -not $_.StartsWith('fso=') }) }
+    $lin += ('fso=' + (@($sel | Where-Object { $_ }) -join ','))
+    Set-Content -LiteralPath $ListasArchivo -Value $lin -Encoding ASCII
+}
+
+# Juegos instalados ($det) que no se habian visto nunca: se suman a cada lista elegida (prioridad alta, afinidad, prioridad de red,
+# Modo foco y pantalla completa) y quedan como vistos. Los que ya se vieron y sacaste de una lista no vuelven.
+# Devuelve @{ Nuevos = los juegos nuevos; En = a que listas entro cada uno }. Guarda solo si hubo alguno.
+function Listas-SumarNuevos($L, [string[]]$det) {
+    $vistos = Leer-Vistos
+    $nuevos = @($det | Where-Object { $_ -and ($vistos -notcontains $_) } | Select-Object -Unique)
+    $en = @{}
+    if ($nuevos.Count -eq 0) { return @{ Nuevos = @(); En = $en } }
+    foreach ($k in @($ListasJuegos + 'foco', 'fso')) {
+        if ($null -eq $L[$k]) { continue }
+        $suma = @($nuevos | Where-Object { $L[$k] -notcontains $_ })
+        if ($suma.Count -eq 0) { continue }
+        $L[$k] = @(@($L[$k]) + $suma); $en[$k] = $suma
+    }
+    Guardar-Listas $L (@($vistos) + $nuevos)
+    if ($en.ContainsKey('fso')) { Guardar-Lista-Fso $L.fso }
+    return @{ Nuevos = $nuevos; En = $en }
+}
+# <<< XUCA-LISTAS
+
+# ---------- Juegos nuevos con Brio cerrado (tarea BrioJuegos) ----------
+# Prioridad alta, afinidad, prioridad de red, pantalla completa y Modo foco usan listas de juegos. Mientras alguna este activa, una
+# tarea de Windows corre Juegos-Auto al iniciar sesion y cada 30 minutos, sin ventana: si instalaste un juego, lo suma a tus listas y
+# vuelve a aplicar las opciones activas con la lista nueva. Con un juego abierto no toca nada: lo hace en la vuelta siguiente.
+# Corre con copias de Comun.ps1 y Gaming.ps1 en ProgramData\Brio\juegos, que solo pueden cambiar los administradores: la tarea corre
+# como administrador, y los scripts de la carpeta de Brio los puede cambiar cualquier programa tuyo sin pedir permiso.
+$JuegosAutoTarea = 'BrioJuegos'
+$JuegosAutoScript = @'
+# BrioJuegos v1 (la app mira esta linea: si cambia como funciona el script, subir el numero aca y en el chequeo de Brio.ps1)
+$ErrorActionPreference = 'SilentlyContinue'
+$d = Join-Path (Join-Path $env:ProgramData 'Brio') 'juegos'
+. ([scriptblock]::Create([IO.File]::ReadAllText((Join-Path $d 'Comun.ps1'))))
+. ([scriptblock]::Create([IO.File]::ReadAllText((Join-Path $d 'Gaming.ps1'))))
+Juegos-Auto $d
+'@
+
+# Opciones con lista de juegos que estan activas. El Modo foco cuenta solo si tiene lista: sin lista actua con cualquier juego.
+function Juegos-Auto-Activas {
+    $a = @()
+    $ifeo = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options'
+    foreach ($k in @(Get-ChildItem -LiteralPath $ifeo -ErrorAction SilentlyContinue)) {
+        if ((Get-ItemProperty -LiteralPath ($k.PSPath + '\PerfOptions') -ErrorAction SilentlyContinue).BrioPrioridad -eq 1) { $a += 'pri'; break }
+    }
+    if (@(Get-NetQosPolicy -PolicyStore localhost -ErrorAction SilentlyContinue | Where-Object { ([string]$_.Name) -like 'Brio *' }).Count -gt 0) { $a += 'qos' }
+    $fl = @(Fondo-Lista)
+    if ($fl -contains 'afinidad') { $a += 'afi' }
+    if (($fl -contains 'foco') -and ($null -ne (Listas-Leer).foco)) { $a += 'foc' }
+    if (Test-Path -LiteralPath (Join-Path (Join-Path $env:ProgramData 'Brio') 'fso.txt')) { $a += 'fso' }
+    return $a
+}
+
+# Pone la tarea BrioJuegos ($prender) o la saca. Se saca solo si ya no queda ninguna opcion con lista de juegos activa.
+# La llaman al final las opciones pri, afi, qos, fso y foc (al aplicar y al restaurar).
+function Juegos-Auto-Tarea([bool]$prender) {
+    $dir = Join-Path $env:ProgramData 'Brio'; $d = Join-Path $dir 'juegos'; $ps1 = Join-Path $d 'autojuegos.ps1'
+    $tarea = Get-ScheduledTask -TaskName $JuegosAutoTarea -ErrorAction SilentlyContinue
+    if (-not $prender) {
+        if (@(Juegos-Auto-Activas).Count -gt 0) { Log 'OK' 'la tarea BrioJuegos queda: otra opcion con lista de juegos sigue activa'; return 5 }
+        if ((-not $tarea) -and (-not (Test-Path -LiteralPath $d))) { return 5 }
+        if ($tarea) { Stop-ScheduledTask -TaskName $JuegosAutoTarea -ErrorAction SilentlyContinue; Unregister-ScheduledTask -TaskName $JuegosAutoTarea -Confirm:$false -ErrorAction SilentlyContinue }
+        Remove-Item -LiteralPath $d -Recurse -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath (Join-Path $dir 'autojuegos.log') -Force -ErrorAction SilentlyContinue
+        if (Get-ScheduledTask -TaskName $JuegosAutoTarea -ErrorAction SilentlyContinue) { Log 'FALLO' 'la tarea BrioJuegos no se pudo borrar'; return 1 }
+        Log 'OK' 'verificado: tarea BrioJuegos borrada (no queda ninguna opcion con lista de juegos)'
+        return 0
+    }
+    # Copias de los scripts: solo las que cambiaron (cuando corre la tarea, la carpeta de origen es la de las copias)
+    $origen = [string]$script:XCarpeta
+    $copiar = @()
+    foreach ($c in 'Comun.ps1', 'Gaming.ps1') {
+        $o = Join-Path $origen $c; $x = Join-Path $d $c
+        if (-not (Test-Path -LiteralPath $o)) { Log 'FALLO' ('no se encontro ' + $o + ' para la tarea BrioJuegos'); return 1 }
+        if ((-not (Test-Path -LiteralPath $x)) -or ((Get-FileHash -LiteralPath $o).Hash -ne (Get-FileHash -LiteralPath $x).Hash)) { $copiar += $c }
+    }
+    $prim = [string](($JuegosAutoScript -split "`r?`n")[0])
+    if ($tarea -and ($copiar.Count -eq 0) -and ([string](Get-Content -LiteralPath $ps1 -TotalCount 1 -ErrorAction SilentlyContinue) -eq $prim)) {
+        Log 'OK' 'ya estaba: la tarea BrioJuegos ya suma tus juegos nuevos'; return 5
+    }
+    try {
+        if (-not (Test-Path -LiteralPath $d)) { New-Item -ItemType Directory -Path $d -Force | Out-Null }
+        foreach ($c in $copiar) { Copy-Item -LiteralPath (Join-Path $origen $c) -Destination (Join-Path $d $c) -Force -ErrorAction Stop }
+        Set-Content -LiteralPath $ps1 -Value $JuegosAutoScript -Encoding ASCII -ErrorAction Stop
+    } catch { Log 'FALLO' ('no se pudieron copiar los scripts de BrioJuegos: ' + $_.Exception.Message); return 1 }
+    # Las copias heredan los permisos de la carpeta: solo administradores y SYSTEM pueden cambiarlas
+    Proteger-Carpeta $dir
+    $yo = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+    try {
+        $acc = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -NonInteractive -WindowStyle Hidden -ExecutionPolicy RemoteSigned -File "' + $ps1 + '"')
+        $t1 = New-ScheduledTaskTrigger -AtLogOn -User $yo
+        $t1.Delay = 'PT2M'
+        $t2 = New-ScheduledTaskTrigger -Once -At ((Get-Date).AddMinutes(30)) -RepetitionInterval (New-TimeSpan -Minutes 30)
+        $set = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Minutes 15) -Priority 7
+        # S4U: corre sin ninguna ventana mientras usas la PC. Si Windows no lo deja con tu cuenta, corre en tu sesion con la ventana oculta
+        try {
+            $pri = New-ScheduledTaskPrincipal -UserId $yo -LogonType S4U -RunLevel Highest
+            Register-ScheduledTask -TaskName $JuegosAutoTarea -Action $acc -Trigger @($t1, $t2) -Principal $pri -Settings $set -Force -ErrorAction Stop | Out-Null
+        } catch {
+            Log 'INFO' ('BrioJuegos sin S4U (' + ($_.Exception.Message -replace '\s+', ' ') + '): corre en tu sesion')
+            $pri = New-ScheduledTaskPrincipal -UserId $yo -LogonType Interactive -RunLevel Highest
+            Register-ScheduledTask -TaskName $JuegosAutoTarea -Action $acc -Trigger @($t1, $t2) -Principal $pri -Settings $set -Force -ErrorAction Stop | Out-Null
+        }
+    } catch { Log 'FALLO' ('no se pudo crear la tarea BrioJuegos: ' + $_.Exception.Message); return 1 }
+    if (Get-ScheduledTask -TaskName $JuegosAutoTarea -ErrorAction SilentlyContinue) {
+        Log 'OK' 'verificado: tarea BrioJuegos lista (los juegos que instales se suman solos a tus listas, con Brio cerrado)'
+        return 0
+    }
+    Log 'FALLO' 'la tarea BrioJuegos no quedo creada'; return 1
+}
+
+# Lo que corre la tarea BrioJuegos. $carpeta = donde estan las copias de los scripts (ahi quedan tambien sus logs).
+function Juegos-Auto([string]$carpeta) {
+    $log = Join-Path (Join-Path $env:ProgramData 'Brio') 'autojuegos.log'
+    $anotar = {
+        param([string]$t)
+        try {
+            if ((Test-Path -LiteralPath $log) -and ((Get-Item -LiteralPath $log).Length -gt 100KB)) { Remove-Item -LiteralPath $log -Force }
+            Add-Content -LiteralPath $log -Value ((Get-Date).ToString('yyyy-MM-dd HH:mm:ss') + '  ' + $t)
+        } catch { }
+    }
+    $det = @(Juegos-Detectados | ForEach-Object { ([string]$_.Proc).ToLower() } | Where-Object { $_ } | Select-Object -Unique)
+    $vistos = Leer-Vistos
+    $nuevos = @($det | Where-Object { $vistos -notcontains $_ })
+    if ($nuevos.Count -eq 0) { return }
+    $L = Listas-Leer
+    # Con un juego abierto no se toca nada (se vuelve a aplicar la afinidad y eso reinicia BrioFondo): queda para la vuelta siguiente
+    $abiertos = @(Get-Process -ErrorAction SilentlyContinue | ForEach-Object { ([string]$_.ProcessName).ToLower() })
+    $mios = @(@($det) + @(Juegos-DeTodas $L) + @($L.foco) + @($L.fso) | Where-Object { $_ } | Select-Object -Unique)
+    $abierto = @($mios | Where-Object { $abiertos -contains $_ } | Select-Object -First 1)
+    if ($abierto.Count -gt 0) { & $anotar ('Juegos nuevos: ' + ($nuevos -join ', ') + '. Hay un juego abierto (' + $abierto[0] + '): queda para la vuelta siguiente.'); return }
+    [void](Listas-SumarNuevos $L $det)
+    & $anotar ('Juegos nuevos sumados a tus listas: ' + ($nuevos -join ', '))
+    # Se vuelven a aplicar las opciones activas, cada una con su lista
+    $act = @(Juegos-Auto-Activas)
+    # Igual que en la app: la lista que nunca elegiste lleva los juegos conocidos del catalogo y todos los que se detectan
+    $catJ = @(($afiJuegosCat -split ';') | ForEach-Object { $i = $_.IndexOf('='); if ($i -gt 0) { $_.Substring(0, $i) -split '\|' } } | ForEach-Object { $_.Trim().ToLower() } | Where-Object { $_ })
+    $de = { param($lista) if ($null -eq $lista) { @(@($catJ) + @($det) | Select-Object -Unique) } else { @($lista | Where-Object { $_ }) } }
+    $v = @{}
+    if ($act -contains 'pri') { $j = @(& $de $L.pri); if ($j.Count -gt 0) { $v['XR_pri'] = 'S'; $v['PRIOJ'] = ($j -join ','); $v['PRIOSYNC'] = '1' } }
+    if ($act -contains 'qos') { $j = @(& $de $L.qos); if ($j.Count -gt 0) { $v['XR_qos'] = 'S'; $v['QOSJ'] = ($j -join ',') } }
+    if ($act -contains 'afi') {
+        $j = @(& $de $L.afi)
+        if ($j.Count -gt 0) {
+            $v['XR_afi'] = 'S'; $v['AFIAPP'] = '1'; $v['AFIJ'] = ($j -join ',')
+            $fon = $(if ($null -eq $L.fondo) { @(($afiFondoCat -split ';') | ForEach-Object { $i = $_.IndexOf('='); if ($i -gt 0) { $_.Substring(0, $i) -split '\|' } } | ForEach-Object { $_.Trim().ToLower() } | Where-Object { $_ }) } else { @($L.fondo) })
+            if (@($fon).Count -gt 0) { $v['AFIF'] = (@($fon) -join ',') }
+        }
+    }
+    if ($act -contains 'fso') { $v['XR_fso'] = 'S'; if ($null -ne $L.fso) { $v['FSOSEL'] = '1'; $v['FSOJ'] = (@($L.fso) -join ',') } }
+    $ids = @($v.Keys | Where-Object { $_ -like 'XR_*' } | ForEach-Object { $_.Substring(3) })
+    if ($ids.Count -eq 0) { return }
+    foreach ($k in @($v.Keys)) { [Environment]::SetEnvironmentVariable($k, [string]$v[$k]) }
+    Correr-Gaming '' $carpeta
+    & $anotar ('Aplicado de nuevo con tus listas: ' + ($ids -join ', ') + ' (el detalle esta en ' + (Join-Path $carpeta 'logs') + ')')
+}
+
 # Juegos detectados (una vez por corrida) y la lista para elegir: nombre (plataforma) y abajo el proceso
 function Afi-Detectados {
     if ($null -eq $global:XAfiDet) { $global:XAfiDet = @(Juegos-Detectados | Where-Object { -not (Afi-Prohibido $_.Proc) }) }
@@ -3884,11 +4116,13 @@ $ListaOpciones = @(
         S = {
             Opt-Ini 'Prioridad alta para juegos'
             Resps (Act 'PRIO_ON')
+            Resps (Juegos-Auto-Tarea $true)
             Opt-Fin 'Prioridad alta aplicada (cerra y abri el juego para que la tome)'
         }
         R = {
             Opt-Ini 'Prioridad alta para juegos (restaurar)'
             Resps (Act 'PRIO_OFF')
+            Resps (Juegos-Auto-Tarea $false)
             Opt-Fin 'Los juegos vuelven a la prioridad normal'
         }
     },
@@ -3901,11 +4135,13 @@ $ListaOpciones = @(
         S = {
             Opt-Ini 'Afinidad de CPU para juegos'
             Resps (Act 'AFI_ON')
+            Resps (Juegos-Auto-Tarea $true)
             Opt-Fin 'Afinidad activa (si el juego ya estaba abierto, se aplica en unos segundos)'
         }
         R = {
             Opt-Ini 'Afinidad de CPU (restaurar)'
             Resps (Act 'AFI_OFF')
+            Resps (Juegos-Auto-Tarea $false)
             Opt-Fin 'Afinidad quitada: todo vuelve a usar todos los nucleos'
         }
     },
@@ -4301,6 +4537,7 @@ $ListaOpciones = @(
             if (-not (Test-Path -LiteralPath $d)) { New-Item -Path $d -ItemType Directory -Force | Out-Null; Proteger-Carpeta $d }
             [IO.File]::WriteAllLines($bak, [string[]]@($guardado.Keys | ForEach-Object { $_ + "`t" + $guardado[$_] }), (New-Object Text.UTF8Encoding $true))
             if ($vuelto -gt 0) { Log 'INFO' ($vuelto.ToString() + ' ejecutables que sacaste de la lista volvieron a como estaban') }
+            Resps (Juegos-Auto-Tarea $true)
             Opt-Fin ('Juegos en ventana optimizados y pantalla completa real en ' + $hecho + ' ejecutables (cerra y abri el juego)')
         }
         R = {
@@ -4317,6 +4554,7 @@ $ListaOpciones = @(
                 }
                 Remove-Item -LiteralPath $bak -Force -ErrorAction SilentlyContinue
             }
+            Resps (Juegos-Auto-Tarea $false)
             Opt-Fin 'Juegos en ventana como los deja Windows y cada juego con sus ajustes de compatibilidad anteriores'
         }
     },
@@ -4661,12 +4899,14 @@ $ListaOpciones = @(
             Opt-Ini 'Prioridad de red para tus juegos'
             Reg-Set 'HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\QoS' 'Do not use NLA' 'REG_SZ' '1'
             Resps (Act 'QOS_ON')
+            Resps (Juegos-Auto-Tarea $true)
             Opt-Fin 'Prioridad de red para tus juegos activada (se aplica al reiniciar)'
         }
         R = {
             Opt-Ini 'Prioridad de red para tus juegos (restaurar)'
             Resps (Act 'QOS_R')
             Reg-Del 'HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\QoS' 'Do not use NLA'
+            Resps (Juegos-Auto-Tarea $false)
             Opt-Fin 'Prioridad de red para tus juegos quitada'
         }
     },
@@ -4975,12 +5215,14 @@ $ListaOpciones = @(
             # Si una version anterior habia apagado las teclas desde el registro, se devuelven: ahora solo se bloquean en juegos
             Resps (Act 'FSM_OFF')
             Resps (Act 'FOCO_ON')
+            Resps (Juegos-Auto-Tarea $true)
             Opt-Fin 'Modo foco activo: bloquea la tecla Windows solo mientras jugas'
         }
         R = {
             Opt-Ini 'Modo foco (restaurar)'
             Resps (Act 'FOCO_OFF')
             Resps (Act 'FSM_OFF')
+            Resps (Juegos-Auto-Tarea $false)
             Opt-Fin 'Modo foco desactivado: la tecla Windows vuelve a andar siempre (si habia quedado apagada del todo, vuelve al reiniciar)'
         }
     },

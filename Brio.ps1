@@ -690,6 +690,17 @@ function Red-Auto-Ok([string]$pieza) {
     }
     return ($global:XRedAuto.Ok -and ($global:XRedAuto.Lista -contains $pieza))
 }
+# Opciones con lista de juegos (prioridad alta, afinidad, prioridad de red, pantalla completa y Modo foco con lista): aplicadas sin la
+# tarea BrioJuegos, o con un script anterior, salen "Desactualizada" (las puso una version que no sumaba sola los juegos nuevos).
+function Con-JuegosAuto($est) {
+    if ($est -ne $true) { return $est }
+    if ($null -eq $global:XJuegosAuto) {
+        $l = [string](Get-Content -LiteralPath (Join-Path $env:ProgramData 'Brio\juegos\autojuegos.ps1') -TotalCount 1 -ErrorAction SilentlyContinue)
+        $global:XJuegosAuto = ((Hay-Tarea 'BrioJuegos') -and ($l -like '# BrioJuegos v1*'))
+    }
+    if ($global:XJuegosAuto) { return $true }
+    return 'vieja'
+}
 # Aparatos USB y placas de red que elegiste no tocar ("Elegir dispositivos"; igual que en Gaming.ps1)
 function Excluidos([string]$que) {
     $f = Join-Path $env:ProgramData ('Brio\' + $que + '_excluir.txt')
@@ -922,7 +933,7 @@ function Svc-Conteo([string[]]$seg, [string[]]$ext) {
 . ([scriptblock]::Create($FuncLectura))
 
 # ------------------------------------------------------------
-# Lista de juegos y de programas de fondo (compartida por "Prioridad alta" y "Afinidad")
+# Listas de juegos (una por opcion: prioridad alta, afinidad y prioridad de red) y de programas de fondo
 # ------------------------------------------------------------
 # Los catalogos se leen del .bat de gaming para no tenerlos repetidos
 $AfiJuegosCat = ''; $AfiFondoCat = ''; $FuncCpu = ''; $FuncJuegos = ''
@@ -934,6 +945,8 @@ try {
     $FuncCpu = [regex]::Match($tg, '(?s)# >>> XUCA-CPU.*?# <<< XUCA-CPU').Value
     # Funciones que detectan los juegos instalados (Steam, Epic, EA, Battle.net, Ubisoft, Riot, Xbox, GOG, Rockstar, Minecraft)
     $FuncJuegos = [regex]::Match($tg, '(?s)# >>> XUCA-JUEGOS.*?# <<< XUCA-JUEGOS').Value
+    # Funciones que leen y guardan las listas de juegos (las mismas que usa la tarea BrioJuegos con Brio cerrado)
+    $FuncListas = [regex]::Match($tg, '(?s)# >>> XUCA-LISTAS.*?# <<< XUCA-LISTAS').Value
 } catch { }
 # Funciones que dicen que apps de inicio son basura (las usa el chequeo de "Apps basura de inicio" en la lectura de fondo)
 try {
@@ -954,9 +967,10 @@ try {
 # Las funciones de juegos tambien se cargan aca, para poner el nombre a los que agregas a mano
 try { if ($FuncJuegos) { . ([scriptblock]::Create($FuncJuegos)) } } catch { }
 if (-not (Get-Command Juego-Nombre -ErrorAction SilentlyContinue)) { function Juego-Nombre([string]$proc) { return $null } }
+# Listas de juegos: Listas-Leer, Guardar-Listas, Listas-SumarNuevos, Normalizar-Procesos... ($ListasArchivo y $ListasJuegos tambien)
+. ([scriptblock]::Create($FuncListas))
 
 $BrioDir = Join-Path $env:ProgramData 'Brio'
-$ListasArchivo = Join-Path $BrioDir 'listas_app.txt'
 $script:JuegosDet = @()     # juegos instalados que se detectaron (los carga la lectura de fondo)
 $script:JuegosNuevos = 0    # cuantos juegos nuevos se sumaron solos a tu lista
 
@@ -976,99 +990,40 @@ function Afi-Config {
     return $c
 }
 
-# "Juego.EXE", ' "cs2" ' -> "juego", "cs2"
-function Normalizar-Procesos([string]$txt) {
-    return @(($txt -split ',') | ForEach-Object { ($_.Trim().Trim('"').Trim() -replace '(?i)\.exe$', '').ToLower() } |
-        Where-Object { $_ -and ($_ -match '^[^\\/:*?"<>|=;,\[\]]{1,100}$') -and ($_ -notmatch '^[. ]+$') } | Select-Object -Unique)
+# Opciones con su propia lista de juegos (renglones pri=, afi= y qos= de listas_app.txt). Hasta v1.0.16 compartian una sola (juegos=).
+$JuegosOpc = [ordered]@{
+    pri = @{ Titulo = 'Juegos con prioridad alta'; Msg = 'Esta lista es solo de "Prioridad alta": cambiarla no toca la de "Afinidad de CPU" ni la de "Prioridad de red".'; Aviso = 'Lista guardada. Se usa cuando apliques "Prioridad alta".'; Vacia = 'No elegiste ningun juego. Elegi al menos uno o desmarca "Prioridad alta".' }
+    afi = @{ Titulo = 'Juegos con afinidad de CPU'; Msg = 'Esta lista es solo de "Afinidad de CPU": cambiarla no toca la de "Prioridad alta" ni la de "Prioridad de red".'; Aviso = 'Lista guardada. Se usa cuando apliques "Afinidad de CPU".'; Vacia = 'No elegiste ningun juego. Elegi al menos uno o desmarca "Afinidad de CPU".' }
+    qos = @{ Titulo = 'Juegos con prioridad de red'; Msg = 'Esta lista es solo de "Prioridad de red": cambiarla no toca la de "Prioridad alta" ni la de "Afinidad de CPU".'; Aviso = 'Lista guardada. Se usa cuando apliques "Prioridad de red".'; Vacia = 'No elegiste ningun juego. Elegi al menos uno o desmarca "Prioridad de red".' }
 }
 
-# Juegos instalados que ya se vieron alguna vez (los nuevos se suman solos a tu lista)
-function Leer-Vistos {
-    $v = @()
-    if (Test-Path -LiteralPath $ListasArchivo) {
-        foreach ($l in @(Get-Content -LiteralPath $ListasArchivo -ErrorAction SilentlyContinue)) { if ($l.StartsWith('detectados=')) { $v = @(Normalizar-Procesos $l.Substring(11)) } }
-    }
-    return , $v
-}
-
-# Lo que ya estaba guardado para el Modo foco (sin sumar juegos nuevos: eso lo hace Leer-Listas)
-function Leer-Listas-Foco {
-    $v = $null
-    if (Test-Path -LiteralPath $ListasArchivo) {
-        foreach ($l in @(Get-Content -LiteralPath $ListasArchivo -ErrorAction SilentlyContinue)) { if ($l.StartsWith('foco=')) { $v = @(Normalizar-Procesos $l.Substring(5)) } }
-    }
-    return , $v
-}
-
-# Devuelve @{ juegos; fondo; foco }. $null = nunca se eligio: en juegos y fondo van todos los del catalogo,
-# y el Modo foco actua con cualquier juego a pantalla completa.
+# Devuelve @{ pri; afi; qos; fondo; foco; fso }: una lista de juegos por opcion, los programas de fondo, la del Modo foco y la de
+# pantalla completa. $null = nunca se eligio: en las de juegos y en fondo van todos los del catalogo, y el Modo foco actua con
+# cualquier juego a pantalla completa. Los juegos que se instalaron desde la ultima vez se suman solos (Listas-SumarNuevos); con
+# Brio cerrado lo hace la tarea BrioJuegos.
 function Leer-Listas {
-    $r = @{ juegos = $null; fondo = $null; foco = $null; fso = $null }
-    if (Test-Path -LiteralPath $ListasArchivo) {
-        foreach ($l in @(Get-Content -LiteralPath $ListasArchivo -ErrorAction SilentlyContinue)) {
-            $i = $l.IndexOf('='); if ($i -lt 1) { continue }
-            $k = $l.Substring(0, $i)
-            if ($k -in 'juegos', 'fondo', 'foco', 'fso') { $r[$k] = @(Normalizar-Procesos $l.Substring($i + 1)) }
-        }
-    }
-    # Si todavia no hay lista guardada, se arma con lo que ya tenias puesto con los scripts
+    $r = Listas-Leer
+    # Si ninguna tiene lista (ni la compartida de antes), se arma con lo que ya tenias puesto con los scripts
     $c = Afi-Config
-    if ($null -eq $r.juegos) {
+    if (($null -eq $r.pri) -and ($null -eq $r.afi) -and ($null -eq $r.qos)) {
         $v = @()
         if ($c.ContainsKey('apps')) { $v += Normalizar-Procesos (([string]$c['juegos']) + ',' + ([string]$c['livianos'])) }
         $v += Normalizar-Procesos ((Prio-Actuales) -join ',')
         $v = @($v | Where-Object { $_ } | Select-Object -Unique)
-        if ($v.Count -gt 0) { $r.juegos = $v }
+        if ($v.Count -gt 0) { foreach ($k in $ListasJuegos) { $r[$k] = @($v) } }
     }
     if (($null -eq $r.fondo) -and $c.ContainsKey('apps')) { $r.fondo = @(Normalizar-Procesos ([string]$c['apps'])) }
-    # Juegos que se instalaron desde la ultima vez: se suman solos a tu lista.
-    # Los que ya se vieron y desmarcaste no vuelven a marcarse.
-    $vistos = Leer-Vistos
-    $nuevos = @($script:JuegosDet | ForEach-Object { [string]$_.Proc } | Where-Object { $_ -and ($vistos -notcontains $_) })
-    if ($nuevos.Count -gt 0) {
-        if ($null -ne $r.juegos) {
-            $suma = @($nuevos | Where-Object { $r.juegos -notcontains $_ })
-            if ($suma.Count -gt 0) { $r.juegos = @(@($r.juegos) + $suma); $script:JuegosNuevos += $suma.Count }
-        }
-        if ($null -ne $r.foco) { $r.foco = @(@($r.foco) + @($nuevos | Where-Object { $r.foco -notcontains $_ })) }
-        try { Guardar-Listas $r.juegos $r.fondo (@($vistos) + $nuevos) $r.foco } catch { }
+    $s = $null
+    try { $s = Listas-SumarNuevos $r @($script:JuegosDet | ForEach-Object { ([string]$_.Proc).ToLower() } | Where-Object { $_ }) } catch { }
+    if ($s -and ($s.Nuevos.Count -gt 0)) {
+        $sumados = @(foreach ($k in $s.En.Keys) { if ($k -ne 'foco') { $s.En[$k] } })
+        # Pantalla completa sin lista elegida: van todos los detectados, asi que si ya esta aplicada los nuevos tambien cuentan
+        if (($null -eq $r.fso) -and (Test-Path -LiteralPath (Join-Path $BrioDir 'fso.txt'))) { $sumados += $s.Nuevos }
+        $script:JuegosNuevos += @($sumados | Select-Object -Unique).Count
     }
     return $r
 }
 
-# Juegos elegidos para "Juegos en pantalla completa y en ventana" ($null = nunca elegiste: van todos los que se detectan)
-function Leer-Lista-Fso {
-    $v = $null
-    if (Test-Path -LiteralPath $ListasArchivo) {
-        foreach ($l in @(Get-Content -LiteralPath $ListasArchivo -ErrorAction SilentlyContinue)) { if ($l.StartsWith('fso=')) { $v = @(Normalizar-Procesos $l.Substring(4)) } }
-    }
-    return , $v
-}
-
-# $vistos = juegos instalados ya vistos ($null = deja los que habia)
-# $foco = juegos del Modo foco (sin pasarlo = deja los que habia; vacio = sin lista, vuelve a cualquier juego a pantalla completa)
-# La lista de pantalla completa (fso=) se conserva siempre: la cambia solo Guardar-Lista-Fso
-function Guardar-Listas($juegos, $fondo, $vistos, $foco) {
-    if ($null -eq $vistos) { $vistos = Leer-Vistos }
-    if (-not $PSBoundParameters.ContainsKey('foco')) { $foco = (Leer-Listas-Foco) }
-    $fso = Leer-Lista-Fso
-    if (-not (Test-Path -LiteralPath $BrioDir)) { New-Item -ItemType Directory -Path $BrioDir -Force | Out-Null }
-    $l = @()
-    if ($null -ne $juegos) { $l += ('juegos=' + (@($juegos) -join ',')) }
-    if ($null -ne $fondo) { $l += ('fondo=' + (@($fondo) -join ',')) }
-    $f = @($foco | Where-Object { $_ })
-    if ($f.Count -gt 0) { $l += ('foco=' + ($f -join ',')) }
-    if ($null -ne $fso) { $l += ('fso=' + (@($fso) -join ',')) }
-    if (@($vistos).Count -gt 0) { $l += ('detectados=' + (@($vistos | Select-Object -Unique) -join ',')) }
-    Set-Content -LiteralPath $ListasArchivo -Value $l -Encoding ASCII
-}
-function Guardar-Lista-Fso($sel) {
-    if (-not (Test-Path -LiteralPath $BrioDir)) { New-Item -ItemType Directory -Path $BrioDir -Force | Out-Null }
-    $l = @()
-    if (Test-Path -LiteralPath $ListasArchivo) { $l = @(Get-Content -LiteralPath $ListasArchivo -ErrorAction SilentlyContinue | Where-Object { -not $_.StartsWith('fso=') }) }
-    $l += ('fso=' + (@($sel | Where-Object { $_ }) -join ','))
-    Set-Content -LiteralPath $ListasArchivo -Value $l -Encoding ASCII
-}
 # Catalogo de la lista de pantalla completa: solo los juegos que se detectan (el script necesita su carpeta para encontrar el .exe)
 function Cat-JuegosFso { return (@($script:JuegosDet | Where-Object { $_.Proc } | ForEach-Object { [string]$_.Proc + '=' + [string]$_.Nombre + ' (' + [string]$_.Plat + ')' }) -join '; ') }
 
@@ -1271,8 +1226,8 @@ $Chequeos = @{
         if ($fg -or $mm) { return 'vieja' }
         $false
     }
-    'Gaming|pri'    = { (Prio-Actuales).Count -gt 0 }
-    'Gaming|afi'    = { Fondo-Estado 'afinidad' 'BrioAfinidad' }
+    'Gaming|pri'    = { Con-JuegosAuto ((Prio-Actuales).Count -gt 0) }
+    'Gaming|afi'    = { Con-JuegosAuto (Fondo-Estado 'afinidad' 'BrioAfinidad') }
     'Gaming|pw'     = { $global:XPlan -eq '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c' }
     # Con la copia de tus valores, o (si ya estaban asi y no se guardo copia) con los 4 ajustes principales leidos del plan
     'Gaming|cpu'    = {
@@ -1284,9 +1239,9 @@ $Chequeos = @{
     # ventana (la aplicaste cuando estaban separadas) sale "Desactualizada". En Windows 10 no existe lo de ventana: cuenta solo la copia.
     'Gaming|fso'    = {
         $f = Test-Path -LiteralPath (Join-Path $env:ProgramData 'Brio\fso.txt')
-        if ([Environment]::OSVersion.Version.Build -lt 22000) { return $f }
+        if ([Environment]::OSVersion.Version.Build -lt 22000) { return (Con-JuegosAuto $f) }
         $w = (([string](Leer-Reg 'HKCU:\Software\Microsoft\DirectX\UserGpuPreferences' 'DirectXUserGlobalSettings')) -like '*SwapEffectUpgradeEnable=1*')
-        if ($f -and $w) { return $true }
+        if ($f -and $w) { return (Con-JuegosAuto $true) }
         if ($f) { return 'vieja' }
         $false
     }
@@ -1322,7 +1277,8 @@ $Chequeos = @{
     # Aplicado con el programa, o con las teclas apagadas desde el registro por una version anterior (restaurar saca las dos cosas)
     'Gaming|foc'    = {
         $p = Fondo-Estado 'foco' 'BrioFoco'
-        if ($p) { return $p }
+        # Con lista de juegos propia, tambien necesita la tarea BrioJuegos (sin lista actua con cualquier juego a pantalla completa)
+        if ($p) { if (@(Get-Content -LiteralPath (Join-Path $env:ProgramData 'Brio\listas_app.txt') -ErrorAction SilentlyContinue | Where-Object { $_ -like 'foco=?*' }).Count -gt 0) { return (Con-JuegosAuto $p) }; return $p }
         $m = (Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\Keyboard Layout' -ErrorAction SilentlyContinue).'Scancode Map'
         if ($m -isnot [byte[]]) { return $false }
         $o = @(for ($i = 12; $i -lt ($m.Count - 4); $i += 4) { if ([BitConverter]::ToUInt16($m, $i) -eq 0) { [int][BitConverter]::ToUInt16($m, $i + 2) } })
@@ -1397,7 +1353,7 @@ $Chequeos = @{
     }
     'Gaming|usb'    = { $ex = @(Excluidos 'usb'); $l = @(Usb-Energia | Where-Object { $ex -notcontains [string]$_.InstanceName }); if ($l.Count -eq 0) { return $null }; @($l | Where-Object { $_.Enable }).Count -eq 0 }
     'Gaming|nim'    = { $m = @((Leer-Nic).Mod); if ($m.Count -eq 0) { return $null }; if (@($m | Where-Object { $_ -ne '0' }).Count -gt 0) { return $false }; if (-not (Red-Auto-Ok 'nim')) { return 'vieja' }; $true }
-    'Gaming|qos'    = { @(Get-NetQosPolicy -PolicyStore localhost -ErrorAction SilentlyContinue | Where-Object { ([string]$_.Name) -like 'Brio *' }).Count -gt 0 }
+    'Gaming|qos'    = { Con-JuegosAuto (@(Get-NetQosPolicy -PolicyStore localhost -ErrorAction SilentlyContinue | Where-Object { ([string]$_.Name) -like 'Brio *' }).Count -gt 0) }
     'Gaming|wub'    = { (Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization' 'DOPercentageMaxBackgroundBandwidth') -eq 50 }
     'Gaming|w5g'    = { $w = (Leer-Wifi).b5; if ($w.Hay -eq 0) { return $null }; $w.Ok -eq $w.Hay }
     'Gaming|wro'    = { $w = (Leer-Wifi).ro; if ($w.Hay -eq 0) { return $null }; $w.Ok -eq $w.Hay }
@@ -3226,36 +3182,41 @@ function Lista-AgregarTexto {
     if ($nuevos.Count -gt 0) { Frenar-Scroll $script:Lst.Scroll; $script:Lst.Scroll.ScrollToEnd() }
 }
 
-# Abren la lista compartida y la guardan al instante. Devuelven $false si cancelaste.
-# Con $aplicar, si la prioridad alta o la afinidad ya estan activas, se vuelven a aplicar solas con la lista nueva.
-function Editar-Juegos([bool]$aplicar) {
+# Abren la lista de una opcion ($id: pri, afi o qos) y la guardan al instante, sin tocar la de las otras. Devuelven $false si cancelaste.
+# Con $aplicar, si esa opcion ya esta activa, se vuelve a aplicar sola con la lista nueva.
+function Editar-Juegos([string]$id, [bool]$aplicar) {
     $L = Leer-Listas
-    $r = Elegir-Lista 'Tus juegos' ('Esta lista la usan "Prioridad alta", "Afinidad de CPU" y "Prioridad de red": lo que marques aca vale para las tres.' + "`n" + 'Al guardar, las que ya esten activas se actualizan solas con la lista nueva.' + "`n" + 'La lista se arma sola con los juegos que tenes instalados en cualquier disco: Steam, Epic, EA, Battle.net, Ubisoft, Riot, Xbox, GOG, Rockstar y Minecraft.') (Items-De (Cat-Juegos) $L.juegos) 'Agregar otros juegos: escribi su proceso sin .exe (separados por comas) y toca Agregar. Lo ves con el juego abierto: Administrador de tareas, pestana Detalles.' (Items-De (Cat-Juegos) $null)
+    $o = $JuegosOpc[$id]
+    $r = Elegir-Lista $o.Titulo ($o.Msg + "`n" + 'Si ya esta aplicada, al guardar se actualiza sola con la lista nueva. Los juegos que instales despues se suman solos.' + "`n" + 'La lista se arma sola con los juegos que tenes instalados en cualquier disco: Steam, Epic, EA, Battle.net, Ubisoft, Riot, Xbox, GOG, Rockstar y Minecraft.') (Items-De (Cat-Juegos) $L[$id]) 'Agregar otros juegos: escribi su proceso sin .exe (separados por comas) y toca Agregar. Lo ves con el juego abierto: Administrador de tareas, pestana Detalles.' (Items-De (Cat-Juegos) $null)
     if ($null -eq $r) { return $false }
-    Guardar-Listas @(Normalizar-Procesos $r) $L.fondo
+    $L[$id] = @(Normalizar-Procesos $r)
+    Guardar-Listas $L
     Actualizar-Resumenes
-    if ($aplicar) { Aplicar-ListaActiva $true $true }
+    if ($aplicar) { Aplicar-ListaActiva @($id) }
     return $true
 }
 function Editar-Fondo([bool]$aplicar) {
     $L = Leer-Listas
     $r = Elegir-Lista 'Programas de fondo' ('Mientras jugas, estos programas se van a otros nucleos. Cuando cerras el juego vuelven a usar todos.' + "`n" + 'OBS, Visual Studio, Unreal, Godot, el sistema y los antitrampas nunca se tocan aunque los escribas.') (Items-De $AfiFondoCat $L.fondo) 'Agregar otros programas (separados por comas). No pongas launchers (Steam, Epic, Battle.net): los juegos que abren heredarian esos nucleos.' (Items-De $AfiFondoCat $null)
     if ($null -eq $r) { return $false }
-    Guardar-Listas $L.juegos @(Normalizar-Procesos $r)
+    $L.fondo = @(Normalizar-Procesos $r)
+    Guardar-Listas $L
     Actualizar-Resumenes
-    if ($aplicar) { Aplicar-ListaActiva $false $true }
+    if ($aplicar) { Aplicar-ListaActiva @('afi') }
     return $true
 }
 
 # Juegos en los que actua el Modo foco. El programa lee el archivo solo: no hace falta volver a aplicar nada.
-# La primera vez salen marcados los de "Tus juegos".
+# La primera vez salen marcados los de las listas de juegos (prioridad alta, afinidad y prioridad de red).
 function Editar-Foco {
     $L = Leer-Listas
-    $actual = $(if ($null -ne $L.foco) { $L.foco } else { $L.juegos })
+    $todas = @(Juegos-DeTodas $L)
+    $actual = $(if ($null -ne $L.foco) { $L.foco } elseif ($todas.Count -gt 0) { $todas } else { $null })
     $r = Elegir-Lista 'Juegos del Modo foco' ('La tecla Windows se bloquea mientras estas en uno de estos juegos, a pantalla completa o en ventana.' + "`n" + 'Esta lista es solo del Modo foco: no cambia la de "Prioridad alta" ni la de "Afinidad de CPU".' + "`n" + 'Si no marcas ninguno, vuelve a bloquearse con cualquier juego a pantalla completa.') (Items-De (Cat-Juegos) $actual) 'Agregar otros juegos: escribi su proceso sin .exe (separados por comas) y toca Agregar. Lo ves con el juego abierto: Administrador de tareas, pestana Detalles.' (Items-De (Cat-Juegos) $null)
     if ($null -eq $r) { return }
     $sel = @(Normalizar-Procesos $r)
-    Guardar-Listas $L.juegos $L.fondo $null $sel
+    $L.foco = $sel
+    Guardar-Listas $L
     Actualizar-Resumenes
     $aviso = $(if ($sel.Count -eq 0) { 'Sin juegos elegidos: el Modo foco actua con cualquier juego a pantalla completa.' }
         elseif (Fondo-Corre 'foco' 'BrioFoco') { 'Lista guardada. El Modo foco ya la usa.' }
@@ -3272,7 +3233,7 @@ function Editar-Fso {
         return
     }
     $actual = Leer-Lista-Fso
-    $r = Elegir-Lista 'Juegos en pantalla completa' ('A los juegos que marques se les apagan las optimizaciones de pantalla completa y el escalado de Windows (pantalla completa real).' + "`n" + 'Los que desmarques vuelven a como estaban. Los juegos en ventana o sin bordes usan el modo moderno siempre, esten o no en la lista.' + "`n" + 'Si un juego pierde el modo sin bordes moderno o el Alt+Tab tarda, sacalo de la lista.') (Items-De (Cat-JuegosFso) $actual) '' (Items-De (Cat-JuegosFso) $null) $true
+    $r = Elegir-Lista 'Juegos en pantalla completa' ('A los juegos que marques se les apagan las optimizaciones de pantalla completa y el escalado de Windows (pantalla completa real).' + "`n" + 'Los que desmarques vuelven a como estaban. Los juegos en ventana o sin bordes usan el modo moderno siempre, esten o no en la lista.' + "`n" + 'Si un juego pierde el modo sin bordes moderno o el Alt+Tab tarda, sacalo de la lista. Los juegos que instales despues se suman solos.') (Items-De (Cat-JuegosFso) $actual) '' (Items-De (Cat-JuegosFso) $null) $true
     if ($null -eq $r) { return }
     $sel = @(Normalizar-Procesos $r)
     Guardar-Lista-Fso $sel
@@ -3446,34 +3407,54 @@ function Elegir-Dispositivos([string]$tipo) {
     Correr @([pscustomobject]@{ Nombre = 'Tus dispositivos'; Ruta = $Rutas.Gaming; Vars = $v; Cambios = $n; Visible = $false; Tipo = 'lista' }) $false 'Aplicando tu lista nueva'
 }
 
-# Vuelve a aplicar la prioridad alta y/o la afinidad con la lista guardada, solo si ya estaban activas.
-# Si dejaste la lista de juegos vacia, se quitan (la lista manda).
-function Aplicar-ListaActiva([bool]$pri, [bool]$afi) {
-    # La prioridad de red usa la misma lista de juegos: si ya esta aplicada, se rehace con la lista nueva
-    $qos = $pri -and ($script:Estados['Gaming|qos'] -eq $true)
-    $pri = $pri -and (@(Prio-Actuales).Count -gt 0)
-    $afi = $afi -and (Fondo-Corre 'afinidad' 'BrioAfinidad')
-    if (-not ($pri -or $afi -or $qos)) { $ui.Estado.Text = (Con-Enie 'Lista guardada. Se usa cuando apliques "Prioridad alta", "Afinidad" o "Prioridad de red".'); return }
+# De las opciones con lista de juegos ($ids: pri, afi, qos, fso), las que estan activas. Pantalla completa y prioridad de red, solo
+# si estan aplicadas con esta version: si salen Desactualizadas, las pone al dia el que las vuelve a aplicar.
+function Listas-Activas([string[]]$ids) {
+    $a = @()
+    if (($ids -contains 'pri') -and (@(Prio-Actuales).Count -gt 0)) { $a += 'pri' }
+    if (($ids -contains 'afi') -and (Fondo-Corre 'afinidad' 'BrioAfinidad')) { $a += 'afi' }
+    if (($ids -contains 'qos') -and ($script:Estados['Gaming|qos'] -eq $true)) { $a += 'qos' }
+    if (($ids -contains 'fso') -and ($script:Estados['Gaming|fso'] -eq $true)) { $a += 'fso' }
+    return $a
+}
+
+# Suma a las variables de Gaming ($v, con XR_<id> = 'S') lo que cada opcion necesita para aplicarse: su lista de juegos (pri, afi,
+# qos, fso) o la velocidad base guardada (vpf). Si su lista quedo vacia: con $quitar se quita (la lista manda); si no, no se toca.
+function Vars-Listas($v, [bool]$quitar) {
     $L = Leer-Listas
-    $jug = @(Procesos-De (Cat-Juegos) $L.juegos)
-    $fon = @(Procesos-De $AfiFondoCat $L.fondo)
-    $v = @{}; $n = 0
-    if ($pri) {
-        $n++
-        if ($jug.Count -gt 0) { $v['XR_pri'] = 'S'; $v['PRIOJ'] = ($jug -join ','); $v['PRIOSYNC'] = '1' } else { $v['XR_pri'] = 'R' }
-    }
-    if ($qos) {
-        $n++
-        if ($jug.Count -gt 0) { $v['XR_qos'] = 'S'; $v['QOSJ'] = ($jug -join ',') } else { $v['XR_qos'] = 'R' }
-    }
-    if ($afi) {
-        $n++
-        if ($jug.Count -gt 0) {
-            $v['XR_afi'] = 'S'; $v['AFIAPP'] = '1'; $v['AFIJ'] = ($jug -join ',')
+    foreach ($id in 'pri', 'qos', 'afi') {
+        if ($v['XR_' + $id] -ne 'S') { continue }
+        $jug = @(Procesos-De (Cat-Juegos) $L[$id])
+        if ($jug.Count -eq 0) { if ($quitar) { $v['XR_' + $id] = 'R' } else { $v.Remove('XR_' + $id) }; continue }
+        if ($id -eq 'pri') { $v['PRIOJ'] = ($jug -join ','); $v['PRIOSYNC'] = '1' }
+        if ($id -eq 'qos') { $v['QOSJ'] = ($jug -join ',') }
+        if ($id -eq 'afi') {
+            $v['AFIAPP'] = '1'; $v['AFIJ'] = ($jug -join ',')
+            $fon = @(Procesos-De $AfiFondoCat $L.fondo)
             if ($fon.Count -gt 0) { $v['AFIF'] = ($fon -join ',') }
-        } else { $v['XR_afi'] = 'R' }
+        }
     }
-    Correr @([pscustomobject]@{ Nombre = 'Tu lista de juegos'; Ruta = $Rutas.Gaming; Vars = $v; Cambios = $n; Visible = $false; Tipo = 'lista' }) $false 'Aplicando tu lista nueva'
+    # Sin lista elegida (FSOSEL vacio) el script toma todos los juegos que detecta, con los nuevos incluidos
+    if (($v['XR_fso'] -eq 'S') -and ($null -ne $L.fso)) { $v['FSOSEL'] = '1'; $v['FSOJ'] = (@($L.fso) -join ',') }
+    # La velocidad del puntero se vuelve a aplicar con la base que elegiste
+    if ($v['XR_vpf'] -eq 'S') {
+        $pb = 0; foreach ($lin in @(Get-Content -LiteralPath (Join-Path $BrioDir 'puntero.cfg') -ErrorAction SilentlyContinue)) { if ($lin -match '^base=(\d+)\s*$') { $pb = [int]$Matches[1] } }
+        if ($pb -ge 1) { $v['PTRBASE'] = [string]$pb } else { $v.Remove('XR_vpf') }
+    }
+}
+
+# Vuelve a aplicar las opciones de $ids (pri, afi, qos, fso), cada una con su lista guardada, solo si ya estaban activas.
+# Si dejaste su lista de juegos vacia, se quitan (la lista manda).
+function Aplicar-ListaActiva([string[]]$ids) {
+    $act = @(Listas-Activas $ids)
+    if ($act.Count -eq 0) {
+        $av = $(if ($ids.Count -eq 1) { $JuegosOpc[$ids[0]].Aviso } else { 'Lista guardada. Se usa cuando apliques "Prioridad alta", "Afinidad" o "Prioridad de red".' })
+        $ui.Estado.Text = (Con-Enie $av); return
+    }
+    $v = @{}
+    foreach ($id in $act) { $v['XR_' + $id] = 'S' }
+    Vars-Listas $v $true
+    Correr @([pscustomobject]@{ Nombre = 'Tu lista de juegos'; Ruta = $Rutas.Gaming; Vars = $v; Cambios = $act.Count; Visible = $false; Tipo = 'lista' }) $false 'Aplicando tu lista nueva'
 }
 
 # ------------------------------------------------------------
@@ -3530,7 +3511,7 @@ $script:PrioTexto = $null
 $script:AfiTexto = $null
 $script:CpuTxt = @{}        # 'afi' / 'xb' -> texto con lo que cambia con tu procesador
 $script:XbIcono = $null     # icono de advertencia de la Game Bar (solo se ve en los Ryzen X3D de dos bloques)
-$script:TxtJuegos = New-Object System.Collections.Generic.List[object]
+$script:TxtJuegos = @{}      # 'pri' / 'afi' / 'qos' -> resumen de la lista de juegos de esa opcion
 $script:TxtFondo = $null
 $script:TxtFoco = $null
 $script:TxtFso = $null
@@ -3818,20 +3799,20 @@ function Nueva-Tarjeta($it, $casillas, [bool]$marcada, [string]$pagina) {
         $sp.Children.Add($bD) | Out-Null
     }
     if ($pagina -eq 'Gaming' -and $it.Id -eq 'qos') {
-        $sp.Children.Add((Nota 'Usa tu lista de juegos, la misma que la prioridad alta y la afinidad. Para que sirva, tu router o tu WiFi tienen que respetar la marca de prioridad (casi todos los WiFi lo hacen con WMM).' '#60A5FA' '0,8,0,0')) | Out-Null
+        $sp.Children.Add((Nota 'Tiene su propia lista de juegos. Los que instales despues se suman solos. Para que sirva, tu router o tu WiFi tienen que respetar la marca de prioridad (casi todos los WiFi lo hacen con WMM).' '#60A5FA' '0,8,0,0')) | Out-Null
         $tj = Nota '' '#C3C8D0' '0,4,0,0'
-        $script:TxtJuegos.Add($tj)
+        $script:TxtJuegos['qos'] = $tj
         $sp.Children.Add($tj) | Out-Null
         $bJ = Nuevo-Boton 'Editar mis juegos'
-        $bJ.HorizontalAlignment = 'Left'
-        $bJ.Add_Click({ Editar-Juegos $true | Out-Null })
+        $bJ.HorizontalAlignment = 'Left'; $bJ.Tag = 'qos'
+        $bJ.Add_Click({ Editar-Juegos ([string]$this.Tag) $true | Out-Null })
         $sp.Children.Add($bJ) | Out-Null
     }
     if ($pagina -eq 'Gaming' -and $it.Id -in 'pri', 'afi') {
-        $txtNota = $(if ($it.Id -eq 'pri') { 'Usa tu lista de juegos, la misma que la afinidad de CPU.' } else { 'Usa tu lista de juegos, la misma que la prioridad alta. Tu procesador se detecta solo.' })
+        $txtNota = $(if ($it.Id -eq 'pri') { 'Tiene su propia lista de juegos. Los que instales despues se suman solos.' } else { 'Tiene su propia lista de juegos. Los que instales despues se suman solos. Tu procesador se detecta solo.' })
         $sp.Children.Add((Nota $txtNota '#60A5FA' '0,8,0,0')) | Out-Null
         $tj = Nota '' '#C3C8D0' '0,4,0,0'
-        $script:TxtJuegos.Add($tj)
+        $script:TxtJuegos[$it.Id] = $tj
         $sp.Children.Add($tj) | Out-Null
         if ($it.Id -eq 'afi') {
             $script:TxtFondo = Nota '' '#C3C8D0' '0,2,0,0'
@@ -3839,7 +3820,8 @@ function Nueva-Tarjeta($it, $casillas, [bool]$marcada, [string]$pagina) {
         }
         $fila = [Windows.Controls.WrapPanel]::new()
         $bJ = Nuevo-Boton 'Editar mis juegos'
-        $bJ.Add_Click({ Editar-Juegos $true | Out-Null })
+        $bJ.Tag = $it.Id
+        $bJ.Add_Click({ Editar-Juegos ([string]$this.Tag) $true | Out-Null })
         $fila.Children.Add($bJ) | Out-Null
         if ($it.Id -eq 'afi') {
             $bF = Nuevo-Boton 'Editar programas de fondo'
@@ -3911,8 +3893,7 @@ function Nueva-Tarjeta($it, $casillas, [bool]$marcada, [string]$pagina) {
 function Actualizar-Resumenes {
     try { Actualizar-NotasDisp } catch { }
     $L = Leer-Listas
-    $tj = Resumen-De (Cat-Juegos) $L.juegos 'Tus juegos'
-    foreach ($t in $script:TxtJuegos) { $t.Text = (Con-Enie $tj) }
+    foreach ($k in $script:TxtJuegos.Keys) { $script:TxtJuegos[$k].Text = (Con-Enie (Resumen-De (Cat-Juegos) $L[$k] 'Tus juegos')) }
     if ($script:TxtFondo) { $script:TxtFondo.Text = (Con-Enie (Resumen-De $AfiFondoCat $L.fondo 'Programas de fondo')) }
     if ($script:TxtFso) {
         $fs = Leer-Lista-Fso
@@ -7333,7 +7314,7 @@ function Ayd-Tick {
             Ayd-SacarCsv; Ayd-Terminar; return
         }
         $juegos = @()
-        try { $ls = Leer-Listas; $juegos = @(@($ls.juegos) + @(Leer-Vistos) | Where-Object { $_ } | Select-Object -Unique) } catch { }
+        try { $ls = Leer-Listas; $juegos = @(@(Juegos-DeTodas $ls) + @($ls.foco) + @(Leer-Vistos) | Where-Object { $_ } | Select-Object -Unique) } catch { }
         $A.Fase = 'leer'
         Ayd-Estado 'Leyendo lo que midio PresentMon...' '#60A5FA'
         Ayd-Correr ([hashtable]::Synchronized(@{ Modo = 'fps'; Csv = $A.Csv; Juegos = $juegos; Listo = $false }))
@@ -8834,11 +8815,7 @@ function Ir-A([string]$p) {
         if ($script:Lectura) { Mostrar-LecturaFondo } else { Refrescar-Estado }
     }
     # Juegos nuevos que encontro la lectura de fondo
-    if (($p -in $PagAjustes) -and $script:Leido -and (-not $script:Ocupado) -and ($script:JuegosNuevos -gt 0)) {
-        $nn = $script:JuegosNuevos; $script:JuegosNuevos = 0
-        Aplicar-ListaActiva $true $true
-        if (-not $script:Ocupado) { $ui.Estado.Text = (Con-Enie ('Se sumaron ' + $nn + ' juegos nuevos instalados a tu lista.')) }
-    }
+    if (($p -in $PagAjustes) -and $script:Leido -and ($script:JuegosNuevos -gt 0)) { $progTimer.Start() }
 }
 
 # Opciones "Desactualizada" (aplicadas con una version vieja): iconito ! amarillo al lado del nombre de su pagina en el menu.
@@ -9487,11 +9464,7 @@ $lecturaTimer.Add_Tick({
         $script:DespuesLectura = $null
         if ($f) { & $f }
         # Despues de aplicar (lectura solo de lo que cambiaste) no se aplica nada mas por su cuenta
-        if (($script:JuegosNuevos -gt 0) -and (-not $script:Ocupado) -and (-not $script:UltLecturaSolo)) {
-            $nn = $script:JuegosNuevos; $script:JuegosNuevos = 0
-            Aplicar-ListaActiva $true $true
-            if (-not $script:Ocupado) { $ui.Estado.Text = (Con-Enie ('Se sumaron ' + $nn + ' juegos nuevos instalados a tu lista.')) }
-        }
+        if (($script:JuegosNuevos -gt 0) -and (-not $script:UltLecturaSolo)) { $progTimer.Start() }
     }
 })
 
@@ -9614,8 +9587,8 @@ function Aplicar-Lectura($s) {
     try { Actualizar-Viejos } catch { }
     # Eso solo con la lectura entera: despues de aplicar algo no se pone a actualizar otras cosas por su cuenta
     if (-not $solo) {
-        $script:ProgViejos = @($viejos | Where-Object { $_ -in 'Gaming|afi', 'Gaming|ram', 'Gaming|tr', 'Gaming|dtk', 'Gaming|foc', 'Gaming|vpf' })
-        if (($script:ProgViejos.Count -gt 0) -and (-not $script:ProgActualizados)) { $progTimer.Start() }
+        $script:ProgViejos = @(Viejas-Solas $viejos)
+        if ((($script:ProgViejos.Count -gt 0) -and (-not $script:ProgActualizados)) -or ($script:JuegosNuevos -gt 0)) { $progTimer.Start() }
     }
     if (Test-Path -LiteralPath $script:FondoAvisoRuta) { $avisoTimer.Start() }
 }
@@ -9644,32 +9617,64 @@ $avisoTimer.Add_Tick({
     try { [void](Mostrar-AvisoFondo) } catch { }
 })
 
-# Actualiza los programitas viejos apenas la app queda libre (sin carteles abiertos ni otra tarea corriendo).
-# Una vez por sesion: si fallara, no queda en un bucle; la tarjeta sigue diciendo "Desactualizada".
+# Opciones "Desactualizada" (las puso una version anterior de Brio) que se actualizan solas al abrir: todas menos las que necesitan
+# algo tuyo, que siguen con el aviso amarillo hasta que las apliques: drivers que faltan, las que eligen de una lista (apps,
+# servicios, inicio, drivers viejos) y las que borran partes de Windows sin vuelta atras.
+function Viejas-Solas($viejas) {
+    return @($viejas | Where-Object {
+        ($_ -like 'Debloat|*' -or $_ -like 'Gaming|*') -and (-not $script:DrvFalta.ContainsKey($_)) -and (-not $script:NoDisp.ContainsKey($_)) -and
+        (-not $SinVuelta.Contains($_)) -and ($_ -notin 'Debloat|ini', 'Debloat|db', 'Debloat|rsv', 'Debloat|dold', 'Debloat|dball')
+    })
+}
+
+# Las copias de los scripts que usa la tarea BrioJuegos (suma tus juegos nuevos con Brio cerrado) se ponen al dia si Brio se actualizo
+function Juegos-Auto-Refrescar {
+    $d = Join-Path $BrioDir 'juegos'
+    if (-not (Test-Path -LiteralPath (Join-Path $d 'autojuegos.ps1'))) { return }
+    foreach ($par in @(@($Rutas.Comun, 'Comun.ps1'), @($Rutas.Gaming, 'Gaming.ps1'))) {
+        $x = Join-Path $d $par[1]
+        if ((-not (Test-Path -LiteralPath $x)) -or ((Get-FileHash -LiteralPath $par[0]).Hash -ne (Get-FileHash -LiteralPath $x).Hash)) { Copy-Item -LiteralPath $par[0] -Destination $x -Force -ErrorAction SilentlyContinue }
+    }
+}
+
+# Apenas termina de leer Windows y la app queda libre (sin carteles abiertos ni otra tarea corriendo), en una sola pasada:
+#  - las opciones Desactualizadas se aplican de nuevo con la version de ahora (una vez por sesion: si fallara, no queda en un bucle
+#    y la tarjeta sigue diciendo "Desactualizada")
+#  - si se instalaron juegos desde la ultima vez, las opciones activas con lista de juegos se vuelven a aplicar con la lista nueva
 $script:ProgActualizados = $false
 $progTimer = New-Object Windows.Threading.DispatcherTimer
-$progTimer.Interval = [TimeSpan]::FromSeconds(2)
+$progTimer.Interval = [TimeSpan]::FromMilliseconds(500)
 $progTimer.Add_Tick({
     if ($script:Ocupado -or $script:Lectura -or ($win.OwnedWindows.Count -gt 0)) { return }
     $progTimer.Stop()
-    if ($script:ProgActualizados -or ($script:ProgViejos.Count -eq 0)) { return }
-    $script:ProgActualizados = $true
-    $v = @{}
-    foreach ($k in $script:ProgViejos) { $v['XR_' + ($k -split '\|')[1]] = 'S' }
-    if ($v.ContainsKey('XR_afi')) {
-        $L = Leer-Listas
-        $jug = @(Procesos-De (Cat-Juegos) $L.juegos); $fon = @(Procesos-De $AfiFondoCat $L.fondo)
-        if ($jug.Count -eq 0) { $v.Remove('XR_afi') } else { $v['AFIAPP'] = '1'; $v['AFIJ'] = ($jug -join ','); if ($fon.Count -gt 0) { $v['AFIF'] = ($fon -join ',') } }
+    try { Juegos-Auto-Refrescar } catch { }
+    $v = @{ Debloat = @{}; Gaming = @{} }
+    $hoy = @()
+    if ((-not $script:ProgActualizados) -and ($script:ProgViejos.Count -gt 0)) {
+        $script:ProgActualizados = $true
+        $hoy = @($script:ProgViejos)
+        foreach ($k in $hoy) { $pg, $id = $k -split '\|'; $v[$pg]['XR_' + $id] = 'S' }
     }
-    # La velocidad del puntero se vuelve a aplicar con la base que elegiste
-    if ($v.ContainsKey('XR_vpf')) {
-        $pb = 0; foreach ($l in @(Get-Content -LiteralPath (Join-Path $BrioDir 'puntero.cfg') -ErrorAction SilentlyContinue)) { if ($l -match '^base=(\d+)\s*$') { $pb = [int]$Matches[1] } }
-        if ($pb -ge 1) { $v['PTRBASE'] = [string]$pb } else { $v.Remove('XR_vpf') }
+    $nn = $script:JuegosNuevos; $script:JuegosNuevos = 0
+    if ($nn -gt 0) { foreach ($id in (Listas-Activas @('pri', 'afi', 'qos', 'fso'))) { $v.Gaming['XR_' + $id] = 'S' } }
+    # Cada una con su lista de juegos o su dato guardado; si le falta (lista vacia, sin velocidad base), no se toca
+    Vars-Listas $v.Gaming $false
+    $tareas = @()
+    foreach ($pg in 'Debloat', 'Gaming') {
+        $c = @($v[$pg].Keys | Where-Object { $_ -like 'XR_*' }).Count
+        if ($c -gt 0) { $tareas += [pscustomobject]@{ Nombre = $(if ($pg -eq 'Debloat') { 'Debloat y privacidad' } else { 'Zona gamer' }); Ruta = $Rutas[$pg]; Vars = $v[$pg]; Cambios = $c; Visible = $false; Tipo = 'auto' } }
     }
-    if ($v.Count -eq 0) { return }
-    $ui.Estado.Text = (Con-Enie 'Actualizando los programas de Brio en segundo plano: ahora corren todos juntos en uno solo, BrioFondo...')
-    $script:HerrTitulo = 'Programas de Brio actualizados'
-    Correr @([pscustomobject]@{ Nombre = 'Programas de Brio'; Ruta = $Rutas.Gaming; Vars = $v; Cambios = $v.Keys.Where({ $_ -like 'XR_*' }).Count; Visible = $false; Tipo = 'herroculta' }) $false 'Actualizando los programas de Brio'
+    $nv = @($hoy | Where-Object { $v[($_ -split '\|')[0]]['XR_' + ($_ -split '\|')[1]] -eq 'S' }).Count
+    if ($tareas.Count -eq 0) {
+        if ($nn -gt 0) { $ui.Estado.Text = [string]::Format((Con-Enie 'Se sumaron {0} juegos nuevos instalados a tus listas.'), $nn) }
+        return
+    }
+    $partes = @()
+    if ($nv -gt 0) { $partes += [string]::Format((Con-Enie 'Listo: se actualizaron solas {0} opciones que estaban Desactualizadas.'), $nv) }
+    if ($nn -gt 0) { $partes += [string]::Format((Con-Enie 'Se sumaron {0} juegos nuevos instalados a tus listas y ya se aplicaron.'), $nn) }
+    $tit = $(if ($nv -gt 0) { 'Actualizando lo que estaba Desactualizado' } else { 'Aplicando tus juegos nuevos' })
+    Correr $tareas $false $tit
+    if ($script:Corrida) { $script:Corrida.Aviso = ($partes -join ' ') }
 })
 
 # ------------------------------------------------------------
@@ -10385,7 +10390,7 @@ function Terminar-Corrida {
     if ($script:Pagina -eq 'Herr') { try { Actualizar-Cuentas $true } catch { } } else { $script:SinClave = $null }
     Limpiar-Variables
     # Si solo se actualizo la lista de juegos, no se tocan las casillas que tengas marcadas
-    if ((-not $script:Corrida) -or ($script:Corrida.Tipo -ne 'lista')) {
+    if ((-not $script:Corrida) -or ($script:Corrida.Tipo -notin 'lista', 'auto')) {
         foreach ($p in 'Debloat', 'Gaming') { foreach ($cb in $Casillas[$p].Values) { $cb.IsChecked = $false } }
     }
     $alTerminar = {
@@ -10407,6 +10412,12 @@ function Terminar-Corrida {
         if ($C.Tipo -eq 'lista') {
             if ($C.Fallos -gt 0) { Avisar 'Tu lista de juegos' ('Se guardo, pero ' + $C.Fallos + ' cambios fallaron al aplicarla (mira la carpeta de logs).') }
             else { $ui.Estado.Text = (Con-Enie 'Listo: tu lista nueva ya esta aplicada, sin reiniciar.') }
+            return
+        }
+        # Lo que Brio actualizo solo al abrir (Desactualizadas y juegos nuevos): sin cartel si salio bien, solo el aviso de abajo
+        if ($C.Tipo -eq 'auto') {
+            if ($C.Fallos -gt 0) { Avisar 'Actualizacion automatica' ([string]::Format((Con-Enie 'Brio volvio a aplicar solo lo que estaba Desactualizado o usa tus listas de juegos, pero {0} cambios fallaron (mira la carpeta de logs). Lo que fallo sigue con el aviso amarillo.'), $C.Fallos)) }
+            else { $ui.Estado.Text = ([string]$C.Aviso + $(if ($C.PideReinicio) { ' ' + (Con-Enie 'Algunos cambios terminan de aplicarse al reiniciar la PC.') } else { '' })) }
             return
         }
         if ($C.Tipo -eq 'herroculta') {
@@ -10932,22 +10943,30 @@ function Aplicar-Seleccion([string]$perfil = '') {
     $vG = @{}
     foreach ($id in $selG) { $vG['XR_' + $id] = 'S' }
     if (($selG -contains 'pri') -or ($selG -contains 'afi') -or ($selG -contains 'qos')) {
-        # Prioridad alta, afinidad y prioridad de red usan la misma lista de juegos guardada
+        # Prioridad alta, afinidad y prioridad de red: cada una con su propia lista de juegos guardada
         $L = Leer-Listas
-        $jug = @(Procesos-De (Cat-Juegos) $L.juegos)
-        if ($jug.Count -eq 0) {
-            if (-not (Editar-Juegos $false)) { return }
-            $L = Leer-Listas
-            $jug = @(Procesos-De (Cat-Juegos) $L.juegos)
-            if ($jug.Count -eq 0) { Avisar 'Tus juegos' 'No elegiste ningun juego. Elegi al menos uno o desmarca "Prioridad alta", "Afinidad" y "Prioridad de red".'; return }
+        $jugDe = @{}
+        foreach ($k in @($JuegosOpc.Keys | Where-Object { $selG -contains $_ })) {
+            $jug = @(Procesos-De (Cat-Juegos) $L[$k])
+            if ($jug.Count -eq 0) {
+                if (-not (Editar-Juegos $k $false)) { return }
+                $L = Leer-Listas
+                $jug = @(Procesos-De (Cat-Juegos) $L[$k])
+                if ($jug.Count -eq 0) { Avisar $JuegosOpc[$k].Titulo $JuegosOpc[$k].Vacia; return }
+            }
+            $jugDe[$k] = $jug
         }
         $fon = @(Procesos-De $AfiFondoCat $L.fondo)
-        if (($null -eq $L.juegos) -or ($null -eq $L.fondo)) { Guardar-Listas $jug $fon }
-        if ($selG -contains 'pri') { $vG['PRIOJ'] = ($jug -join ','); $vG['PRIOSYNC'] = '1' }
-        if ($selG -contains 'qos') { $vG['QOSJ'] = ($jug -join ',') }
+        # La lista que nunca elegiste queda guardada con los juegos que se aplicaron
+        $guardar = $false
+        foreach ($k in $jugDe.Keys) { if ($null -eq $L[$k]) { $L[$k] = $jugDe[$k]; $guardar = $true } }
+        if ($null -eq $L.fondo) { $L.fondo = $fon; $guardar = $true }
+        if ($guardar) { Guardar-Listas $L }
+        if ($selG -contains 'pri') { $vG['PRIOJ'] = ($jugDe.pri -join ','); $vG['PRIOSYNC'] = '1' }
+        if ($selG -contains 'qos') { $vG['QOSJ'] = ($jugDe.qos -join ',') }
         if ($selG -contains 'afi') {
             $vG['AFIAPP'] = '1'
-            $vG['AFIJ'] = ($jug -join ',')
+            $vG['AFIJ'] = ($jugDe.afi -join ',')
             if ($fon.Count -gt 0) { $vG['AFIF'] = ($fon -join ',') }
         }
     }
