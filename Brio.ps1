@@ -572,7 +572,7 @@ $TitulosCortos = @{
     'Debloat|ofb' = 'Apagar la precarga de Office'; 'Debloat|do' = 'No compartir actualizaciones'; 'Debloat|wud' = 'Sin drivers por Windows Update'
     'Debloat|wup' = 'Pausar actualizaciones por mas tiempo'; 'Debloat|wus' = 'Apagar Windows Update'; 'Debloat|str' = 'Apagar instalaciones de la Store'
     'Debloat|nvx' = 'Apagar extras y telemetria de NVIDIA'; 'Debloat|nvt' = 'Quitar el icono de NVIDIA'; 'Debloat|upd' = 'Actualizadores de navegadores en manual'
-    'Debloat|tsk' = 'Apagar tareas de diagnostico'; 'Debloat|fsb' = 'Menos escrituras en disco'; 'Debloat|sud' = 'Programas de inicio sin espera'
+    'Debloat|tsk' = 'Apagar tareas de diagnostico'; 'Debloat|fsb' = 'Menos escrituras en disco'; 'Debloat|resv' = 'Apagar el almacenamiento reservado'; 'Debloat|sud' = 'Programas de inicio sin espera'
     'Debloat|thm' = 'Iconos en vez de miniaturas'; 'Debloat|old' = 'Quitar componentes viejos'; 'Debloat|usv' = 'Apagar servicios de usuario'
     'Debloat|tkb' = 'Apagar cuentas web'; 'Debloat|cdps' = 'Apagar Dispositivos conectados'
     'Debloat|dold' = 'Borrar apps antiguas'; 'Debloat|dball' = 'Borrar apps modernas'; 'Debloat|rbs' = 'Borrar respaldos de actualizaciones'
@@ -1071,6 +1071,8 @@ $Chequeos = @{
     'Debloat|rpo'   = { (Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\SystemRestore' 'DisableSR') -eq 1 }
     'Debloat|bl'    = { (Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\BitLocker' 'PreventDeviceEncryption') -eq 1 }
     'Debloat|hib'   = { (Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\Power' 'HibernateEnabled') -eq 0 }
+    # El estado lo da DISM (no hay una clave de registro fiable). Sin el comando (Windows 10 viejo) queda sin leer
+    'Debloat|resv'  = { ([string](Get-WindowsReservedStorageState -ErrorAction Stop).ReservedStorageState) -eq 'Disabled' }
     'Debloat|rc'    = { (Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsAI' 'DisableAIDataAnalysis') -eq 1 }
     # v1.0.13: las opciones que se dividieron leen cada una solo sus claves (si tenias aplicada la opcion grande, salen todas aplicadas)
     # v1.0.15: sonidos y sonido de inicio otra vez juntos. Con los sonidos silenciados y el de inicio todavia prendido (lo aplicaste
@@ -1110,7 +1112,12 @@ $Chequeos = @{
     'Debloat|do'    = { (Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeliveryOptimization' 'DODownloadMode') -eq 0 }
     'Debloat|wud'   = { (Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate' 'ExcludeWUDriversInQualityUpdate') -eq 1 }
     'Debloat|wup'   = { (Leer-Reg 'HKLM:\SOFTWARE\Microsoft\WindowsUpdate\UX\Settings' 'FlightSettingsMaxPauseDays') -eq 7300 }
-    'Debloat|ad'    = { ((Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager' 'SystemPaneSuggestionsEnabled') -eq 0) -and ((Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo' 'Enabled') -eq 0) }
+    # Aplicada antes de v1.0.16 (sin lo que suma tiny11: instalar apps desde la web y los avisos de la cuenta): Desactualizada, asi se pone al dia
+    'Debloat|ad'    = {
+        if (((Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager' 'SystemPaneSuggestionsEnabled') -ne 0) -or ((Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo' 'Enabled') -ne 0)) { return $false }
+        if (((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\PushToInstall' 'DisablePushToInstall') -ne 1) -or ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent' 'DisableConsumerAccountStateContent') -ne 1)) { return 'vieja' }
+        $true
+    }
     'Debloat|bng'   = { ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search' 'DisableWebSearch') -eq 1) -and ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search' 'EnableDynamicContentInWSB') -eq 0) }
     'Debloat|sv'    = { ((Leer-Svc 'MapsBroker') -eq 4) -and ((Leer-Svc 'WerSvc') -eq 4) }
     'Debloat|rmin'  = { (Leer-Svc 'Spooler') -eq 4 }
@@ -3576,6 +3583,7 @@ $Advertencias = @{
     'Gaming|mi'    = 'Si cambia algo, borra Riot Vanguard y cierra Riot (lo reinstalas abriendo el cliente de Riot). REINICIA LA PC SIN FALTA antes de volver a instalar Vanguard (o abrir VALORANT o LoL): si lo instalas sin reiniciar pueden salir errores y bucles de instalacion.'
     'Gaming|vbs'   = 'Deja de andar WSL, Docker, Hyper-V y las maquinas virtuales. Puede que tengas que configurar de nuevo el PIN, la huella o la cara: asegurate de saber tu contrasena. Si cambia algo, borra Riot Vanguard. REINICIA LA PC SIN FALTA antes de volver a instalar Vanguard (o abrir VALORANT o LoL): si lo instalas sin reiniciar pueden salir errores y bucles de instalacion.'
     'Gaming|spc'   = 'BAJA MUCHO LA SEGURIDAD: un programa o una pagina web maliciosa podria leer contrasenas y otros datos de la memoria. Usalo solo en una PC para jugar, sin datos importantes, y restablecelo si la vas a usar para otra cosa.'
+    'Debloat|resv' = 'Si el disco se llena, una actualizacion grande puede no entrar hasta que liberes espacio.'
 }
 
 # Avisos de la tarjeta para opciones que pueden dar problemas con aparatos conectados (no impiden "Marcar solo seguras"):
@@ -4129,7 +4137,7 @@ $OrdenOpc = @{
         # Efectos visuales y fluidez
         'fx', 'trn', 'thm', 'rap', 'sud',
         # Almacenamiento y memoria
-        'mc', 'hib', 'fsb',
+        'mc', 'hib', 'resv', 'fsb',
         # Actualizaciones y Store: lo que descarga en medio de una partida primero; lo peligroso al final
         'do', 'su', 'wud', 'wup', 'wus', 'str', 'msx',
         # Servicios y funciones: lo comun y seguro primero, los extremos al final

@@ -25,6 +25,12 @@ Hace: turns off hibernation and Fast Startup (which leaves Windows half-hibernat
 Favor: frees several GB of disk and every shutdown is complete, with fewer weird errors.
 Contra: turning the PC on from off takes a few more seconds. On a laptop, if the battery runs out the PC shuts down and you lose what you had open.
 
+[Debloat resv]
+Titulo: Disable reserved storage
+Hace: turns off the space Windows sets aside on the disk to install updates (about 7 GB) and frees it for you.
+Favor: you gain about 7 GB of disk, which you notice on a small SSD.
+Contra: if the disk is almost full, a big update may not have room to install until you free up space.
+
 [Debloat mc]
 Titulo: Turn on memory compression
 Hace: turns on memory compression: when RAM fills up, Windows compresses what isn't being used and keeps it in RAM instead of sending it to disk (page file). If SysMain was off it turns it on, because compression needs it.
@@ -147,9 +153,9 @@ Contra: if you leave it paused for a long time, you miss security patches.
 
 [Debloat ad]
 Titulo: Remove ads and suggestions
-Hace: removes ads, the advertising ID, suggested apps and the ones Microsoft and the manufacturer install on their own, Start recommendations and personalized offers.
+Hace: removes ads, the advertising ID, suggested apps and the ones Microsoft and the manufacturer install on their own, Start recommendations, your Microsoft account notices and personalized offers. It also blocks Store apps from being installed on this PC from the web and, if your PC doesn't meet the Windows 11 requirements, removes the requirements-not-met notice.
 Favor: a cleaner Start and no more new apps showing up on their own.
-Contra: Start no longer shows recommendations or your most used apps.
+Contra: Start no longer shows recommendations or your most used apps. You also can't send Store apps to this PC from the web or from another device.
 
 [Debloat bng]
 Titulo: Remove Bing and web search from Start

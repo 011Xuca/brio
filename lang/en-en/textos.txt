@@ -5449,8 +5449,8 @@ es: Los mensajes, llamadas y fotos del celular en la PC. Si la quitas: se pierde
 en: Your phone's messages, calls and photos on the PC. If you remove it: you lose that.
 es: Cortana, el asistente viejo que Microsoft cerro. Si la quitas: no perdes nada, ya no funciona.
 en: Cortana, the old assistant Microsoft shut down. If you remove it: you lose nothing, it no longer works.
-es: El Outlook nuevo, que reemplazo a Correo y Calendario. Si la quitas: tu correo sigue en internet.
-en: The new Outlook, which replaced Mail and Calendar. If you remove it: your email is still online.
+es: El Outlook nuevo, que reemplazo a Correo y Calendario. Si la quitas: tu correo sigue en internet y Windows Update no la vuelve a instalar sola.
+en: The new Outlook, which replaced Mail and Calendar. If you remove it: your email is still online and Windows Update doesn't reinstall it on its own.
 es: Paint 3D, que Microsoft saco de la Store. Si la quitas: el Paint comun sigue.
 en: Paint 3D, which Microsoft pulled from the Store. If you remove it: regular Paint stays.
 es: La Grabadora de sonido. Si la quitas: no podes grabar audio con Windows.
@@ -5672,3 +5672,6 @@ es: tenes Edge otra vez, por ejemplo si una pagina o un programa te lo pide.
 en: you have Edge again, for example if a website or a program asks for it.
 es: Edge vuelve a abrirse solo y a correr de fondo, como viene en Windows.
 en: Edge opens on its own and runs in the background again, as it comes with Windows.
+# v1.0.16: lo que suma tiny11 (almacenamiento reservado)
+es: Si el disco se llena, una actualizacion grande puede no entrar hasta que liberes espacio.
+en: If the disk fills up, a big update may not fit until you free up space.
