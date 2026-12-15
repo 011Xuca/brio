@@ -222,7 +222,7 @@ $Elegibles = @{
         (Elegible 'SpotifyAB.SpotifyMusic' '' 'Spotify, para escuchar musica. Si la quitas: la podes volver a bajar de la Store.' -uso 'muchos'),
         (Elegible 'Microsoft.YourPhone' '' 'Los mensajes, llamadas y fotos del celular en la PC. Si la quitas: se pierde eso.' -uso 'poco'),
         (Elegible 'Microsoft.549981C3F5F10' '' 'Cortana, el asistente viejo que Microsoft cerro. Si la quitas: no perdes nada, ya no funciona.' -uso 'cerrada'),
-        (Elegible 'Microsoft.OutlookForWindows' '' 'El Outlook nuevo, que reemplazo a Correo y Calendario. Si la quitas: tu correo sigue en internet.' -uso 'poco'),
+        (Elegible 'Microsoft.OutlookForWindows' '' 'El Outlook nuevo, que reemplazo a Correo y Calendario. Si la quitas: tu correo sigue en internet y Windows Update no la vuelve a instalar sola.' -uso 'poco'),
         (Elegible 'Microsoft.MSPaint' '' 'Paint 3D, que Microsoft saco de la Store. Si la quitas: el Paint comun sigue.' -uso 'cerrada'),
         (Elegible 'Microsoft.WindowsSoundRecorder' '' 'La Grabadora de sonido. Si la quitas: no podes grabar audio con Windows.' -uso 'poco'),
         (Elegible 'Microsoft.Microsoft3DViewer' '' 'El visor de modelos 3D. Si la quitas: no podes abrir archivos 3D con Windows.' -uso 'cerrada'),
@@ -1634,6 +1634,13 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
                 elseif (($p -ne 'EDGE') -and ($ahoraTodas -notcontains $p)) { $borradas += $p }
             }
         }
+        # v1.0.16 (de tiny11): que el Outlook nuevo no vuelva solo. Windows Update lo instala con la tarea OutlookUpdate del Orquestador:
+        # se marca como hecha (sin borrarla). La Store y Windows Update siguen andando y Outlook se puede volver a bajar de la Store.
+        if ((@($lista) -contains 'Microsoft.OutlookForWindows') -and ($ahoraTodas -notcontains 'Microsoft.OutlookForWindows')) {
+            foreach ($ou in 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Orchestrator\UScheduler\OutlookUpdate', 'HKLM\SOFTWARE\Microsoft\WindowsUpdate\Orchestrator\UScheduler_Oobe\OutlookUpdate') {
+                if (Test-Path -LiteralPath ('Registry::' + $ou)) { Reg-Set $ou 'workCompleted' 'REG_DWORD' '1' }
+            }
+        }
         if ($borradas.Count -gt 0) {
             $archApps = Join-Path $env:ProgramData 'Brio\apps_borradas.txt'
             try {
@@ -2720,6 +2727,39 @@ $ListaOpciones = @(
         }
     },
     @{
+        # v1.0.16 (de tiny11): el espacio que Windows aparta para instalar actualizaciones. Se apaga con DISM, sin reiniciar.
+        # Con una actualizacion a medio instalar Windows no deja apagarlo: hay que reiniciar y volver a aplicar.
+        Id = 'resv'; Seccion = 'ALMACENAMIENTO Y MEMORIA'
+        Q = '- Desea apagar el almacenamiento reservado? (Libera unos 7 GB que Windows aparta para las actualizaciones)'
+        Hace = 'apaga el espacio que Windows aparta en el disco para instalar actualizaciones (unos 7 GB) y te lo deja libre.'
+        Favor = 'ganas unos 7 GB de disco, que se notan en un SSD chico.'
+        Contra = 'si el disco esta casi lleno, una actualizacion grande puede no tener lugar para instalarse hasta que liberes espacio.'
+        S = {
+            Opt-Ini 'Almacenamiento reservado'
+            $okRv = $false
+            try { Set-WindowsReservedStorageState -State Disabled -ErrorAction Stop | Out-Null; $okRv = $true } catch { }
+            if (-not $okRv) {
+                & dism.exe /Online /English /Set-ReservedStorageState /State:Disabled 2>&1 | Out-Null
+                $okRv = ($LASTEXITCODE -eq 0)
+            }
+            $estRv = ''; try { $estRv = [string](Get-WindowsReservedStorageState -ErrorAction Stop).ReservedStorageState } catch { }
+            Res ($okRv -and ($estRv -ne 'Enabled')) 'almacenamiento reservado apagado'
+            if (-not $okRv) { Say '  Si Windows esta instalando una actualizacion, no deja apagarlo: reinicia la PC y volve a aplicar esta opcion.' 'Yellow' }
+            Opt-Fin 'Almacenamiento reservado apagado'
+        }
+        R = {
+            Opt-Ini 'Almacenamiento reservado (restaurar)'
+            $okRv = $false
+            try { Set-WindowsReservedStorageState -State Enabled -ErrorAction Stop | Out-Null; $okRv = $true } catch { }
+            if (-not $okRv) {
+                & dism.exe /Online /English /Set-ReservedStorageState /State:Enabled 2>&1 | Out-Null
+                $okRv = ($LASTEXITCODE -eq 0)
+            }
+            Res $okRv 'almacenamiento reservado prendido'
+            Opt-Fin 'Almacenamiento reservado restaurado'
+        }
+    },
+    @{
         Id = 'mc'; Seccion = 'ALMACENAMIENTO Y MEMORIA'
         Q = '- Desea activar la compresion de memoria? (Viene prendida en Windows; sirve sobre todo con 8 GB de RAM o menos)'
         Hace = 'activa la compresion de memoria: cuando la RAM se llena, Windows comprime lo que no se esta usando y lo deja en la RAM, en vez de mandarlo al disco (archivo de paginacion). Si SysMain estaba apagado lo prende, porque la compresion lo necesita.'
@@ -3164,9 +3204,9 @@ $ListaOpciones = @(
         # v1.0.13: "Anuncios, sugerencias y Bing" se dividio en ad (anuncios y sugerencias) y bng (Bing y busqueda web)
         Id = 'ad'; Seccion = 'INTERFAZ Y COMODIDAD'
         Q = '- Desea quitar anuncios y sugerencias? (Inicio, pantalla de bloqueo y Configuracion; sin apps que se instalan solas)'
-        Hace = 'quita anuncios, el ID de publicidad, apps sugeridas y las que instalan solas Microsoft y el fabricante, las recomendaciones del Inicio y las ofertas personalizadas.'
+        Hace = 'quita anuncios, el ID de publicidad, apps sugeridas y las que instalan solas Microsoft y el fabricante, las recomendaciones del Inicio, los avisos de tu cuenta de Microsoft y las ofertas personalizadas. Tambien bloquea que te instalen apps de la Store en esta PC desde la web y, si tu PC no cumple los requisitos de Windows 11, saca el aviso de requisitos no cumplidos.'
         Favor = 'Inicio mas limpio y ya no aparecen apps nuevas por su cuenta.'
-        Contra = 'el Inicio ya no muestra recomendaciones ni las apps que mas usas.'
+        Contra = 'el Inicio ya no muestra recomendaciones ni las apps que mas usas. Tampoco podes mandar apps de la Store a esta PC desde la web o desde otro dispositivo.'
         S = {
             Opt-Ini 'Anuncios y sugerencias'
             Reg-Set 'HKCU\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo' 'Enabled' 'REG_DWORD' '0'
@@ -3180,6 +3220,15 @@ $ListaOpciones = @(
             Reg-Set 'HKCU\Software\Microsoft\Windows\CurrentVersion\Privacy' 'TailoredExperiencesWithDiagnosticDataEnabled' 'REG_DWORD' '0'
             Reg-Set 'HKCU\Control Panel\International\User Profile' 'HttpAcceptLanguageOptOut' 'REG_DWORD' '1'
             Reg-Set 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'Start_TrackProgs' 'REG_DWORD' '0'
+            # v1.0.16, lo que suma tiny11: avisos de la cuenta (OneDrive, Microsoft 365), apps que te mandan desde la web y la lista guardada de apps sugeridas
+            Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent' 'DisableConsumerAccountStateContent' 'REG_DWORD' '1'
+            Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\PushToInstall' 'DisablePushToInstall' 'REG_DWORD' '1'
+            Reg-Set 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager' 'FeatureManagementEnabled' 'REG_DWORD' '0'
+            $sugK = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager\SuggestedApps'
+            if (Test-Path -LiteralPath $sugK) { Remove-Item -LiteralPath $sugK -Recurse -Force -ErrorAction SilentlyContinue; Res (-not (Test-Path -LiteralPath $sugK)) 'borrada la lista guardada de apps sugeridas' }
+            # El aviso "No se cumplen los requisitos del sistema" (escritorio y Configuracion): solo aparece en PCs no compatibles; en las demas no cambia nada
+            Reg-Set 'HKCU\Control Panel\UnsupportedHardwareNotificationCache' 'SV1' 'REG_DWORD' '0'
+            Reg-Set 'HKCU\Control Panel\UnsupportedHardwareNotificationCache' 'SV2' 'REG_DWORD' '0'
             Opt-Fin 'Anuncios y sugerencias quitados'
         }
         R = {
@@ -3194,6 +3243,13 @@ $ListaOpciones = @(
             Reg-Set 'HKCU\Software\Microsoft\Windows\CurrentVersion\Privacy' 'TailoredExperiencesWithDiagnosticDataEnabled' 'REG_DWORD' '1'
             Reg-Set 'HKCU\Control Panel\International\User Profile' 'HttpAcceptLanguageOptOut' 'REG_DWORD' '0'
             Reg-Set 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'Start_TrackProgs' 'REG_DWORD' '1'
+            Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent' 'DisableConsumerAccountStateContent'
+            Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\PushToInstall' 'DisablePushToInstall'
+            # Sin el valor, Windows usa el suyo (no siempre es 1, por eso no se escribe)
+            Reg-Del 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager' 'FeatureManagementEnabled'
+            # Sin los valores, Windows vuelve a calcular si tu PC cumple los requisitos
+            Reg-Del 'HKCU\Control Panel\UnsupportedHardwareNotificationCache' 'SV1'
+            Reg-Del 'HKCU\Control Panel\UnsupportedHardwareNotificationCache' 'SV2'
             Opt-Fin 'Anuncios y sugerencias restaurados'
         }
     },
