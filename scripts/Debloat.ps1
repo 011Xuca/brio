@@ -11,7 +11,7 @@
 
 # Opciones que necesitan reiniciar para aplicarse. Solo se pide reiniciar si alguna de estas cambio algo de verdad.
 # Las opciones que salieron de dividir una que pedia reiniciar (ad -> bng, pv -> pvu...pvm) lo siguen pidiendo igual.
-$ReinDebloat = @('av', 'rc', 'ad', 'bng', 'sv', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'ms_acc', 'al', 'cta', 'llm', 'dvm')
+$ReinDebloat = @('av', 'rc', 'ad', 'bng', 'sv', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'ms_acc', 'al', 'cta', 'llm', 'dvm', 'svh', 'mvf', 'fab')
 
 # Tareas de telemetria (opcion "Reducir la telemetria")
 $TareasTelemetria = @(
@@ -52,7 +52,51 @@ $TareasExtra = @(
     '\Microsoft\Windows\Location\Notifications',
     '\Microsoft\Windows\Location\WindowsActionDialog',
     '\Microsoft\Windows\Mobile Broadband Accounts\MNO Metadata Parser',
-    '\Microsoft\Windows\PI\Sqm-Tasks'
+    '\Microsoft\Windows\PI\Sqm-Tasks',
+    # v1.0.17: las que sumo Windows 11 (uso de funciones, energia "sustentable", avisos de opinion y de recuperar la cuenta, diagnosticos y la prueba de rendimiento).
+    # A proposito no van las copias de seguridad (AppListBackup, CloudRestore), la limpieza del disco, la hora ni Windows Update.
+    '\Microsoft\Windows\Flighting\FeatureConfig\UsageDataFlushing',
+    '\Microsoft\Windows\Flighting\FeatureConfig\UsageDataReceiver',
+    '\Microsoft\Windows\Flighting\FeatureConfig\UsageDataReporting',
+    '\Microsoft\Windows\Flighting\FeatureConfig\GovernedFeatureUsageProcessing',
+    '\Microsoft\Windows\Sustainability\PowerGridForecastTask',
+    '\Microsoft\Windows\Sustainability\SustainabilityTelemetry',
+    '\Microsoft\Windows\AccountHealth\RecoverabilityToastTask',
+    '\Microsoft\Windows\PerformanceTrace\ShowFeedbackToast',
+    '\Microsoft\Windows\PerformanceTrace\WhesvcToast',
+    '\Microsoft\Windows\Diagnosis\Scheduled',
+    '\Microsoft\Windows\Diagnosis\RecommendedTroubleshootingScanner',
+    '\Microsoft\Windows\Diagnosis\UnexpectedCodepath',
+    '\Microsoft\Windows\Maintenance\WinSAT',
+    '\Microsoft\Windows\Printing\EduPrintProv',
+    '\Microsoft\Windows\Device Information\Device User'
+)
+
+# Directivas (las mismas de gpedit.msc, sirven tambien en Windows Home) que sacan trabajo de fondo: opcion "gpo".
+# Nombres y valores revisados contra las plantillas de Windows (C:\Windows\PolicyDefinitions).
+$Directivas = @(
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat', 'AITEnable', '0'),                                  # telemetria de los programas que abris
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat', 'DisableUAR', '1'),                                 # Grabacion de acciones de usuario
+    # Windows 11 24H2 o mas nuevo: anota que funciones, archivos y claves usa cada programa y lo que cambia cada instalador
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat', 'DisableAPISampling', '1'),
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat', 'DisableApplicationFootprint', '1'),
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat', 'DisableInstallTracing', '1'),
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat', 'DisableApplicationInboxDependencyData', '1'),
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer', 'DisableFileExplorerPrelaunch', '1'),                       # la ventana del Explorador que Windows 11 deja abierta de antemano en la RAM
+    @('HKLM\SOFTWARE\Policies\Microsoft\SQMClient\Windows', 'CEIPEnable', '0'),                                 # Programa de mejora de la experiencia
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy', 'LetAppsActivateWithVoice', '2'),                  # apps escuchando el microfono por una palabra clave
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy', 'LetAppsActivateWithVoiceAboveLock', '2'),         # lo mismo con la PC bloqueada
+    @('HKLM\SOFTWARE\Policies\Microsoft\Speech', 'AllowSpeechModelUpdate', '0'),                                # bajar modelos de voz
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\System', 'EnableFontProviders', '0'),                           # bajar fuentes de internet
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search', 'PreventIndexOnBattery', '1'),                 # indexar archivos a bateria
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\ScheduledDiagnostics', 'EnabledExecution', '0'),                # mantenimiento programado del Solucionador de problemas
+    # Diagnostico de fugas de memoria (RADAR): analiza la memoria de los juegos y programas que usan mucha y arma un informe
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\WDI\{eb73b633-3f4e-4ba0-8f60-8f3c6f53168f}', 'ScenarioExecutionEnabled', '0'),
+    # Diagnostico de rendimiento: graba trazas en cada arranque, apagado, suspension y cuando algo tarda
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\WDI\{a7a5847a-7511-4e4e-90b1-45ad2a002f51}', 'ScenarioExecutionEnabled', '0'),
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\WDI\{67144949-5132-4859-8036-a737b43825d8}', 'ScenarioExecutionEnabled', '0'),
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\WDI\{ffc42108-4920-4acf-a4fc-8abdcc68ada4}', 'ScenarioExecutionEnabled', '0'),
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\WDI\{2698178D-FDAD-40AE-9D3C-1371703ADC5B}', 'ScenarioExecutionEnabled', '0')
 )
 
 # Sugerencias y apps que Windows instala solo (opcion "Quitar anuncios")
@@ -100,6 +144,14 @@ function Elegible([string]$id, [string]$nombre, [string]$desc, [bool]$def = $tru
     [pscustomobject]@{ Id = $id; Nombre = $nombre; Desc = $desc; Def = $def; Nb = $nb; Prot = $prot; Ext = $ext; Aviso = $aviso; De = $de; Uso = $uso }
 }
 $Elegibles = @{
+    # Servicios a pedido (opcion sma): arrancan con la PC y quedan abiertos aunque no los uses, pero Windows o su programa los prende solo cuando
+    # los necesita. Nunca va aca nada de seguridad, antitrampas, red, audio, drivers, licencias ni lo que ya maneja otra opcion (rsv, sv, sm, wsr, upd...).
+    sma = @(
+        'DusmSvc', 'StorSvc', 'ShellHWDetection', 'RasMan', 'BITS',                          # Windows: uso de datos, almacenamiento, reproduccion automatica, VPN y descargas de fondo
+        'AdobeARMservice', 'AdobeUpdateService', 'Origin Web Helper Service',                # actualizadores de Adobe y Origin
+        'SystemUsageReportSvc_QUEENCREEK', 'ESRV_SVC_QUEENCREEK', 'LMS', 'jhi_service', 'WMIRegistrationService',   # Intel: telemetria y administracion a distancia
+        'AUEPLauncher', 'HpTouchpointAnalyticsService', 'SupportAssistAgent', 'DDVDataCollector', 'DDVRulesProcessor', 'DDVCollectorSvcApi'   # telemetria y asistentes de AMD, HP y Dell
+    )
     # Seguros: marcados de entrada. Extremos: desmarcados de entrada, se pierde una funcion. Ninguno es de Windows Hello ni del PIN
     # (WbioSrvc, NgcSvc, NgcCtnrSvc, KeyIso, VaultSvc, TokenBroker, bthserv no estan en esta lista a proposito).
     rsv = @(
@@ -138,6 +190,9 @@ $Elegibles = @{
         (Elegible 'lmhosts' 'NetBIOS' 'Encuentra PCs por su nombre en la red con el metodo viejo (NetBIOS). Si lo apagas: alguna PC vieja puede no verse en la red.' $false $false $false $true -uso 'viejo'),
         (Elegible 'stisvc' 'Escaneres y camaras (WIA)' 'Escanear e importar fotos con Windows. Si lo apagas: no podes escanear desde Windows y algunas camaras no se ven.' $false $false $false $true -uso 'poco'),
         (Elegible 'LanmanServer' 'Compartir archivos y carpetas' 'Comparte carpetas e impresoras de esta PC en la red. Si lo apagas: nadie las ve, y es una puerta de entrada menos.' $false $false $false $true -uso 'poco'),
+        (Elegible 'IKEEXT' 'VPN con IKEv2 o L2TP' 'Las claves de las VPN que se arman desde Windows con IKEv2 o L2TP. Si lo apagas: esas VPN no conectan (las de programas como Tailscale o WireGuard si).' $false $false $false $true -uso 'empresa'),
+        (Elegible 'PolicyAgent' 'Seguridad IPsec' 'Cifra el trafico entre las PCs de una empresa (IPsec). Si lo apagas: no anda IPsec ni la VPN con L2TP.' $false $false $false $true -uso 'empresa'),
+        (Elegible 'midisrv' 'Aparatos MIDI' 'Teclados y controladores de musica (MIDI) en Windows 11. Si lo apagas: los programas de musica no los ven.' $false $false $false $true -uso 'poco'),
         (Elegible 'HvHost' 'Host de Hyper-V' 'Ayuda a las maquinas virtuales de Hyper-V. Si lo apagas: solo importa si usas maquinas virtuales.' $false $false $false $true -uso 'poco'),
         (Elegible 'vmicheartbeat' 'Hyper-V: latido' 'Avisa si una maquina virtual sigue andando. Si usas maquinas virtuales o WSL, dejalo prendido.' $false $false $false $true -uso 'poco'),
         (Elegible 'vmicshutdown' 'Hyper-V: apagado' 'Apaga las maquinas virtuales desde Windows. Si usas maquinas virtuales o WSL, dejalo prendido.' $false $false $false $true -uso 'poco'),
@@ -151,6 +206,7 @@ $Elegibles = @{
         (Elegible 'SSDPSRV' 'Descubrimiento SSDP' 'Encuentra teles y aparatos para transmitir en tu red. Si lo apagas: no podes transmitir a la tele desde Windows.' $false $false $false $true '' 'rnet' -uso 'poco'),
         (Elegible 'upnphost' 'Aparatos UPnP' 'Hace que la PC se vea en la red como un aparato para transmitir. Si lo apagas: no podes transmitir a la tele desde Windows.' $false $false $false $true '' 'rnet' -uso 'poco'),
         (Elegible 'lltdsvc' 'Mapa de red' 'Arma el mapa de la red de Windows. Si lo apagas: ese mapa queda vacio.' $false $false $false $true '' 'rnet' -uso 'viejo'),
+        (Elegible 'NcdAutoSetup' 'Instalar aparatos de la red' 'Busca aparatos en tu red (teles, impresoras) y los instala solo. Si lo apagas: los agregas a mano desde Configuracion.' $false $false $false $true '' 'rnet' -uso 'poco'),
         (Elegible 'FDResPub' 'Tu PC en la red' 'Hace que tu PC aparezca en la red de tu casa. Si lo apagas: las otras PCs no ven la tuya.' $false $false $false $true '' 'rnet' -uso 'poco'),
         (Elegible 'fdPHost' 'Buscar en la red' 'Busca otras PCs y aparatos en tu red. Si lo apagas: la seccion Red del Explorador queda vacia.' $false $false $false $true '' 'rnet' -uso 'poco'),
         (Elegible 'WMPNetworkSvc' 'Compartir medios' 'Comparte musica y videos del Windows Media Player viejo en la red. Si lo apagas: no se comparten.' $false $false $false $true '' 'rnet' -uso 'viejo'),
@@ -166,14 +222,20 @@ $Elegibles = @{
     # Apps: las basura (marcadas) salen de $AppsBasura; estas son las que se pueden sumar a mano
     db = @(
         (Elegible 'OneDrive' 'OneDrive' 'La nube de Microsoft. Si la quitas: deja de sincronizar. Tus archivos no se borran y, si estan en OneDrive, te ofrece moverlos antes.' -uso 'muchos'),
+        # Opcionales: las que reemplaza la Suite Optimizada (v1.0.17). Nunca marcadas: solo se van si las elegis
+        (Elegible 'Microsoft.WindowsNotepad' 'Bloc de notas (el nuevo)' 'El Bloc de notas con pestanas e IA. Si la quitas: queda el clasico si lo tenes; si no, usa otro, como Notepad3.' $false -uso 'muchos'),
+        (Elegible 'Microsoft.Windows.Photos' 'Fotos de Microsoft' 'El visor de fotos de Windows. Si la quitas: necesitas otro, como IrfanView. Tus fotos no se tocan.' $false -uso 'muchos'),
+        (Elegible 'Microsoft.ZuneMusic' 'Reproductor multimedia' 'El reproductor de musica y video de Windows. Si la quitas: necesitas otro reproductor, como VLC.' $false -uso 'muchos'),
+        (Elegible 'Microsoft.ZuneVideo' 'Peliculas y TV' 'El reproductor de videos viejo de la Store. Si la quitas: las peliculas que compraste en Microsoft no se ven en la PC.' $false -uso 'cerrada'),
+        (Elegible 'Microsoft.Paint' 'Paint' 'El Paint de Windows. Si la quitas: te quedas sin Paint hasta que lo vuelvas a bajar de la Store.' $false -uso 'muchos'),
+        (Elegible 'Microsoft.ScreenSketch' 'Herramienta Recortes' 'Capturas y grabacion de pantalla. Si la quitas: deja de andar Win+Shift+S y necesitas otra, como Flameshot.' $false -uso 'muchos'),
+        (Elegible 'microsoft.windowscommunicationsapps' 'Correo y Calendario' 'La app de correo vieja, que Microsoft paso a Outlook. Si la quitas: tus correos siguen en tu cuenta.' $false -uso 'cerrada'),
         (Elegible 'AdobeSystemsIncorporated.AdobeCreativeCloudExpress' 'Adobe Express' 'Editor de imagenes de Adobe que viene de fabrica. Si la quitas: la podes volver a bajar de la Store.' $false -uso 'poco'),
         (Elegible 'MicrosoftCorporationII.QuickAssist' 'Asistencia rapida' 'Deja que otra persona controle tu PC para ayudarte. Si la quitas: no recibis ayuda asi, y es una puerta de entrada menos.' $false -uso 'poco'),
         (Elegible 'Microsoft.StartExperiencesApp' 'Start Experiences' 'Las recomendaciones y paneles del menu Inicio. Si la quitas: el Inicio queda mas limpio, sin esos paneles.' $false -uso 'auto'),
-        (Elegible 'Microsoft.Paint' 'Paint' 'El Paint de Windows. Si la quitas: te quedas sin Paint hasta que lo vuelvas a bajar de la Store.' $false -uso 'muchos'),
         (Elegible 'Microsoft.MicrosoftStickyNotes' 'Notas rapidas' 'Notas adhesivas en el escritorio. Si la quitas: perdes las notas que no esten sincronizadas.' $false -uso 'poco'),
         (Elegible 'Microsoft.WindowsAlarms' 'Reloj' 'Alarmas, temporizador y sesiones de concentracion. Si la quitas: te quedas sin las alarmas de Windows.' $false -uso 'poco'),
         (Elegible 'Microsoft.WindowsCamera' 'Camara' 'La app Camara de Windows. Si la quitas: las otras apps siguen usando la webcam, solo se va esta app.' $false -uso 'poco'),
-        (Elegible 'Microsoft.ZuneMusic' 'Reproductor multimedia' 'El reproductor de musica y video de Windows. Si la quitas: necesitas otro reproductor, como VLC.' $false -uso 'muchos'),
         (Elegible 'EDGE' 'Microsoft Edge' 'El navegador de Windows. Si la quitas: sin otro navegador te quedas sin uno. WebView2 se queda. Lo volves a instalar desde Herramientas.' $false $false $true -uso 'muchos'),
         # No es un paquete Appx: se quita con su propio desinstalador (WEBVIEW2_REMOVE). Solo si lo tildas; quitar solo Edge lo conserva.
         (Elegible 'WEBVIEW2' 'Microsoft Edge WebView2 Runtime' 'El motor web que usan Teams, Office, Widgets y muchas apps. Si la quitas: esas apps pueden fallar o no abrir.' $false $false $true -uso 'auto'),
@@ -271,12 +333,31 @@ $Elegibles = @{
     )
 }
 # Apps modernas que "Borrar las apps modernas" nunca toca (codecs, captura, Store, Xbox, paneles de audio y video, partes de Windows)
-$KeepModernas = '^(Microsoft\.\w*(Video|Image|Media)Extension|Microsoft\.ScreenSketch|AppUp\.|AdvancedMicroDevices|RealtekSemiconductor|DolbyLaboratories|WavesAudio|B9ECED6F\.|Microsoft\.WindowsCalculator|Microsoft\.WindowsStore|Microsoft\.StorePurchaseApp|Microsoft\.DesktopAppInstaller|Microsoft\.SecHealthUI|Microsoft\.WindowsTerminal|Microsoft\.Xbox|Microsoft\.Gaming|Microsoft\.UI\.Xaml|Microsoft\.VCLibs|Microsoft\.NET\.|Microsoft\.WindowsAppRuntime|Microsoft\.Windows\.|MicrosoftWindows\.|Microsoft\.MicrosoftEdge|Microsoft\.LockApp|Microsoft\.AAD|Microsoft\.AccountsControl|Microsoft\.CredDialogHost|Microsoft\.BioEnrollment|Microsoft\.AsyncTextService|Microsoft\.Win32WebViewHost|Microsoft\.XboxIdentityProvider|NVIDIACorp|windows\.)'
+$KeepModernas = '^(Microsoft\.\w*(Video|Image|Media)Extension|Microsoft\.ScreenSketch|AppUp\.|AdvancedMicroDevices|RealtekSemiconductor|DolbyLaboratories|WavesAudio|B9ECED6F\.|Microsoft\.WindowsCalculator|Microsoft\.WindowsStore|Microsoft\.StorePurchaseApp|Microsoft\.DesktopAppInstaller|Microsoft\.SecHealthUI|Microsoft\.WindowsTerminal|Microsoft\.Xbox|Microsoft\.Gaming|Microsoft\.UI\.Xaml|Microsoft\.VCLibs|Microsoft\.NET\.|Microsoft\.WindowsAppRuntime|Microsoft\.Windows\.(?!Photos$)|MicrosoftWindows\.|Microsoft\.MicrosoftEdge|Microsoft\.LockApp|Microsoft\.AAD|Microsoft\.AccountsControl|Microsoft\.CredDialogHost|Microsoft\.BioEnrollment|Microsoft\.AsyncTextService|Microsoft\.Win32WebViewHost|Microsoft\.XboxIdentityProvider|NVIDIACorp|windows\.)'
 
 # Inicio original de cada servicio de "Servicios del Sistema": se anota antes de apagarlo y Restablecer lo devuelve tal cual estaba
 # Sin anotar (lo apago otra version o una opcion vieja), vuelven a su inicio de Windows: estos automaticos y el resto en Manual
-$SvcIniDef = @{ TrkWks = 'auto'; LanmanServer = 'auto'; 'NVDisplay.ContainerLocalSystem' = 'auto'; Themes = 'auto'; WSAIFabricSvc = 'auto'; InventorySvc = 'delayed-auto'; whesvc = 'delayed-auto'; DPS = 'auto' }
+$SvcIniDef = @{ TrkWks = 'auto'; IKEEXT = 'auto'; LanmanServer = 'auto'; 'NVDisplay.ContainerLocalSystem' = 'auto'; Themes = 'auto'; WSAIFabricSvc = 'auto'; InventorySvc = 'delayed-auto'; whesvc = 'delayed-auto'; DPS = 'auto' }
 function Svc-Archivo { return (Join-Path (Join-Path $env:ProgramData 'Brio') 'svc_orig.txt') }
+# Windows 11 crea una carpeta de tareas por usuario (\SoftLanding\<SID>) para bajar consejos y promociones. Devuelve los nombres completos.
+function Tareas-Consejos {
+    try { foreach ($f in (Sched).GetFolder('\SoftLanding').GetFolders(0)) { foreach ($t in $f.GetTasks(1)) { $t.Path } } } catch { }
+}
+# Reanudar (Configuracion > Aplicaciones): solo existe en Windows 11 24H2 o mas nuevo
+$ReanudarK = 'HKCU\Software\Microsoft\Windows\CurrentVersion\CrossDeviceResume\Configuration'
+# Memoria virtual a medida: cuanto archivo de paginacion ponerle a esta PC, en MB (minimo, maximo). $null si el disco no da.
+# 16000/32000 hasta 16 GB de RAM; con mas RAM alcanza con 8000 de base. Siempre deja 20 GB libres en el disco.
+function Medida-MemVirtual([int]$ram, [int64]$libreMB) {
+    $min = $(if ($ram -gt 17) { 8000 } else { 16000 }); $max = 32000
+    if ($libreMB -lt ($max + 20000)) {
+        $max = [int]([math]::Floor(($libreMB - 20000) / 1000) * 1000)
+        if ($max -lt 12000) { return $null }
+        $min = [math]::Min($min, [int]($max / 2))
+    }
+    return @([int]$min, [int]$max)
+}
+$ClaveMem = 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management'
+
 function Svc-Inicio([string]$n) {
     $p = Get-ItemProperty -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Services\' + $n) -ErrorAction SilentlyContinue
     if ((-not $p) -or ($null -eq $p.Start)) { return $null }
@@ -374,7 +455,7 @@ function Hosts-SinBrio([string[]]$lineas) {
     return , $l.ToArray()
 }
 
-# Brio ya no apaga el antivirus. Esto solo deshace lo que dejaban las versiones viejas (politicas de Defender, SmartScreen y Edge).
+# Deshace lo que dejaban las versiones viejas (politicas de Defender, SmartScreen y Edge). La opcion de ahora (avx, en Gaming.ps1) usa una sola directiva.
 function Av-RegsOn {
     $def = 'HKLM\SOFTWARE\Policies\Microsoft\Windows Defender'
     Reg-Del $def 'DisableAntiSpyware'
@@ -382,7 +463,8 @@ function Av-RegsOn {
     foreach ($n in 'DisableRealtimeMonitoring', 'DisableBehaviorMonitoring', 'DisableOnAccessProtection', 'DisableScanOnRealtimeEnable', 'DisableIOAVProtection') { Reg-Del ($def + '\Real-Time Protection') $n }
     Reg-Del ($def + '\Spynet') 'SpynetReporting'
     Reg-Del ($def + '\Spynet') 'SubmitSamplesConsent'
-    Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Notifications' 'DisableNotifications'
+    # Salvo que lo haya puesto "Apagar TODAS las notificaciones" (ntt)
+    if (-not (Reg-Igual (Reg-Leer 'HKCU\Software\Policies\Microsoft\Windows\CurrentVersion\PushNotifications' 'NoToastApplicationNotification') '1' '')) { Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Notifications' 'DisableNotifications' }
     Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System' 'EnableSmartScreen'
     Reg-Set 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer' 'SmartScreenEnabled' 'REG_SZ' 'Warn'
     Reg-Set 'HKCU\Software\Microsoft\Windows\CurrentVersion\AppHost' 'EnableWebContentEvaluation' 'REG_DWORD' '1'
@@ -571,7 +653,9 @@ $InicioDejar = @(
     'Vanguard', 'vgtray', 'FACEIT', 'EasyAntiCheat', 'BattlEye',
     'Malwarebytes', 'Bitdefender', 'Kaspersky', 'ESET', 'Avast', 'AVG', 'Norton', 'McAfee', 'Avira', 'Sophos', 'Webroot',
     'NordVPN', 'ProtonVPN', 'Mullvad', 'WireGuard', 'OpenVPN', 'ExpressVPN', 'Surfshark', 'Cloudflare WARP', 'Tailscale',
-    'Bitwarden', '1Password', 'KeePass', 'Dashlane', 'PowerToys', 'AutoHotkey'
+    'Bitwarden', '1Password', 'KeePass', 'Dashlane', 'PowerToys', 'AutoHotkey',
+    # Reemplazos de partes de Windows: Flameshot solo copia al portapapeles si queda abierto en la bandeja
+    'Flameshot', 'ArgusTask', 'RustyFiles'
 )
 $InicioArchivo = Join-Path $env:ProgramData 'Brio\inicio_apagado.txt'
 
@@ -705,7 +789,7 @@ function Inicio-Poner($e, [bool]$prender) {
 function Navegadores-Instalados {
     $r = @()
     $pf = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:LOCALAPPDATA) | Where-Object { $_ }
-    foreach ($n in @(@('edge', 'msedge.exe', 'Microsoft\Edge\Application\msedge.exe'), @('brave', 'brave.exe', 'BraveSoftware\Brave-Browser\Application\brave.exe'))) {
+    foreach ($n in @(@('edge', 'msedge.exe', 'Microsoft\Edge\Application\msedge.exe'), @('chrome', 'chrome.exe', 'Google\Chrome\Application\chrome.exe'), @('brave', 'brave.exe', 'BraveSoftware\Brave-Browser\Application\brave.exe'))) {
         $esta = $false
         foreach ($h in 'HKLM', 'HKCU') {
             try { $v = (Get-ItemProperty -LiteralPath ($h + ':\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\' + $n[1]) -ErrorAction Stop).'(default)'; if ($v -and (Test-Path -LiteralPath ([string]$v).Trim('"'))) { $esta = $true } } catch { }
@@ -1438,6 +1522,9 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
         }
         # Si Escritorio/Documentos/Imagenes viven en OneDrive o hay archivos solo en la nube, no se desinstala ni se limpia nada (se perderia el acceso)
         $odProtege = ''; $odRedirigidas = $false
+        # Las carpetas raiz se anotan antes de desinstalar (despues ya no queda en el registro cual era)
+        $odRaices = @(); if ($quiereOd) { $odRaices = @(Od-Raices $env:USERPROFILE) }
+        $odUsf = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders'; $odSf = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Shell Folders'
         if ($quiereOd) {
             try {
                 $usf = Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders' -ErrorAction SilentlyContinue
@@ -1467,7 +1554,11 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
                 }
                 if ($odHabia -and (-not $odProtege) -and $env:OneDrive -and (Test-Path -LiteralPath $env:OneDrive)) {
                     $nube = Get-ChildItem -LiteralPath $env:OneDrive -Recurse -File -Force -ErrorAction SilentlyContinue | Where-Object { ([int]$_.Attributes -band 0x440000) -ne 0 } | Select-Object -First 1 | Select-Object -First 1
-                    if ($nube) { $odProtege = 'hay archivos que estan solo en la nube' }
+                    if ($nube) {
+                        $odProtege = 'hay archivos que estan solo en la nube'
+                        Say '  OneDrive NO se toca: hay archivos que estan solo en la nube (no en tu PC).' 'Yellow'
+                        if ($env:XR_XRES -eq '1') { Say 'XRES|aviso|OneDrive no se toco porque hay archivos que solo estan en la nube (no estan en tu PC) y los perderias de vista. En OneDrive hace clic derecho en la carpeta > Mantener siempre en este dispositivo, espera a que termine de sincronizar y volve a elegir OneDrive en Apps del Sistema.' }
+                    }
                 }
             } catch { }
         }
@@ -1524,7 +1615,7 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
             }
             $odQueda = @($odProg | Where-Object { Test-Path -LiteralPath $_ })
             if ($odQueda.Count -eq 0) {
-                Log 'OK' 'verificado: OneDrive desinstalado (tus archivos de la carpeta OneDrive no se tocan)'
+                Log 'OK' 'verificado: OneDrive desinstalado'
             } else {
                 Log 'FALLO' ('OneDrive sigue instalado: ' + ($odQueda -join ', ') + ' (se probaron ' + $setups.Count + ' desinstaladores, detalle arriba)')
                 $code = 1
@@ -1533,13 +1624,23 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
         if ($quiereOd -and (-not $odProtege)) {
             # Fuera del Explorador (panel de la izquierda, 64 y 32 bits) y fuera del inicio
             foreach ($cl in 'HKCR\CLSID\{018D5C66-4533-4307-9B53-224DE2ED1FE6}', 'HKCR\WOW6432Node\CLSID\{018D5C66-4533-4307-9B53-224DE2ED1FE6}', 'HKCU\Software\Classes\CLSID\{018D5C66-4533-4307-9B53-224DE2ED1FE6}', 'HKCU\Software\Classes\WOW6432Node\CLSID\{018D5C66-4533-4307-9B53-224DE2ED1FE6}') { if (Reg-Existe $cl) { Reg-Set $cl 'System.IsPinnedToNameSpaceTree' 'REG_DWORD' '0' } }
+            # La entrada de la izquierda del Explorador: OneDrive pone una por cuenta (la personal y las de trabajo), cada una con su clave
+            $odIds = @('{018D5C66-4533-4307-9B53-224DE2ED1FE6}')
+            $odNs = 'Software\Microsoft\Windows\CurrentVersion\Explorer\Desktop\NameSpace'
+            foreach ($h in 'HKCU', 'HKLM') { foreach ($k in @(Get-ChildItem -LiteralPath ($h + ':\' + $odNs) -ErrorAction SilentlyContinue)) { if (([string]$k.GetValue('') -like 'OneDrive*') -and ($k.PSChildName -match '^\{[0-9A-Fa-f-]{36}\}$') -and ($odIds -notcontains $k.PSChildName)) { $odIds += $k.PSChildName } } }
+            foreach ($g in $odIds) {
+                foreach ($cl in ('HKCU\' + $odNs + '\' + $g), ('HKLM\' + $odNs + '\' + $g), ('HKCU\Software\Classes\CLSID\' + $g), ('HKCU\Software\Classes\WOW6432Node\CLSID\' + $g)) { if (Reg-Existe $cl) { Reg-DelClave $cl } }
+                if (Reg-Leer 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel' $g) { Reg-Del 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\HideDesktopIcons\NewStartPanel' $g }
+            }
             foreach ($rk in 'HKCU\Software\Microsoft\Windows\CurrentVersion\Run', 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Run', 'HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Run') {
                 foreach ($vn in 'OneDrive', 'OneDriveSetup') { if (Reg-Leer $rk $vn) { Reg-Del $rk $vn } }
             }
+            foreach ($vn in 'OneDrive', 'OneDriveSetup') { if (Reg-Leer 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run' $vn) { Reg-Del 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run' $vn } }
         }
 
         # Restos de OneDrive (solo con el programa ya fuera): paquete OneDriveSync, carpetas tecnicas, tareas programadas y accesos del menu Inicio.
-        # NUNCA se toca la carpeta de tus archivos (%OneDrive%, por ejemplo C:\Users\<usuario>\OneDrive) ni nada dentro de ella.
+        # La carpeta de tus archivos (%OneDrive%) solo se vacia y se borra si lo confirmaste en la app (ODMOVER=1): todo lo de adentro se mueve antes
+        # a tus carpetas de siempre. Sin confirmar, solo se borra si ya estaba vacia. Nunca se borra un archivo tuyo.
         $odRestosHechos = 0; $odRestosQuedan = @()
         if ($quiereOd -and (-not $odProtege) -and (@($odProg | Where-Object { Test-Path -LiteralPath $_ }).Count -eq 0)) {
             $pkOd = @(Get-AppxPackage -AllUsers -Name 'Microsoft.OneDriveSync' -ErrorAction SilentlyContinue)
@@ -1561,14 +1662,50 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
                 & cmd.exe /c ('rd /s /q "' + $dr + '"') 2>&1 | Out-Null
                 if (Test-Path -LiteralPath $dr) { $odRestosQuedan += $dr; Res $false ('resto de OneDrive en uso: ' + $dr) } else { $odRestosHechos++; Res $true ('resto de OneDrive borrado: ' + $dr) }
             }
-            # La carpeta de tus archivos solo se borra si esta vacia del todo (Directory.Delete sin recursion: si hay algo adentro, falla y no borra nada)
-            $cu = Join-Path $env:USERPROFILE 'OneDrive'
-            if (Test-Path -LiteralPath $cu -PathType Container) {
-                $itu = Get-Item -LiteralPath $cu -Force -ErrorAction SilentlyContinue
-                if ($itu -and (-not ($itu.Attributes -band [IO.FileAttributes]::ReparsePoint)) -and (@(Get-ChildItem -LiteralPath $cu -Force -ErrorAction SilentlyContinue).Count -eq 0)) {
-                    try { [IO.Directory]::Delete($cu); $odRestosHechos++; Res $true ('carpeta OneDrive vacia borrada: ' + $cu) } catch { $odRestosQuedan += $cu; Res $false ('carpeta OneDrive vacia no se pudo borrar: ' + $cu) }
-                } else { Log 'INFO' ('carpeta OneDrive se deja (tiene archivos tuyos): ' + $cu) }
+            # El desinstalador a veces cambia tus carpetas de lugar: si alguna quedo adentro de OneDrive con archivos, se mueve; si apunta a un lugar vacio, vuelve al normal
+            $odCambio = $false
+            if (($env:ODMOVER -eq '1') -and (@(Od-Carpetas $odUsf $env:USERPROFILE $env:OneDrive).Count -gt 0)) { $mv2 = Od-Proceso $odUsf $odSf $env:USERPROFILE $env:OneDrive; if ($mv2.Movidas.Count -gt 0) { $odCambio = $true }; foreach ($f in @($mv2.Fallos)) { Log 'FALLO' ('mover carpetas de OneDrive: ' + $f) } }
+            $arr = @(Od-Arreglar-Rutas $odUsf $odSf $env:USERPROFILE $env:OneDrive)
+            if ($arr.Count -gt 0) { $odCambio = $true; Log 'OK' ('verificado: volvieron a su lugar normal ' + ($arr -join ', ') + ' (apuntaban a una carpeta de OneDrive vacia)') }
+            $odMarca = Join-Path $env:ProgramData 'Brio\od_dejar.txt'; $odDejada = @(); $odDonde = @()
+            $odNom = $(if ($env:ODOTROS) { $env:ODOTROS } else { 'Archivos de OneDrive' })
+            foreach ($cu in $odRaices) {
+                if (-not (Test-Path -LiteralPath $cu -PathType Container)) { continue }
+                if (Od-Borrar-Vacia $cu) { $odRestosHechos++; Res $true ('carpeta OneDrive vacia borrada: ' + $cu); continue }
+                if ($env:ODMOVER -ne '1') { $odDejada += $cu; Log 'INFO' ('carpeta OneDrive se deja (tiene archivos tuyos y no se pidio moverlos): ' + $cu); continue }
+                Say '  Moviendo lo que queda en la carpeta OneDrive (esto puede tardar)...' 'Cyan'
+                $vz = Od-Vaciar $cu $odUsf $env:USERPROFILE $odNom
+                foreach ($m in @($vz.Movidas)) { $odCambio = $true; $odDonde += $m.Destino; Say ('  Movida: ' + $m.Carpeta + ' (' + $m.Archivos + ' archivos) -> ' + $m.Destino) 'Green'; Log 'OK' ('verificado: ' + $m.Origen + ' movida a ' + $m.Destino + ' (' + $m.Archivos + ' archivos)') }
+                foreach ($f in @($vz.Fallos)) { Say ('  No se movio: ' + $f) 'Yellow'; Log 'INFO' ('carpeta OneDrive: ' + $f) }
+                if ($vz.Borrada) { $odRestosHechos++; Res $true ('carpeta OneDrive borrada: ' + $cu) }
+                else {
+                    $odDejada += $cu
+                    if ($env:XR_XRES -eq '1') {
+                        if (@($vz.Causas) -contains 'nube') { Say 'XRES|aviso|La carpeta OneDrive no se borro: tiene archivos que solo estan en la nube. Bajalos desde onedrive.com y despues volve a elegir OneDrive en Apps del Sistema. Nada se movio ni se borro.' }
+                        elseif (@($vz.Causas) -contains 'uso') { Say 'XRES|aviso|La carpeta OneDrive no se borro: hay archivos abiertos por otros programas. Cerra editores, terminales y juegos que la usen y volve a elegir OneDrive en Apps del Sistema.' }
+                        else { Say 'XRES|aviso|La carpeta OneDrive no se pudo vaciar entera y queda como esta, sin borrar ningun archivo. El motivo esta en el log.' }
+                    }
+                }
             }
+            if ($odDonde.Count -gt 0) { if ($env:XR_XRES -eq '1') { Say 'XRES|aviso|Se movio lo que quedaba en la carpeta OneDrive: lo del Escritorio, Documentos e Imagenes esta en tus carpetas de siempre y el resto en Documentos, dentro de Archivos de OneDrive.' } }
+            # Si la carpeta se queda (no quisiste mover o no se pudo), la app no la vuelve a contar como resto
+            if ($odDejada.Count -gt 0) { try { Set-Content -LiteralPath $odMarca -Value $odDejada -Encoding UTF8 } catch { } }
+            else {
+                Remove-Item -LiteralPath $odMarca -Force -ErrorAction SilentlyContinue
+                foreach ($vn in 'OneDrive', 'OneDriveConsumer', 'OneDriveCommercial') { if (Reg-Leer 'HKCU\Environment' $vn) { try { [Environment]::SetEnvironmentVariable($vn, $null, 'User') } catch { }; Res (-not (Reg-Leer 'HKCU\Environment' $vn)) ('variable ' + $vn + ' borrada') } }
+            }
+            # Lo que anota en el registro: su clave, el desinstalador, el motor de sincronizacion y los iconitos de estado (nube, tilde verde)
+            foreach ($cl in 'HKCU\Software\Microsoft\OneDrive', 'HKLM\SOFTWARE\Microsoft\OneDrive', 'HKLM\SOFTWARE\WOW6432Node\Microsoft\OneDrive', 'HKCU\Software\SyncEngines\Providers\OneDrive',
+                'HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\OneDriveSetup.exe', 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\OneDriveSetup.exe', 'HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\OneDriveSetup.exe') { if (Reg-Existe $cl) { Reg-DelClave $cl } }
+            foreach ($rz in 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\SyncRootManager', 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\ShellIconOverlayIdentifiers', 'HKLM\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Explorer\ShellIconOverlayIdentifiers') {
+                foreach ($k in @(Get-ChildItem -LiteralPath ($rz -replace '^HKLM', 'HKLM:') -ErrorAction SilentlyContinue)) { if ($k.PSChildName.Trim() -match '^OneDrive(\d+$|!)') { Reg-DelClave ($rz + '\' + $k.PSChildName) } }
+            }
+            # Sus servicios (solo en la version para todos los usuarios), si el desinstalador los dejo sin programa
+            foreach ($sv in @(Get-CimInstance Win32_Service -ErrorAction SilentlyContinue | Where-Object { ([string]$_.PathName) -match '\\Microsoft OneDrive\\' })) {
+                $ex = $(if ([string]$sv.PathName -match '^\s*"([^"]+)"') { $Matches[1] } else { ([string]$sv.PathName -replace '(?i)(\.exe).*$', '$1') })
+                if (-not (Test-Path -LiteralPath $ex)) { & sc.exe delete $sv.Name 2>&1 | Out-Null; $odRestosHechos++; Log 'OK' ('servicio de OneDrive borrado: ' + $sv.Name) }
+            }
+            if ($odCambio) { Od-Avisar-Shell }
             foreach ($lk in @((Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\OneDrive.lnk'), (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\OneDrive.lnk'))) {
                 if (Test-Path -LiteralPath $lk) { Remove-Item -LiteralPath $lk -Force -ErrorAction SilentlyContinue; if (Test-Path -LiteralPath $lk) { $odRestosQuedan += $lk } else { $odRestosHechos++; Res $true ('acceso de OneDrive quitado del menu Inicio: ' + $lk) } }
             }
@@ -1578,8 +1715,8 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
             if ($odRestosQuedan.Count -gt 0) {
                 Log 'INFO' ('quedan restos de OneDrive: ' + ($odRestosQuedan -join ' | '))
                 Say ('  Quedan restos de OneDrive: ' + ($odRestosQuedan -join ', ')) 'Yellow'
-                if ($env:XR_XRES -eq '1') { Say 'XRES|aviso|Quedan restos de OneDrive que no se pudieron borrar (estan en uso o son accesos directos). Reinicia y volve a elegir OneDrive en Apps del Sistema para limpiarlos. Tu carpeta de archivos no se toca.' }
-            } elseif ($odRestosHechos -gt 0) { Log 'OK' ('verificado: restos de OneDrive limpiados (' + $odRestosHechos + '); tu carpeta de archivos no se toco') }
+                if ($env:XR_XRES -eq '1') { Say 'XRES|aviso|Quedan restos de OneDrive que no se pudieron borrar (estan en uso o son accesos directos). Reinicia y volve a elegir OneDrive en Apps del Sistema para limpiarlos.' }
+            } elseif ($odRestosHechos -gt 0) { Log 'OK' ('verificado: restos de OneDrive limpiados (' + $odRestosHechos + ')') }
             else { Ya-Estaba }
         }
 
@@ -2651,7 +2788,7 @@ $ListaOpciones = @(
         }
     },
     @{
-        # Solo restaurar: Brio ya no apaga el antivirus. Queda para quien lo apago con una version vieja (Herramientas > Restaurar el antivirus).
+        # Solo restaurar: queda para quien lo apago con una version vieja (Herramientas > Restaurar el antivirus). Para apagarlo esta avx, en Gaming.ps1.
         Id = 'av'; Seccion = 'SEGURIDAD'
         Q = '- Desea restaurar el antivirus? (Defender y SmartScreen, si los apago una version vieja de Brio)'
         Hace = 'vuelve a encender Defender y SmartScreen como vienen en Windows.'
@@ -2685,7 +2822,8 @@ $ListaOpciones = @(
         }
     },
     @{
-        # v1.0.16
+        # v1.0.16. v1.0.17: suma la directiva oficial EnableNetbios, que vale para todas las conexiones. El valor de cada placa no alcanza:
+        # una VPN (Tailscale, WireGuard) vuelve a crear la suya al conectarse y esa nace con NetBIOS prendido.
         Id = 'llm'; Seccion = 'SEGURIDAD'
         Q = '- Desea apagar LLMNR y NetBIOS? (Protocolos de red viejos que en un WiFi publico se usan para robar contrasenas; pide reiniciar)'
         Hace = 'apaga LLMNR y NetBIOS sobre TCP/IP en todas tus placas de red: dos formas viejas de encontrar PCs por nombre en la red de tu casa, de cuando no habia DNS.'
@@ -2694,6 +2832,7 @@ $ListaOpciones = @(
         S = {
             Opt-Ini 'LLMNR y NetBIOS'
             Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient' 'EnableMulticast' 'REG_DWORD' '0'
+            Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient' 'EnableNetbios' 'REG_DWORD' '0'
             foreach ($k in @(Get-ChildItem -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\NetBT\Parameters\Interfaces' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -like 'Tcpip_*' })) {
                 Reg-Set ('HKLM\SYSTEM\CurrentControlSet\Services\NetBT\Parameters\Interfaces\' + $k.PSChildName) 'NetbiosOptions' 'REG_DWORD' '2'
             }
@@ -2702,6 +2841,7 @@ $ListaOpciones = @(
         R = {
             Opt-Ini 'LLMNR y NetBIOS (restaurar)'
             Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient' 'EnableMulticast'
+            Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient' 'EnableNetbios'
             # 0 = lo que diga el router (DHCP), el valor de fabrica
             foreach ($k in @(Get-ChildItem -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\NetBT\Parameters\Interfaces' -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -like 'Tcpip_*' })) {
                 Reg-Set ('HKLM\SYSTEM\CurrentControlSet\Services\NetBT\Parameters\Interfaces\' + $k.PSChildName) 'NetbiosOptions' 'REG_DWORD' '0'
@@ -2820,6 +2960,54 @@ $ListaOpciones = @(
             }
             Remove-Item -LiteralPath $fa -Force -ErrorAction SilentlyContinue
             Opt-Fin $(if ($sinNota) { 'Compresion de memoria apagada' } else { 'Compresion de memoria como estaba antes de aplicarla' })
+        }
+    },
+    @{
+        # v1.0.17: pedido como "memoria virtual de 16000 a 32000". Se adapta a la RAM y al disco, y guarda lo que habia.
+        Id = 'mvf'; Seccion = 'ALMACENAMIENTO Y MEMORIA'
+        Q = '- Desea poner la memoria virtual a medida? (Archivo de paginacion fijo segun tu RAM y tu disco, en vez de que Windows lo agrande cuando hace falta)'
+        Hace = 'reserva de entrada un archivo de paginacion (pagefile.sys) grande, en vez de dejar que Windows lo agrande recien cuando se llena la RAM: de 16000 a 32000 MB hasta 16 GB de RAM, y de 8000 a 32000 MB con mas. Si el disco no tiene lugar pone menos, o no lo toca.'
+        Favor = 'los juegos y programas pesados no se cierran por falta de memoria ni se traban mientras Windows agranda el archivo. Sirve sobre todo con 16 GB de RAM o menos.'
+        Contra = 'ocupa entre 8 y 16 GB fijos del disco de Windows. No sube los FPS ni baja el uso de RAM. Se aplica al reiniciar.'
+        S = {
+            Opt-Ini 'Memoria virtual a medida'
+            $fa = Join-Path $env:ProgramData 'Brio\memoria_virtual.txt'
+            $hay = Reg-Leer $ClaveMem 'PagingFiles'
+            $antes = $(if ($hay) { [string]$hay.Valor } else { '' })
+            # Si la tenias en otro disco (a mano), se respeta ese disco
+            $disco = $env:SystemDrive.TrimEnd('\')
+            if ($antes -match '^([A-Za-z]:)\\pagefile\.sys') { $disco = $Matches[1].ToUpper() }
+            $libre = 0; $usa = 0
+            try { $libre = [int64]((New-Object IO.DriveInfo $disco).AvailableFreeSpace / 1MB) } catch { }
+            # El archivo que ya esta cuenta como lugar disponible: se reemplaza por el nuevo
+            try { foreach ($pf in @(Get-CimInstance Win32_PageFileUsage -ErrorAction Stop)) { if ([string]$pf.Name -like ($disco + '*')) { $usa += [int64]$pf.AllocatedBaseSize } } } catch { }
+            $med = Medida-MemVirtual $RamGB ($libre + $usa)
+            if (-not $med) {
+                Say ('  La memoria virtual queda como esta: al disco ' + $disco + ' le quedan ' + [int]($libre / 1024) + ' GB libres y hacen falta por lo menos 32.')
+                Log 'SALTADO' ('memoria virtual: ' + $libre + ' MB libres en ' + $disco)
+                return
+            }
+            $nuevo = $disco + '\pagefile.sys ' + $med[0] + ' ' + $med[1]
+            # Lo de antes se anota una sola vez (Restablecer vuelve a eso); "puesto" es lo que puso Brio
+            $orig = $antes
+            if (Test-Path -LiteralPath $fa) { foreach ($l in @(Get-Content -LiteralPath $fa -ErrorAction SilentlyContinue)) { if ($l -like 'antes=*') { $orig = $l.Substring(6) } } }
+            try {
+                if (-not (Test-Path -LiteralPath (Split-Path -Parent $fa))) { New-Item -ItemType Directory -Path (Split-Path -Parent $fa) -Force | Out-Null }
+                Set-Content -LiteralPath $fa -Value @(('antes=' + $orig), ('puesto=' + $nuevo)) -Encoding ASCII -ErrorAction Stop
+            } catch { Log 'FALLO' ('no se pudo anotar la memoria virtual de antes: ' + $_.Exception.Message); Res $false 'anotar la memoria virtual que habia'; Opt-Fin 'Memoria virtual a medida'; return }
+            Reg-Set $ClaveMem 'PagingFiles' 'REG_MULTI_SZ' $nuevo
+            Opt-Fin ('Memoria virtual de ' + $med[0] + ' a ' + $med[1] + ' MB en ' + $disco + ' (se aplica al reiniciar)')
+        }
+        R = {
+            Opt-Ini 'Memoria virtual a medida (restaurar)'
+            $fa = Join-Path $env:ProgramData 'Brio\memoria_virtual.txt'
+            $orig = ''
+            if (Test-Path -LiteralPath $fa) { foreach ($l in @(Get-Content -LiteralPath $fa -ErrorAction SilentlyContinue)) { if ($l -like 'antes=*') { $orig = $l.Substring(6) } } }
+            # Sin nada anotado: que la maneje Windows, como viene de fabrica
+            if (-not $orig) { $orig = '?:\pagefile.sys' }
+            Reg-Set $ClaveMem 'PagingFiles' 'REG_MULTI_SZ' $orig
+            if ($script:OptF -eq 0) { Remove-Item -LiteralPath $fa -Force -ErrorAction SilentlyContinue }
+            Opt-Fin 'Memoria virtual como estaba antes (se aplica al reiniciar)'
         }
     },
     @{
@@ -3000,6 +3188,47 @@ $ListaOpciones = @(
                 Act 'EXPLORER_RESTART' | Out-Null
             }
             Opt-Fin 'Menu del clic derecho de Windows 11 restaurado'
+        }
+    },
+    @{
+        # Nunca va en un perfil: se pierden tambien los avisos del antivirus
+        Id = 'ntt'; Seccion = 'INTERFAZ Y COMODIDAD'
+        Q = '- Desea apagar TODAS las notificaciones? (Ninguna, ni las del antivirus; el antivirus sigue protegiendo igual)'
+        Hace = 'ningun aviso emergente vuelve a aparecer: ni de las apps, ni de Windows, ni de Seguridad de Windows (el antivirus), ni en la pantalla de bloqueo. El antivirus sigue andando igual, solo que no avisa. Lo unico que queda es el aviso de Windows Update antes de reiniciar la PC, para que no pierdas lo que tenes abierto.'
+        Favor = 'nada te tapa la pantalla, nunca.'
+        Contra = 'si el antivirus bloquea o borra un archivo no te enteras: lo ves en Seguridad de Windows > Historial de proteccion. Tampoco ves los avisos de Discord, el correo ni el celular. Los carteles que dibuja un programa por su cuenta (por ejemplo Steam, o un antivirus de otra marca) se apagan desde ese programa.'
+        S = {
+            Opt-Ini 'Todas las notificaciones'
+            $pn = 'HKCU\Software\Microsoft\Windows\CurrentVersion\PushNotifications'; $pp = 'HKCU\Software\Policies\Microsoft\Windows\CurrentVersion\PushNotifications'
+            # Si los avisos de las apps ya estaban apagados con "Desactivar las notificaciones" (Gaming), al restablecer esta opcion quedan como estaban
+            $marca = Join-Path $env:ProgramData 'Brio\ntt_avisos.txt'
+            if ((-not (Reg-Igual (Reg-Leer $pp 'NoToastApplicationNotification') '1' '')) -and (Reg-Igual (Reg-Leer $pn 'ToastEnabled') '0' '')) { New-Item -ItemType Directory -Path (Split-Path -Parent $marca) -Force -ErrorAction SilentlyContinue | Out-Null; Set-Content -LiteralPath $marca -Value 'si' -Encoding ASCII }
+            Reg-Set $pn 'ToastEnabled' 'REG_DWORD' '0'
+            # Las politicas oficiales de Windows para esto (las mismas del Editor de directivas de grupo)
+            Reg-Set $pp 'NoToastApplicationNotification' 'REG_DWORD' '1'
+            Reg-Set $pp 'NoToastApplicationNotificationOnLockScreen' 'REG_DWORD' '1'
+            Reg-Set 'HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer' 'TaskbarNoNotification' 'REG_DWORD' '1'
+            Reg-Set 'HKCU\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance' 'Enabled' 'REG_DWORD' '0'
+            Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Notifications' 'DisableNotifications' 'REG_DWORD' '1'
+            # 1 = sin avisos de Windows Update, menos el de reinicio
+            Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate' 'SetUpdateNotificationLevel' 'REG_DWORD' '1'
+            Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate' 'UpdateNotificationLevel' 'REG_DWORD' '1'
+            Opt-Fin 'Todas las notificaciones apagadas (se termina de aplicar al reiniciar)'
+        }
+        R = {
+            Opt-Ini 'Todas las notificaciones (restaurar)'
+            $pp = 'HKCU\Software\Policies\Microsoft\Windows\CurrentVersion\PushNotifications'
+            $marca = Join-Path $env:ProgramData 'Brio\ntt_avisos.txt'
+            if (Test-Path -LiteralPath $marca) { Log 'INFO' 'los avisos de las apps siguen apagados por "Desactivar las notificaciones"'; Remove-Item -LiteralPath $marca -Force -ErrorAction SilentlyContinue }
+            else { Reg-Del 'HKCU\Software\Microsoft\Windows\CurrentVersion\PushNotifications' 'ToastEnabled' }
+            Reg-Del $pp 'NoToastApplicationNotification'
+            Reg-Del $pp 'NoToastApplicationNotificationOnLockScreen'
+            Reg-Del 'HKCU\Software\Microsoft\Windows\CurrentVersion\Policies\Explorer' 'TaskbarNoNotification'
+            Reg-Del 'HKCU\Software\Microsoft\Windows\CurrentVersion\Notifications\Settings\Windows.SystemToast.SecurityAndMaintenance' 'Enabled'
+            Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows Defender Security Center\Notifications' 'DisableNotifications'
+            Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate' 'SetUpdateNotificationLevel'
+            Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate' 'UpdateNotificationLevel'
+            Opt-Fin 'Notificaciones restauradas (se termina de aplicar al reiniciar)'
         }
     },
     @{
@@ -3204,7 +3433,7 @@ $ListaOpciones = @(
         # v1.0.13: "Anuncios, sugerencias y Bing" se dividio en ad (anuncios y sugerencias) y bng (Bing y busqueda web)
         Id = 'ad'; Seccion = 'INTERFAZ Y COMODIDAD'
         Q = '- Desea quitar anuncios y sugerencias? (Inicio, pantalla de bloqueo y Configuracion; sin apps que se instalan solas)'
-        Hace = 'quita anuncios, el ID de publicidad, apps sugeridas y las que instalan solas Microsoft y el fabricante, las recomendaciones del Inicio, los avisos de tu cuenta de Microsoft y las ofertas personalizadas. Tambien bloquea que te instalen apps de la Store en esta PC desde la web y, si tu PC no cumple los requisitos de Windows 11, saca el aviso de requisitos no cumplidos.'
+        Hace = 'quita anuncios, el ID de publicidad, apps sugeridas y las que instalan solas Microsoft y el fabricante, las recomendaciones del Inicio (tambien las paginas web), las apps que ofrece el menu Compartir, la bienvenida de Windows y la de Copilot al entrar, los consejos de Windows, los avisos de tu cuenta de Microsoft y las ofertas personalizadas. Tambien bloquea que te instalen apps de la Store en esta PC desde la web y, si tu PC no cumple los requisitos de Windows 11, saca el aviso de requisitos no cumplidos.'
         Favor = 'Inicio mas limpio y ya no aparecen apps nuevas por su cuenta.'
         Contra = 'el Inicio ya no muestra recomendaciones ni las apps que mas usas. Tampoco podes mandar apps de la Store a esta PC desde la web o desde otro dispositivo.'
         S = {
@@ -3224,6 +3453,12 @@ $ListaOpciones = @(
             Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent' 'DisableConsumerAccountStateContent' 'REG_DWORD' '1'
             Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\PushToInstall' 'DisablePushToInstall' 'REG_DWORD' '1'
             Reg-Set 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager' 'FeatureManagementEnabled' 'REG_DWORD' '0'
+            # v1.0.17: lo que sumo Windows 11 24H2 y 25H2: la bienvenida de Windows y la de Copilot al entrar, las paginas web sugeridas del Inicio y las apps del menu Compartir
+            Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent' 'DisableGetStarted' 'REG_DWORD' '1'
+            Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent' 'DisableCopilotPinScreen' 'REG_DWORD' '1'
+            Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer' 'HideRecommendedPersonalizedSites' 'REG_DWORD' '1'
+            Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\ShareSheet' 'DisableShareAppPromotions' 'REG_DWORD' '1'
+            foreach ($tn in (Tareas-Consejos)) { Tarea $tn 'disable' }   # la que baja los consejos y promociones que muestra Windows
             $sugK = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager\SuggestedApps'
             if (Test-Path -LiteralPath $sugK) { Remove-Item -LiteralPath $sugK -Recurse -Force -ErrorAction SilentlyContinue; Res (-not (Test-Path -LiteralPath $sugK)) 'borrada la lista guardada de apps sugeridas' }
             # El aviso "No se cumplen los requisitos del sistema" (escritorio y Configuracion): solo aparece en PCs no compatibles; en las demas no cambia nada
@@ -3245,6 +3480,11 @@ $ListaOpciones = @(
             Reg-Set 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'Start_TrackProgs' 'REG_DWORD' '1'
             Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent' 'DisableConsumerAccountStateContent'
             Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\PushToInstall' 'DisablePushToInstall'
+            Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent' 'DisableGetStarted'
+            Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent' 'DisableCopilotPinScreen'
+            Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer' 'HideRecommendedPersonalizedSites'
+            Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows\ShareSheet' 'DisableShareAppPromotions'
+            foreach ($tn in (Tareas-Consejos)) { Tarea $tn 'enable' }
             # Sin el valor, Windows usa el suyo (no siempre es 1, por eso no se escribe)
             Reg-Del 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager' 'FeatureManagementEnabled'
             # Sin los valores, Windows vuelve a calcular si tu PC cumple los requisitos
@@ -3327,6 +3567,44 @@ $ListaOpciones = @(
                 Resps (Act 'FUN_ON')
             }
             Opt-Fin 'Servicios restaurados (algunos se aplican al reiniciar)'
+        }
+    },
+    @{
+        Id = 'sma'; Seccion = 'SERVICIOS Y FUNCIONES QUE CASI NADIE USA'
+        Q = '- Desea que los servicios arranquen solo cuando hacen falta? (Inicio manual en vez de quedar abiertos todo el dia; no toca seguridad, antitrampas, red ni audio)'
+        Hace = 'pasa de inicio automatico a manual los servicios que no hace falta tener abiertos todo el dia: el contador de uso de datos, el de almacenamiento, la reproduccion automatica, la VPN de Windows, las descargas de fondo y, si los tenes, los actualizadores y la telemetria de Adobe, Origin, Intel, AMD, HP y Dell. Windows o el programa los prende solo cuando los necesita. No apaga ninguno y no toca la seguridad, los antitrampas, la red, el audio ni los drivers.'
+        Favor = 'menos procesos y menos RAM desde que prendes la PC, sin perder ninguna funcion.'
+        Contra = 'al enchufar un pendrive puede no salir el cartel que pregunta que hacer (lo abris desde el Explorador), y Configuracion cuenta los datos usados solo mientras ese servicio esta abierto.'
+        S = {
+            Opt-Ini 'Servicios a pedido'
+            $f = Join-Path $env:ProgramData 'Brio\svc_pedido.txt'
+            $ya = @(Get-Content -LiteralPath $f -ErrorAction SilentlyContinue)
+            foreach ($n in $Elegibles.sma) {
+                $p = Svc-Inicio $n
+                # Solo los que hoy son automaticos: uno apagado o manual queda como esta
+                if ((-not $p) -or ([int]$p.Start -ne 2)) { continue }
+                if (@($ya | Where-Object { $_ -like ($n + '|*') }).Count -eq 0) {
+                    New-Item -ItemType Directory -Path (Split-Path -Parent $f) -Force -ErrorAction SilentlyContinue | Out-Null
+                    Add-Content -LiteralPath $f -Value ($n + '|' + $(if ($p.PSObject.Properties['DelayedAutostart'] -and ([int]$p.DelayedAutostart -eq 1)) { 'delayed-auto' } else { 'auto' }))
+                }
+                Svc $n 'demand' '3'
+                # La VPN y las descargas no se cortan ahora: quedan para el proximo arranque
+                if ($n -notin 'RasMan', 'BITS') { Svc-Parar $n }
+            }
+            Opt-Fin 'Servicios a pedido: arrancan solo cuando hacen falta'
+        }
+        R = {
+            Opt-Ini 'Servicios a pedido (restaurar)'
+            $f = Join-Path $env:ProgramData 'Brio\svc_pedido.txt'
+            foreach ($l in @(Get-Content -LiteralPath $f -ErrorAction SilentlyContinue)) {
+                $q = ([string]$l) -split '\|'; if ($Elegibles.sma -notcontains $q[0]) { continue }
+                $p = Svc-Inicio $q[0]
+                # Si despues lo cambiaste vos (apagado o automatico), no se toca
+                if ((-not $p) -or ([int]$p.Start -ne 3)) { continue }
+                Svc $q[0] $(if ($q[1] -eq 'delayed-auto') { 'delayed-auto' } else { 'auto' }) '2'
+            }
+            Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue
+            Opt-Fin 'Los servicios vuelven a arrancar con la PC'
         }
     },
     @{
@@ -3459,7 +3737,7 @@ $ListaOpciones = @(
     @{
         Id = 'tsk'; Seccion = 'APPS Y PROCESOS EN SEGUNDO PLANO'
         Q = '- Desea apagar las tareas de mantenimiento y diagnostico en segundo plano? (Inventario, Seguridad familiar, Medios compartidos, Mapas y mas)'
-        Hace = 'apaga tareas automaticas de Windows que despiertan el procesador y el disco sin que lo notes: inventario de programas y dispositivos, Seguridad familiar, compartir medios, Mapas, diagnostico de red y envio de datos del disco y del sistema.'
+        Hace = 'apaga tareas automaticas de Windows que despiertan el procesador y el disco sin que lo notes: inventario de programas y dispositivos, uso de las funciones, Seguridad familiar, compartir medios, Mapas, diagnosticos, la prueba de rendimiento (WinSAT), avisos para opinar y envio de datos del disco y del sistema.'
         Favor = 'hay menos picos de uso del procesador y del disco cuando no estas haciendo nada.'
         Contra = 'Windows deja de hacer ese mantenimiento automatico. No toca Windows Update, los puntos de restauracion ni la optimizacion del SSD.'
         S = {
@@ -3477,17 +3755,19 @@ $ListaOpciones = @(
         # v1.0.13: el historial del portapapeles paso a su propia opcion (clh)
         Id = 'cdp'; Seccion = 'PRIVACIDAD Y TELEMETRIA'
         Q = '- Desea apagar las experiencias compartidas? (Enviar cerca y seguir en otro dispositivo)'
-        Hace = 'apaga la Plataforma de dispositivos conectados por politica: experiencias compartidas y Enviar cerca.'
+        Hace = 'apaga la Plataforma de dispositivos conectados por politica: experiencias compartidas, Enviar cerca y Reanudar (los avisos para seguir en la PC lo que abriste en el celular).'
         Favor = 'menos procesos de sincronizacion y menos datos enviados.'
         Contra = 'no mandas archivos ni enlaces entre tu PC y tu celular u otras PCs.'
         S = {
             Opt-Ini 'Experiencias compartidas'
             Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System' 'EnableCdp' 'REG_DWORD' '0'
+            if (Test-Path -LiteralPath ('Registry::' + $ReanudarK.Replace('HKCU\', 'HKEY_CURRENT_USER\'))) { Reg-Set $ReanudarK 'IsResumeAllowed' 'REG_DWORD' '0' }
             Opt-Fin 'Experiencias compartidas apagadas'
         }
         R = {
             Opt-Ini 'Experiencias compartidas (restaurar)'
             Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System' 'EnableCdp'
+            if (Test-Path -LiteralPath ('Registry::' + $ReanudarK.Replace('HKCU\', 'HKEY_CURRENT_USER\'))) { Reg-Set $ReanudarK 'IsResumeAllowed' 'REG_DWORD' '1' }
             Opt-Fin 'Experiencias compartidas restauradas'
         }
     },
@@ -3501,6 +3781,11 @@ $ListaOpciones = @(
             Opt-Ini 'Historial del portapapeles'
             Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System' 'AllowClipboardHistory' 'REG_DWORD' '0'
             # Hasta v1.0.16 tambien ponia AllowCrossDeviceClipboard, que es de "pvs": las dos escribian la misma clave y el restablecer de una deshacia a la otra
+            # Si lo dejo puesto una version vieja y "pvs" no esta aplicada, se saca (asi la opcion queda al dia; la app la marca Desactualizada)
+            $cbx = Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' -ErrorAction SilentlyContinue
+            if ($cbx -and ($cbx.AllowCrossDeviceClipboard -eq 0) -and ((Get-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\SettingSync' -ErrorAction SilentlyContinue).DisableSettingSync -ne 2)) {
+                Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows\System' 'AllowCrossDeviceClipboard'
+            }
             Opt-Fin 'Historial del portapapeles apagado'
         }
         R = {
@@ -3887,8 +4172,12 @@ $ListaOpciones = @(
             Opt-Ini 'Apps antiguas (clasicas)'
             # Primero se completa el set moderno: lo que falte se instala con winget (hace falta internet)
             $wg = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\winget.exe'
+            # Las que borraste vos (Apps del Sistema) no vuelven
+            $noVolver = @(Elegidos 'db'); $fB = Join-Path $env:ProgramData 'Brio\apps_borradas.txt'
+            if (Test-Path -LiteralPath $fB) { $noVolver += @(Get-Content -LiteralPath $fB) }
             foreach ($m in @(@('Microsoft.WindowsNotepad', '9MSMLRH6LZF3', 'Bloc de notas'), @('Microsoft.Windows.Photos', '9WZDNCRFJBH4', 'Fotos'), @('Microsoft.WindowsCalculator', '9WZDNCRFHVN5', 'Calculadora'), @('Microsoft.Paint', '9PCFS5B6T72H', 'Paint'), @('Microsoft.ScreenSketch', '9MZ95KL8MR0L', 'Recortes'))) {
                 if (Get-AppxPackage -AllUsers -Name $m[0] -ErrorAction SilentlyContinue) { continue }
+                if ($noVolver -contains $m[0]) { Log 'INFO' ($m[2] + ': la borraste vos, no se vuelve a instalar'); continue }
                 if (-not [IO.File]::Exists($wg)) { Log 'AVISO' ('te falta ' + $m[2] + ' y no hay winget para instalarla'); continue }
                 Say ('  Instalando ' + $m[2] + '...')
                 & $wg install --id $m[1] --source msstore --accept-package-agreements --accept-source-agreements --silent 2>&1 | Out-Null
@@ -3945,10 +4234,10 @@ $ListaOpciones = @(
     },
     @{
         Id = 'dball'; Seccion = 'BORRAR PARTES DE WINDOWS (SIN VUELTA ATRAS)'
-        Q = '- Desea borrar las apps modernas de Windows y quedarte solo con las antiguas? (SIN VUELTA ATRAS: Bloc de notas, Fotos, Calculadora, Paint, Recortes, Reloj, Camara, Clima y mas)'
+        Q = '- Desea borrar las apps modernas de Windows y quedarte solo con las antiguas? (SIN VUELTA ATRAS: Bloc de notas, Fotos, Paint, reproductor, Reloj, Camara, Clima y mas)'
         Hace = 'desinstala para todos los usuarios y saca de las cuentas nuevas todas las apps modernas de Windows que se pueden borrar, menos la Store, el instalador de apps (winget), Terminal, Xbox y Gaming Services, y lo que Windows necesita para funcionar. Si te falta alguna antigua (Bloc de notas de sistema, Paint clasico, WordPad, Media Player clasico) la instala antes, y despues recorta el espacio que ya no se usa. La Calculadora, la captura de pantalla (Win+Shift+S), los codecs de video e imagen y los paneles de audio y video de tu fabricante se quedan. Es la contraria de "Borrar las apps antiguas" y no se puede marcar junto con ella.'
         Favor = 'menos procesos, menos RAM y mucho espacio libre en disco.'
-        Contra = 'NO TIENE RESTABLECIMIENTO: Fotos, Calculadora, Bloc de notas, Paint y las demas se van. Algunas se pueden reinstalar a mano desde la Store o con winget; si se rompe algo, hay que reinstalar Windows.'
+        Contra = 'NO TIENE RESTABLECIMIENTO: Fotos, Bloc de notas, Paint y las demas se van. Algunas se pueden reinstalar a mano desde la Store o con winget; si se rompe algo, hay que reinstalar Windows.'
         S = {
             Opt-Ini 'Todas las apps modernas'
             # Primero se completa el set clasico: lo que falte se instala (hace falta internet)
@@ -3977,7 +4266,7 @@ $ListaOpciones = @(
             $dm = Join-Path $env:ProgramData 'Brio'; if (-not (Test-Path $dm)) { New-Item -Path $dm -ItemType Directory -Force | Out-Null }
             Say '  Recortando el espacio que ya no se usa...'
             & "$env:windir\System32\dism.exe" /Online /Cleanup-Image /StartComponentCleanup 2>&1 | Out-Null
-            Set-Content -Path (Join-Path $dm 'sv_dball.txt') -Value 'ok'
+            Set-Content -Path (Join-Path $dm 'sv_dball.txt') -Value 'ok2'   # 'ok' = hasta la 1.0.16, que dejaba Fotos
             Opt-Fin 'Apps modernas borradas'
         }
     },
@@ -4201,6 +4490,44 @@ $ListaOpciones = @(
         }
     },
     @{
+        Id = 'gpo'; Seccion = 'APPS Y PROCESOS EN SEGUNDO PLANO'
+        Q = '- Desea sacar trabajo de fondo con las directivas de Windows? (Las de gpedit.msc; anda tambien en Windows Home)'
+        Hace = 'pone las directivas de gpedit.msc (andan tambien en Windows Home) que apagan trabajo de fondo: la telemetria y el seguimiento de los programas que instalas y abris, la ventana del Explorador que Windows 11 deja cargada de antemano en la RAM, el analisis de la memoria de los juegos que usan mucha, las trazas que Windows graba en cada arranque, apagado y suspension, el mantenimiento programado de diagnosticos, las apps que escuchan el microfono esperando una palabra clave, la descarga de modelos de voz y de fuentes, y el indexado de archivos cuando la notebook esta a bateria.'
+        Favor = 'menos RAM, CPU, disco y red de fondo, sobre todo al prender y apagar la PC. No toca el antivirus, las actualizaciones ni las apps.'
+        Contra = 'la primera ventana del Explorador puede tardar un instante mas. No podes despertar un asistente hablandole, algun documento puede no encontrar una fuente de internet y la busqueda de archivos se pone al dia recien al enchufar la notebook.'
+        S = {
+            Opt-Ini 'Directivas que sacan trabajo de fondo'
+            foreach ($x in $Directivas) { Reg-Set $x[0] $x[1] 'REG_DWORD' $x[2] }
+            Opt-Fin 'Directivas puestas'
+        }
+        R = {
+            Opt-Ini 'Directivas que sacan trabajo de fondo (restaurar)'
+            foreach ($x in $Directivas) { Reg-Del $x[0] $x[1] }
+            Opt-Fin 'Directivas quitadas: todo vuelve a como viene en Windows'
+        }
+    },
+    @{
+        Id = 'fab'; Seccion = 'APPS Y PROCESOS EN SEGUNDO PLANO'
+        Q = '- Desea que tu placa y tus aparatos no instalen programas solos? (Armoury Crate, Razer Synapse y parecidos; pide reiniciar)'
+        Hace = 'no deja que la placa madre ni los aparatos que enchufas instalen su programa solos: Windows deja de correr lo que el fabricante guardo en la BIOS (WPBT, asi vuelve Armoury Crate despues de formatear), de bajar la app de cada aparato y de abrir sus instaladores al conectarlo.'
+        Favor = 'un mouse o una placa nueva ya no te deja un programa abierto todo el dia. Los drivers se instalan igual.'
+        Contra = 'si queres el programa de la marca (luces, macros), lo bajas vos de su pagina. Lo que ya esta instalado no se borra. En notebooks con rastreo antirrobo en la BIOS (Absolute), ese rastreo no se reinstala solo.'
+        S = {
+            Opt-Ini 'Programas del fabricante'
+            Reg-Set 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager' 'DisableWpbtExecution' 'REG_DWORD' '1'
+            Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Device Metadata' 'PreventDeviceMetadataFromNetwork' 'REG_DWORD' '1'
+            Reg-Set 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Device Installer' 'DisableCoInstallers' 'REG_DWORD' '1'
+            Opt-Fin 'La placa y los aparatos ya no instalan programas solos (se aplica al reiniciar)'
+        }
+        R = {
+            Opt-Ini 'Programas del fabricante (restaurar)'
+            Reg-Del 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager' 'DisableWpbtExecution'
+            Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Device Metadata' 'PreventDeviceMetadataFromNetwork'
+            Reg-Del 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Device Installer' 'DisableCoInstallers'
+            Opt-Fin 'La placa y los aparatos vuelven a instalar sus programas (se aplica al reiniciar)'
+        }
+    },
+    @{
         # v1.0.13: "Rastreo y recopilacion de datos" (pv) se dividio en pv, pvu, pvw, pvs, pve, pvv, pvm y pvl. Despues se quitaron pvw (Wifi Sense, ya no existe) y pvl (DRM del Media Player viejo y Grupo Hogar, que ya no existe).
         # Cada una toca solo sus claves; quien ya tenia aplicada la opcion grande ve las ocho como aplicadas.
         Id = 'pv'; Seccion = 'PRIVACIDAD Y TELEMETRIA'
@@ -4403,12 +4730,12 @@ $ListaOpciones = @(
         }
     },
     @{
-        # v1.0.13: una sola opcion para Edge y Brave: actua solo sobre el que este instalado (antes eran eb y ebb)
+        # v1.0.13: una sola opcion para Edge y Brave: actua solo sobre el que este instalado (antes eran eb y ebb). v1.0.17: suma Chrome
         Id = 'eb'; Seccion = 'APPS, NAVEGADORES E IA'
-        Q = '- Desea reducir el bloat del navegador? (Edge y Brave: sin barra lateral, compras, rewards, cripto ni IA; no los desinstala)'
-        Hace = 'en Edge apaga la barra lateral, compras, rewards, recomendaciones, el arranque en segundo plano e IA (Copilot sin leer tus paginas ni tu historial, escritura con IA, temas con IA, IA de DevTools y modelos de IA locales); en Brave apaga las recompensas, la billetera de cripto, la VPN y el chat con IA (Leo). Solo actua sobre el navegador que tengas instalado y no los desinstala.'
-        Favor = 'Edge y Brave mas livianos y sin publicidad.'
-        Contra = 'perdes esas funciones si las usabas.'
+        Q = '- Desea reducir el bloat del navegador? (Edge, Chrome y Brave: sin barra lateral, compras, rewards, cripto ni IA de fondo; no los desinstala)'
+        Hace = 'en Chrome saca el modelo de IA que baja solo (Gemini Nano, unos 4 GB de disco) y no lo deja abierto de fondo cuando lo cerras; en Edge apaga la barra lateral, compras, rewards, recomendaciones, el arranque en segundo plano e IA (Copilot sin leer tus paginas ni tu historial, escritura con IA, temas con IA, IA de DevTools y modelos de IA locales); en Brave apaga las recompensas, la billetera de cripto, la VPN y el chat con IA (Leo). Solo actua sobre el navegador que tengas instalado y no los desinstala.'
+        Favor = 'navegadores mas livianos, sin publicidad y, con Chrome, unos 4 GB libres en el disco.'
+        Contra = 'perdes esas funciones si las usabas. El navegador va a decir que lo administra una organizacion: es por estos ajustes.'
         S = {
             Opt-Ini 'Bloat del navegador'
             $nav = @(Navegadores-Instalados)
@@ -4436,13 +4763,18 @@ $ListaOpciones = @(
                 Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Edge' 'DevToolsGenAiSettings' 'REG_DWORD' '2'
                 Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Edge' 'ShareBrowsingHistoryWithCopilotSearchAllowed' 'REG_DWORD' '0'
             }
+            if ($nav -contains 'chrome') {
+                # 1 = no bajar el modelo de IA (y Chrome borra solo el que ya bajo, en OptGuideOnDeviceModel)
+                Reg-Set 'HKLM\SOFTWARE\Policies\Google\Chrome' 'GenAILocalFoundationalModelSettings' 'REG_DWORD' '1'
+                Reg-Set 'HKLM\SOFTWARE\Policies\Google\Chrome' 'BackgroundModeEnabled' 'REG_DWORD' '0'
+            }
             if ($nav -contains 'brave') {
                 Reg-Set 'HKLM\SOFTWARE\Policies\BraveSoftware\Brave' 'BraveRewardsDisabled' 'REG_DWORD' '1'
                 Reg-Set 'HKLM\SOFTWARE\Policies\BraveSoftware\Brave' 'BraveWalletDisabled' 'REG_DWORD' '1'
                 Reg-Set 'HKLM\SOFTWARE\Policies\BraveSoftware\Brave' 'BraveVPNDisabled' 'REG_DWORD' '1'
                 Reg-Set 'HKLM\SOFTWARE\Policies\BraveSoftware\Brave' 'BraveAIChatEnabled' 'REG_DWORD' '0'
             }
-            if ($nav.Count -eq 0) { Opt-Fin 'No hay Edge ni Brave instalados: no habia nada que reducir' } else { Opt-Fin ('Bloat del navegador reducido: ' + ($nav -join ' y ')) }
+            if ($nav.Count -eq 0) { Opt-Fin 'No hay Edge, Chrome ni Brave instalados: no habia nada que reducir' } else { Opt-Fin ('Bloat del navegador reducido: ' + ($nav -join ' y ')) }
         }
         R = {
             Opt-Ini 'Bloat del navegador (restaurar)'
@@ -4468,11 +4800,13 @@ $ListaOpciones = @(
             Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Edge' 'AIGenThemesEnabled'
             Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Edge' 'DevToolsGenAiSettings'
             Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Edge' 'ShareBrowsingHistoryWithCopilotSearchAllowed'
+            Reg-Del 'HKLM\SOFTWARE\Policies\Google\Chrome' 'GenAILocalFoundationalModelSettings'
+            Reg-Del 'HKLM\SOFTWARE\Policies\Google\Chrome' 'BackgroundModeEnabled'
             Reg-Del 'HKLM\SOFTWARE\Policies\BraveSoftware\Brave' 'BraveRewardsDisabled'
             Reg-Del 'HKLM\SOFTWARE\Policies\BraveSoftware\Brave' 'BraveWalletDisabled'
             Reg-Del 'HKLM\SOFTWARE\Policies\BraveSoftware\Brave' 'BraveVPNDisabled'
             Reg-Del 'HKLM\SOFTWARE\Policies\BraveSoftware\Brave' 'BraveAIChatEnabled'
-            Opt-Fin 'Politicas de Edge y Brave restauradas'
+            Opt-Fin 'Politicas de Edge, Chrome y Brave restauradas'
         }
     },
     @{
@@ -4589,7 +4923,7 @@ $ListaOpciones = @(
         Q = '- Desea borrar apps del sistema (apps basura)? (OneDrive, Copilot, IA y apps de fabrica como Spotify, Netflix, Teams u Outlook; no toca WhatsApp, Xbox ni la Store)'
         Hace = 'borra apps del sistema: OneDrive, Copilot, los paquetes de IA y las apps que vienen de fabrica.'
         Favor = 'mas espacio, menos RAM y menos procesos.'
-        Contra = 'no tiene R: si queres alguna, la reinstalas desde la Store. Tus archivos de OneDrive en la PC no se borran. Si tus carpetas Escritorio, Documentos o Imagenes estan dentro de OneDrive, Brio te pide confirmar que las mueve a su lugar normal antes de quitarlo (sin vuelta automatica: las rutas de tus programas cambian).'
+        Contra = 'no tiene R: si queres alguna, la reinstalas desde la Store. Tus archivos de OneDrive en la PC no se borran: antes de quitarlo, Brio te pregunta si los mueve a tus carpetas de siempre (Escritorio, Documentos, Imagenes) y borra la carpeta OneDrive vacia (sin vuelta automatica: las rutas de tus programas cambian).'
         S = {
             Opt-Ini 'Apps basura'
             Say '  Revisando y desinstalando, un momento...'

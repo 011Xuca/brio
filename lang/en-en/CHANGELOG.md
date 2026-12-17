@@ -2,6 +2,48 @@
 
 English changelog of **Brío** (the app shows the section of your version when the language is English).
 
+## v1.0.17
+
+### New
+- **Optimized Suite.** A new page that swaps your usual programs for lighter, free ones: **Thorium, Spotube, IrfanView, Notepad3, ArgusTask, RustyFiles, Flameshot, SumatraPDF, VLC, ArtCraft, Betterbird, OnlyOffice and foobar2000**. It installs them directly, without opening any web page, in the version for your Windows (10 or 11, x86, x64 or ARM), and checks the hash of every download. Before installing, it asks what to do with the originals (Chrome, Spotify, Photos, Office...), with 7-Zip and WinRAR, and whether you want them as default apps. Everything starts unchecked: it removes nothing you don't choose, and only after its replacement is installed. In Spotube, community plugins let you sign in with your Spotify or YouTube Music account and use your playlists. Each program says which files it opens. Before installing, for each program you already have you see what it opens, what replaces it, a tip and the **Keep** or **Delete** buttons (it always starts on Keep), and you check one by one which ones you want as default.
+- **System Apps: Optional section.** You can now also delete the new Notepad, Photos, Movies & TV, Snipping Tool and Mail and Calendar, along with Media Player and Paint. They come unchecked.
+- **Menu by category.** Gamer zone and Debloat were split up: **Debloat, Services, Privacy, Interface, System and disk** and **Remove from Windows** on one side; **Gaming, FPS and performance, Power, Internet and network** and **Peripherals** on the other, each with its own icon.
+- **Update options.** When a version changes something you already had applied, Brío asks you when it opens: **update all**, **choose which** (each one says what changed) or **leave them as they are**. After that, you'll always find them in that menu button.
+- **Services on demand (manual start).** Services that don't need to stay open all day start only when something needs them. It doesn't touch security, anti-cheats, network or audio.
+- **Policies that lighten Windows.** The ones from gpedit.msc, which also work on Windows Home: no telemetry about the programs you open, no traces recorded on every startup and shutdown, no apps listening to the microphone, no file indexing on battery, no File Explorer preloaded in RAM by Windows 11 and no analyzing your games' memory.
+- **Block manufacturer programs.** Your motherboard and the devices you plug in no longer install their programs on their own (Armoury Crate, Razer Synapse and the like). Drivers still install as usual.
+- **Turn off ALL notifications.** Not even the antivirus ones, though it keeps protecting you. It isn't in any profile and Reset undoes it.
+- **Turn off the antivirus (Defender).** In FPS and performance, in red. It only changes one official Windows policy, so it stays off after restarting: it doesn't delete Defender or touch SmartScreen. It asks three times, isn't in any profile and **Select all** doesn't select it. It leaves the PC with no virus protection; Reset undoes it.
+- **Faster File Explorer.** Opens in This PC, doesn't ask the cloud for anything and doesn't go through every file: big folders, like Downloads, stop getting stuck loading.
+- **PC that doesn't wake up by itself.** Windows Update and maintenance no longer turn on a sleeping PC at night.
+- **Virtual memory sized for your PC.** Reserves 16000 to 32000 MB up front (less if the disk is short on space), so heavy games don't close because they ran out of memory.
+
+### Changes
+- **Brío uses far less RAM when you're not using it.** One second after it finishes what it's doing, or 5 seconds after you switch to another window, it gives Windows back the memory it doesn't need: it goes from about 230 MB to about 10 MB in Task Manager. Pages open just as fast.
+- **Shorter Tools page.** **Measure polling**, **Measure lag from downloads**, **RAM meter** and **Before and after** were removed.
+- **Outdated options no longer update on their own.** Before, opening Brío re-applied everything without asking. Now it doesn't touch anything until you say yes.
+- **Brío looks flatter.** No glows, shadows, gradients or bounces. When idle it uses no CPU at all.
+- **Reduce browser bloat now covers Chrome.** Chrome downloads an AI model on its own (Gemini Nano) that takes about 4 GB: now it deletes it and doesn't download it again. It also doesn't stay open in the background after you close it. If you already had it applied on Edge or Brave, it shows as **Outdated**.
+- **Remove ads and suggestions** adds what Windows 11 brought in: the Windows and Copilot welcome screens at sign-in, the websites suggested in Start and the apps offered in the Share menu. If you already had it applied, it shows as **Outdated**.
+- **Turn off shared experiences** adds Resume, the prompts to continue on your PC what you opened on your phone. If you already had it applied, it shows as **Outdated**.
+- **Fastest DNS, without Quad9.** It went down often. It now sets two different providers (among Cloudflare, Google and OpenDNS): if one goes down, Windows uses the other right away. It also tests Discord and Steam, because a DNS can work with web pages and fail right there.
+- **NVIDIA options are grayed out if you don't have an NVIDIA card with its driver.**
+- **Turn off diagnostic tasks** adds 15 tasks that Windows 11 introduced, such as the performance test and feedback prompts. It doesn't touch backups or Windows Update.
+- **System services** adds automatic setup of network devices, IPsec, IKEv2 or L2TP VPNs and MIDI devices.
+- **Focus mode lets you use Win + Shift + S.**
+- **Recommended apps:** Parsec was replaced with **RustDesk**, and Pulso and Hiber open their page on xuca.app.
+- **Turn off clipboard history** no longer turns off the clipboard across devices too: that's now only in **Turn off cloud settings sync**.
+
+### Fixed
+- **Turn off LLMNR and NetBIOS** showed as off on its own if you used a VPN such as Tailscale, which recreates its connection every time. It now covers every connection. If you already had it applied, it shows as Outdated.
+- **Delete an account from this PC** had lost its button and showed the explanation stuck to the title.
+- **Remove modern apps didn't delete Photos**, even if you checked it. If you applied it with an earlier version and Photos is still there, it shows as **Outdated**, with only Photos checked.
+- **Remove old apps** no longer reinstalls the modern apps you deleted yourself.
+- **Removing OneDrive could leave your Desktop files in another folder.** OneDrive's uninstaller changes where your folders point, so the Desktop looked empty. Brío now moves them back to their usual place first, checks that they're there and only then removes everything from OneDrive: its folder, services, tasks and what it writes to the registry. It never deletes or overwrites a file of yours: if one is only in the cloud or is open, it tells you and leaves everything alone.
+- **Old XucaTimer and XucaRAM processes.** If you came from a very old version they kept running along with the new ones. When Brío opens, they're closed, removed and replaced by the current program.
+- **Copying to the clipboard didn't work** (Snipping Tool, Win + V) if you had applied **Turn off per-user services** with an old version: that service is turned back on.
+- **Fixed pointer speed** asked whether you wanted "the new version or the one you had" when it clashed with another option. It now shows the name of each option.
+
 ## v1.0.16
 
 ### New

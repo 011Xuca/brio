@@ -37,6 +37,12 @@ Hace: turns on memory compression: when RAM fills up, Windows compresses what is
 Favor: with 4 to 8 GB of RAM more programs fit open and there is less stutter from using the disk.
 Contra: uses a bit of CPU to compress. With 16 GB or more it barely changes anything. It doesn't go together with "Turn off program preloading (SysMain)", which turns it off: if you check both, the app asks which one to keep.
 
+[Debloat mvf]
+Titulo: Virtual memory sized for your PC
+Hace: reserves a large page file (pagefile.sys) up front, instead of letting Windows grow it only once RAM fills up: 16000 to 32000 MB with up to 16 GB of RAM, and 8000 to 32000 MB with more. If the disk is short on space it sets less, or leaves it alone.
+Favor: heavy games and programs don't close because they ran out of memory, and don't stutter while Windows grows the file. Most useful with 16 GB of RAM or less.
+Contra: takes a fixed 8 to 16 GB of the Windows disk. It doesn't raise FPS or lower RAM use. Takes effect after a restart.
+
 [Debloat tim]
 Titulo: Turn off modern text input
 Hace: disables and stops the Text Input Management Service (TextInputManagementService), which handles ctfmon and typing in modern apps.
@@ -97,6 +103,12 @@ Hace: on Windows 11, right-clicking in File Explorer and on the desktop shows th
 Favor: you get straight to your programs' options (7-Zip, WinRAR, editors) without an extra click.
 Contra: you lose the new menu with the copy, paste and rename icons at the top. The taskbar flickers for a moment when it's applied. If a Windows update changes it again, Shift + right-click still opens the classic menu.
 
+[Debloat ntt]
+Titulo: Turn off ALL notifications
+Hace: no pop-up notification ever shows again: not from apps, not from Windows, not from Windows Security (the antivirus), and not on the lock screen. The antivirus keeps working the same, it just doesn't tell you. The only one left is the Windows Update notice before restarting the PC, so you don't lose what you have open.
+Favor: nothing covers your screen, ever.
+Contra: if the antivirus blocks or deletes a file you won't know: you can see it in Windows Security > Protection history. You also don't see notifications from Discord, email or your phone. Windows that a program draws on its own (for example Steam, or another brand's antivirus) are turned off from that program.
+
 [Debloat cal]
 Titulo: Remove the calendar from the clock
 Hace: the date and time on the taskbar are still shown, but clicking them no longer opens the calendar or the notification center.
@@ -153,7 +165,7 @@ Contra: if you leave it paused for a long time, you miss security patches.
 
 [Debloat ad]
 Titulo: Remove ads and suggestions
-Hace: removes ads, the advertising ID, suggested apps and the ones Microsoft and the manufacturer install on their own, Start recommendations, your Microsoft account notices and personalized offers. It also blocks Store apps from being installed on this PC from the web and, if your PC doesn't meet the Windows 11 requirements, removes the requirements-not-met notice.
+Hace: removes ads, the advertising ID, suggested apps and the ones Microsoft and the manufacturer install on their own, Start recommendations (websites too), the apps offered in the Share menu, the Windows and Copilot welcome screens at sign-in, Windows tips, your Microsoft account notices and personalized offers. It also blocks Store apps from being installed on this PC from the web and, if your PC doesn't meet the Windows 11 requirements, removes the requirements-not-met notice.
 Favor: a cleaner Start and no more new apps showing up on their own.
 Contra: Start no longer shows recommendations or your most used apps. You also can't send Store apps to this PC from the web or from another device.
 
@@ -168,6 +180,12 @@ Titulo: Turn off rarely used services
 Hace: turns off the Fax, offline maps (MapsBroker), store demo mode (RetailDemo) and error reporting (WerSvc) services. Location isn't touched: "Turn off Windows location" does that. Internet Explorer, Fax and Scan and the old Media Player are removed by "Remove old components".
 Favor: fewer services loaded in Windows.
 Contra: you can't send faxes from Windows, offline maps don't update and Windows doesn't collect error reports.
+
+[Debloat sma]
+Titulo: Services on demand (manual start)
+Hace: switches from automatic to manual start the services that don't need to stay open all day: the data usage counter, storage, AutoPlay, the Windows VPN, background downloads and, if you have them, the updaters and telemetry from Adobe, Origin, Intel, AMD, HP and Dell. Windows or the program starts them on its own when it needs them. It doesn't turn any of them off and doesn't touch security, anti-cheats, network, audio or drivers.
+Favor: fewer processes and less RAM from the moment you turn on the PC, without losing any feature.
+Contra: when you plug in a USB drive, the prompt asking what to do may not appear (open it from File Explorer), and Settings only counts data usage while that service is open.
 
 [Debloat rsv]
 Titulo: System services
@@ -231,9 +249,9 @@ Contra: none in normal use.
 
 [Debloat eb]
 Titulo: Reduce browser bloat
-Hace: in Edge it turns off the sidebar, shopping, rewards, recommendations, running in the background and AI (Copilot without reading your pages or history, AI writing, AI themes, DevTools AI and local AI models); in Brave it turns off the rewards, the crypto wallet, the VPN and the AI chat (Leo). It only acts on the browser you have installed and does not uninstall them.
-Favor: lighter Edge and Brave without ads.
-Contra: you lose those features if you used them.
+Hace: in Chrome it removes the AI model it downloads on its own (Gemini Nano, about 4 GB of disk) and keeps it from running in the background after you close it; in Edge it turns off the sidebar, shopping, rewards, recommendations, running in the background and AI (Copilot without reading your pages or history, AI writing, AI themes, DevTools AI and local AI models); in Brave it turns off the rewards, the crypto wallet, the VPN and the AI chat (Leo). It only acts on the browser you have installed and does not uninstall them.
+Favor: lighter browsers without ads and, with Chrome, about 4 GB free on the disk.
+Contra: you lose those features if you used them. The browser will say it's managed by an organization: that's because of these settings.
 
 [Debloat su]
 Titulo: Pause Store app updates
@@ -269,7 +287,7 @@ Contra: you have to turn your camera's switch on by hand in the window that open
 Titulo: System apps
 Hace: deletes system apps: OneDrive, Copilot, the AI packages and the apps that come preinstalled.
 Favor: more space, less RAM and fewer processes.
-Contra: it can't be reset: if you want one back, reinstall it from the Store. Your OneDrive files on the PC are not deleted. If your Desktop, Documents or Pictures folders are inside OneDrive, Brio asks you to confirm moving them back to their normal place before removing it (no automatic undo: your programs' paths change).
+Contra: it can't be reset: if you want one back, reinstall it from the Store. Your OneDrive files on the PC are not deleted: before removing it, Brio asks whether to move them to your usual folders (Desktop, Documents, Pictures) and deletes the empty OneDrive folder (no automatic undo: your programs' paths change).
 
 [Debloat chr]
 Titulo: Install Google Chrome
@@ -307,9 +325,9 @@ Contra: a key held for more than 30 seconds with no other input is released by i
 
 [Gaming foc]
 Titulo: Focus mode
-Hace: BrioFondo, Brio's only background program, ignores the Windows key on its own and ALL its shortcuts while a game is in full screen. If you build your list with "Edit Focus mode games", it only acts while you are in one of those games, full screen or windowed. Only 3 shortcuts keep working: Win + Tab (task view), Win + D (shows the desktop, minimizes everything) and Win + Shift + Left or Right (moves the window to the other monitor). With Ctrl + Alt + F it does this always, until you repeat the shortcut (it beeps).
+Hace: BrioFondo, Brio's only background program, ignores the Windows key on its own and ALL its shortcuts while a game is in full screen. If you build your list with "Edit Focus mode games", it only acts while you are in one of those games, full screen or windowed. Only these shortcuts keep working: Win + Tab (task view), Win + D (shows the desktop, minimizes everything), Win + Shift + S (screenshot), Win + Shift + Esc (for screenshot programs like Flameshot) and Win + Shift + Left or Right (moves the window to the other monitor). With Ctrl + Alt + F it does this always, until you repeat the shortcut (it beeps).
 Favor: an accidental tap on the Windows key no longer kicks you out of the match or opens the Start menu. Outside games the key works as usual.
-Contra: while it is acting, the other Windows shortcuts (Win + E, Win + Shift + S, Win + G...) don't work. It is a program that watches the keyboard: if a game gives you trouble, reset it.
+Contra: while it is acting, the other Windows shortcuts (Win + E, Win + R, Win + G...) don't work. It is a program that watches the keyboard: if a game gives you trouble, reset it.
 
 [Gaming du]
 Titulo: Fixed volume during calls
@@ -384,7 +402,7 @@ Contra: you lose Windows captures and clips (you can use NVIDIA, AMD or OBS), Xb
 
 [Gaming notif]
 Titulo: Disable Windows notifications
-Hace: turns off pop-up notifications from Windows and apps. It doesn't touch the Notification Center or the clock calendar: "Remove the calendar from the clock" in Debloat does that.
+Hace: turns off pop-up notifications from Windows and apps. It doesn't touch the Notification Center or the clock calendar: "Remove the calendar from the clock" does that. To get none at all, not even the antivirus ones, there is "Turn off ALL notifications".
 Favor: nothing covers your screen in a match.
 Contra: you don't see notifications from apps like Discord or email, or Xbox invites to games or parties. It doesn't help if an app comes to the front on its own (an update or a window from Discord, Brave or Spotify): that isn't a notification and can still happen.
 
@@ -454,6 +472,12 @@ Hace: in the active plan it turns off USB selective suspend and USB 3 power savi
 Favor: avoids micro-drops of the mouse, keyboard and USB headsets, micro-stutters with graphics cards or SSDs that don't get along with that power saving, and the few-second stutters when an HDD spins back up.
 Contra: at idle the PC uses a few more watts, the graphics card and NVMe SSDs can run a bit hotter and HDDs keep spinning; on laptops the battery lasts less (also with the lid closed).
 
+[Gaming avx]
+Titulo: Turn off the antivirus (Defender)
+Hace: turns off Defender's real-time protection with the official Windows policy, so it stays off after restarting (the switch in Windows Security turns itself back on). It only changes that policy: it doesn't delete Defender or touch SmartScreen or the scans you run by hand.
+Favor: opening games, copying large files and extracting archives can be faster, because nothing checks them. You'll barely notice it in FPS.
+Contra: nothing stops a virus: it can steal passwords and accounts or lock your files. Windows will often warn you that it's off. If it only bothers you with one game, it's better to add its folder to the antivirus exclusions.
+
 [Gaming avl]
 Titulo: Antivirus with less CPU
 Hace: limits Defender scans to 5 percent of CPU, with low priority. The antivirus stays on and protects just the same.
@@ -492,7 +516,7 @@ Contra: updates that download on their own take a bit longer. With very fast int
 
 [Gaming dns]
 Titulo: Fastest DNS
-Hace: measures Cloudflare, Google, Quad9 and OpenDNS from your connection and sets the fastest. It also leaves a Windows task that runs when you turn on the PC, when the network changes, when Windows detects there is no internet and once an hour. When you turn on the PC it switches to the fastest one at that moment; if the DNS went down, it tests the others and switches to the fastest; if it works but another one is clearly faster, it switches to that one (never while a game from your list is open); if none answers, it goes back to your previous DNS to rule out the list, and picks the list up again when it works.
+Hace: measures Cloudflare, Google and OpenDNS from your connection and sets the fastest, with the next one as a backup: if the first one goes down, Windows uses the other one instantly. It also leaves a Windows task that runs when you turn on the PC, when the network changes, when Windows reports that a DNS isn't answering and every 15 minutes. It tests big websites, Discord and Steam: if the DNS went down or can't find one of them, it switches to the fastest one that works. When you turn on the PC it switches to the fastest one at that moment; if it works but another one is clearly faster, it switches to that one (never while a game from your list is open); if none answers, it goes back to your previous DNS to rule out the list, and picks the list up again when it works.
 Favor: logins, matchmaking and web pages load faster, and if your DNS goes down you don't lose web pages even though you still have internet.
 Contra: it doesn't lower in-game ping. It leaves a Windows scheduled task (BrioDNS) that is removed when you restore. It looks after the adapters Brio changed and the ones that connect later with automatic DNS; if one has a DNS set by hand, it doesn't touch it.
 
@@ -537,6 +561,12 @@ Titulo: Show hidden files and folders
 Hace: shows hidden files and folders in File Explorer.
 Favor: you find folders like AppData, where games keep configs and saves.
 Contra: you see hidden system files: don't delete them if you don't know what they are.
+
+[Gaming exl]
+Titulo: Faster File Explorer
+Hace: File Explorer opens in This PC instead of Home, doesn't ask the cloud for your recent files, and doesn't go through the files in each folder to guess whether it's for photos, music or videos.
+Favor: File Explorer opens sooner and folders with lots of files, like Downloads, stop getting stuck loading.
+Contra: Home and your recent files are one click away, in the left panel. Photo folders you open for the first time show as a list: you change the view from View.
 
 [Gaming md]
 Titulo: Submenus without delay
@@ -592,13 +622,25 @@ Contra: none you'd notice: the browsers still update on their own. If you don't 
 
 [Debloat tsk]
 Titulo: Turn off diagnostic tasks
-Hace: turns off automatic Windows tasks that wake up the processor and disk without you noticing: program and device inventory, Family Safety, media sharing, Maps, network diagnostics and sending disk and system data.
+Hace: turns off automatic Windows tasks that wake up the processor and disk without you noticing: program and device inventory, feature usage, Family Safety, media sharing, Maps, diagnostics, the performance test (WinSAT), feedback prompts and sending disk and system data.
 Favor: fewer processor and disk spikes when you're not doing anything.
 Contra: Windows stops doing that automatic maintenance. It doesn't touch Windows Update, restore points or SSD optimization.
 
+[Debloat gpo]
+Titulo: Policies that lighten Windows
+Hace: sets the gpedit.msc policies (they also work on Windows Home) that turn off background work: telemetry and tracking of the programs you install and open, the File Explorer window Windows 11 keeps preloaded in RAM, the memory analysis of games that use a lot of it, the traces Windows records on every startup, shutdown and sleep, scheduled diagnostic maintenance, apps listening to the microphone for a wake word, downloading speech models and fonts, and indexing files while the laptop is on battery.
+Favor: less RAM and less background CPU, disk and network use, especially when turning the PC on and off. It doesn't touch the antivirus, updates or apps.
+Contra: the first File Explorer window may take an instant longer. You can't wake an assistant by voice, a document may not find an online font, and on a laptop file search only catches up once it's plugged in.
+
+[Debloat fab]
+Titulo: Block manufacturer programs
+Hace: keeps your motherboard and the devices you plug in from installing their programs on their own: Windows stops running what the manufacturer stored in the BIOS (WPBT, which is how Armoury Crate comes back after a clean install), downloading each device's app and opening its installers when you connect it.
+Favor: a new mouse or motherboard no longer leaves you with a program open all day. Drivers still install as usual.
+Contra: if you want the brand's program (lighting, macros), you download it yourself from its site. What's already installed isn't removed. On laptops with anti-theft tracking in the BIOS (Absolute), that tracking won't reinstall itself.
+
 [Debloat cdp]
 Titulo: Turn off shared experiences
-Hace: turns off the Connected Devices Platform by policy: shared experiences and Nearby Sharing.
+Hace: turns off the Connected Devices Platform by policy: shared experiences, Nearby Sharing and Resume (the prompts to continue on your PC what you opened on your phone).
 Favor: fewer sync processes and less data sent.
 Contra: you can't send files or links between your PC and your phone or other PCs.
 
@@ -857,6 +899,12 @@ Titulo: PC that doesn't sleep by itself
 Hace: in all your power plans, the PC plugged in no longer goes to sleep by itself after a while without use. The screen still turns off by itself as always.
 Favor: a long game download, an update or a Minecraft server don't get cut because the PC fell asleep.
 Contra: if you forget the PC on, it stays on and uses power until you shut it down or put it to sleep yourself.
+
+[Gaming wak]
+Titulo: PC that doesn't wake up by itself
+Hace: keeps Windows Update, automatic maintenance or any other program from waking the PC while it's asleep. The keyboard, the mouse, the power button and the network (Wake-on-LAN) still wake it.
+Favor: the PC stays asleep: it doesn't turn itself on at night, makes no noise and uses less power.
+Contra: a Windows Clock alarm, a scheduled recording or a scheduled backup won't wake it: they run when you turn it on.
 
 [Debloat dfe]
 Titulo: Delete turned-off features

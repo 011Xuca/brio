@@ -87,8 +87,17 @@ $XbtTarea = '\Microsoft\XblGameSave\XblGameSaveTask'
 $dnsCand = [ordered]@{
     'Cloudflare' = @('1.1.1.1', '1.0.0.1')
     'Google'     = @('8.8.8.8', '8.8.4.4')
-    'Quad9'      = @('9.9.9.9', '149.112.112.112')
     'OpenDNS'    = @('208.67.222.222', '208.67.220.220')
+}
+# Quad9 se saco de la lista en v1.0.17 (se caia seguido). Se sigue reconociendo para pasar a otro a quien lo tenga puesto por Brio.
+$dnsViejos = @('9.9.9.9', '149.112.112.112')
+# Este DNS lo puso Brio? Desde v1.0.17 son dos proveedores distintos (el mas rapido y, de respaldo, el que le sigue); antes eran
+# los dos del mismo
+function Es-DnsBrio($ips) {
+    $x = @($ips | Where-Object { $_ })
+    if ($x.Count -eq 0) { return $false }
+    $mios = @($dnsCand.Values | ForEach-Object { $_ }) + $dnsViejos
+    return (@($x | Where-Object { $mios -notcontains $_ }).Count -eq 0)
 }
 
 # ---------- DNS automatico (parte de la opcion dns) ----------
@@ -104,28 +113,59 @@ $dnsCand = [ordered]@{
 #    Con un juego de tu lista abierto no se cambia (queda para la revision siguiente). Si el DNS se cae, se cambia igual.
 #  - v6: al prender la PC (o al iniciar sesion, tambien con el inicio rapido de Windows) espera a que haya internet y pasa al mas
 #    rapido con un margen chico (2 ms y un 10% menos), una sola vez por encendido. Anota el resultado en autodns.log.
+#  - v7: los dos DNS de la placa son de proveedores distintos, asi si se cae uno Windows usa el otro al instante, sin esperar a esta
+#    tarea. Ademas de paginas grandes prueba Discord y Steam (un DNS puede andar con Google y fallar justo con esos). La tarea se
+#    ejecuta tambien cuando Windows anota que un DNS no contesto (evento 1014) y cada 15 minutos; la velocidad, una vez por hora.
 $DnsAutoScript = @'
-# BrioDNS v6 (la app mira esta linea: si cambia como funciona el script, subir el numero aca y en el chequeo de Brio.ps1)
+# BrioDNS v7 (la app mira esta linea: si cambia como funciona el script, subir el numero aca y en el chequeo de Brio.ps1)
 $ErrorActionPreference = 'SilentlyContinue'
 # Windows tarda unos segundos en terminar de acomodar la red despues del aviso
-Start-Sleep -Seconds 20
+Start-Sleep -Seconds 6
 $dir = Join-Path $env:ProgramData 'Brio'
 $log = Join-Path $dir 'autodns.log'
 $cand = [ordered]@{
 __CAND__
 }
+# DNS que Brio ponia antes y saco de la lista: la placa que los tenga pasa a otro
+$viejos = @(__VIEJOS__)
+# Lo que tiene que encontrar un DNS sano
+$criticos = 'google.com', 'discord.com', 'gateway.discord.gg', 'microsoft.com', 'cloudflare.com', 'steampowered.com'
 function Anotar([string]$t) {
     try {
         if ((Test-Path -LiteralPath $log) -and ((Get-Item -LiteralPath $log).Length -gt 100KB)) { Remove-Item -LiteralPath $log -Force }
         Add-Content -LiteralPath $log -Value ((Get-Date).ToString('yyyy-MM-dd HH:mm:ss') + '  ' + $t)
     } catch { }
 }
-function Responde([string]$ip) {
-    $bien = 0
-    foreach ($d in 'google.com', 'microsoft.com', 'cloudflare.com') {
-        try { Resolve-DnsName -Name $d -Server $ip -Type A -DnsOnly -NoHostsFile -QuickTimeout -ErrorAction Stop | Out-Null; $bien++ } catch { }
+function Resuelve([string]$ip, [string]$d) {
+    try { return (@(Resolve-DnsName -Name $d -Server $ip -Type A -DnsOnly -NoHostsFile -QuickTimeout -ErrorAction Stop | Where-Object { $_.IPAddress -and ($_.IPAddress -ne '0.0.0.0') }).Count -gt 0) } catch { return $false }
+}
+# Lo que un DNS no encuentra en dos intentos. Si falla con los dos primeros esta caido: no se sigue (cada pregunta sin respuesta tarda 7 segundos)
+function Fallan([string]$ip) {
+    $f = @(); $n = 0
+    foreach ($d in $criticos) {
+        $n++
+        if (-not (Resuelve $ip $d)) { $f += $d }
+        if (($n -eq 2) -and ($f.Count -eq 2)) { break }
     }
-    return ($bien -ge 2)
+    if ($f.Count -eq 0) { return }
+    Start-Sleep -Seconds 2
+    if (($n -eq 2) -and (-not (Resuelve $ip $f[0]))) { return $criticos }
+    if ($n -eq 2) { $f = $criticos }
+    foreach ($d in $f) { if (-not (Resuelve $ip $d)) { $d } }
+}
+# Que DNS de la lista andan. Lo que no encuentra ninguno es un problema de esa pagina, no del DNS
+function Los-Que-Andan([string]$yaVisto, $susFallas) {
+    $f = @{}
+    foreach ($k in $cand.Keys) { $f[$k] = $(if ($k -eq $yaVisto) { @($susFallas) } else { @(Fallan $cand[$k][0]) }) }
+    $nadie = @($criticos | Where-Object { $d = $_; @($cand.Keys | Where-Object { $f[$_] -notcontains $d }).Count -eq 0 })
+    if ($nadie.Count -eq $criticos.Count) { return }
+    foreach ($k in $cand.Keys) { if (@($f[$k] | Where-Object { $nadie -notcontains $_ }).Count -eq 0) { $k } }
+}
+# Los dos DNS que van en la placa: el elegido y, de respaldo, el que le sigue (de otro proveedor)
+function Par([string]$n, $medidos) {
+    $o = @($medidos | Where-Object { $_.Nombre -ne $n } | Sort-Object Ms)
+    if ($o.Count -gt 0) { return @($cand[$n][0], $cand[$o[0].Nombre][0]) }
+    return @($cand[$n])
 }
 function Medir([string]$ip) {
     $doms = 'google.com', 'youtube.com', 'microsoft.com', 'steampowered.com', 'epicgames.com', 'riotgames.com', 'discord.com', 'twitch.tv', 'amazon.com', 'cloudflare.com'
@@ -157,7 +197,7 @@ function Jugando {
     return $false
 }
 function Hay-Internet {
-    foreach ($h in '1.1.1.1', '8.8.8.8', '9.9.9.9') {
+    foreach ($h in '1.1.1.1', '8.8.8.8', '208.67.222.222') {
         try {
             $c = New-Object Net.Sockets.TcpClient
             $r = $c.BeginConnect($h, 443, $null, $null)
@@ -208,8 +248,15 @@ foreach ($a in @(Get-NetAdapter -Physical | Where-Object { $_.Status -eq 'Up' })
     if (-not (Test-Path -LiteralPath (Join-Path $dir ('dns_' + $a.InterfaceGuid + '.txt')))) { continue }
     $act = @((Get-DnsClientServerAddress -InterfaceIndex $a.ifIndex -AddressFamily IPv4).ServerAddresses)
     $nombre = $null
-    foreach ($k in $cand.Keys) { if (($act -join ',') -eq ($cand[$k] -join ',')) { $nombre = $k } }
+    $mios = @($cand.Values | ForEach-Object { $_ }) + $viejos
     $flag = Join-Path $dir ('dns_' + $a.InterfaceGuid + '.flag')
+    if (($act.Count -gt 0) -and (@($act | Where-Object { $mios -notcontains $_ }).Count -eq 0)) {
+        if (@($act | Where-Object { $viejos -contains $_ }).Count -gt 0) {
+            $mias += [pscustomobject]@{ Idx = $a.ifIndex; Nombre = $a.Name; Guid = $a.InterfaceGuid; Dns = $null; Flag = $flag; Nueva = $true }
+            continue
+        }
+        foreach ($k in $cand.Keys) { if ($cand[$k] -contains $act[0]) { $nombre = $k } }
+    }
     if ($nombre) { $mias += [pscustomobject]@{ Idx = $a.ifIndex; Nombre = $a.Name; Guid = $a.InterfaceGuid; Dns = $nombre; Flag = $flag } }
     elseif (Test-Path -LiteralPath $flag) { $mias += [pscustomobject]@{ Idx = $a.ifIndex; Nombre = $a.Name; Guid = $a.InterfaceGuid; Dns = $null; Flag = $flag } }
 }
@@ -233,23 +280,28 @@ if ($mias.Count -eq 0) { exit }
 $activas = @($mias | Where-Object { $_.Dns })
 $enOriginal = @($mias | Where-Object { -not $_.Dns })
 
-$sano = $true
+$sano = $true; $andan = $null; $fallas = @()
 if ($activas.Count -gt 0) {
-    $sano = $false
-    foreach ($ip in $cand[$activas[0].Dns]) { if (Responde $ip) { $sano = $true; break } }
+    $fallas = @(Fallan $cand[$activas[0].Dns][0])
+    if ($fallas.Count -gt 0) {
+        $andan = @(Los-Que-Andan $activas[0].Dns $fallas)
+        $sano = ($andan -contains $activas[0].Dns)
+    }
 }
 if ($sano -and ($enOriginal.Count -eq 0)) {
     # El DNS anda: se mira si otro de la lista es claramente mas rapido. Jugando no se cambia nada.
     if (Jugando) { exit }
+    # La velocidad se compara al prender la PC y una vez por hora; el resto de las veces solo se mira que ande
+    $fUlt = Join-Path $dir 'autodns_ultima.txt'
+    if ((-not $alPrender) -and (Test-Path -LiteralPath $fUlt) -and (((Get-Date) - (Get-Item -LiteralPath $fUlt).LastWriteTime).TotalMinutes -lt 55)) { exit }
+    Set-Content -LiteralPath $fUlt -Value (Get-Date).ToString('o')
     $actual = $activas[0].Dns
     $msAct = Medir $cand[$actual][0]
     if ($null -eq $msAct) { exit }
     $otros = @()
     foreach ($k in $cand.Keys) {
         if ($k -eq $actual) { continue }
-        $anda = $false
-        foreach ($ip in $cand[$k]) { if (Responde $ip) { $anda = $true; break } }
-        if (-not $anda) { continue }
+        if (@(Fallan $cand[$k][0]).Count -gt 0) { continue }
         $ms = Medir $cand[$k][0]
         if ($null -ne $ms) { $otros += [pscustomobject]@{ Nombre = $k; Ms = $ms } }
     }
@@ -266,7 +318,7 @@ if ($sano -and ($enOriginal.Count -eq 0)) {
     Anotar ($(if ($alPrender) { 'al prender la PC: ' + $tiempos + '. ' } else { '' }) + 'el DNS ' + $actual + ' tarda ' + $msAct + ' ms y ' + $mejor.Nombre + ' ' + $mejor.Ms + ' ms: se pasa a ' + $mejor.Nombre)
     Marcar-Prender
     foreach ($m in $activas) {
-        if (Poner-Dns $m @($cand[$mejor.Nombre])) { Anotar ($m.Nombre + ': ahora usa ' + $mejor.Nombre) }
+        if (Poner-Dns $m (Par $mejor.Nombre (@($otros) + [pscustomobject]@{ Nombre = $actual; Ms = $msAct }))) { Anotar ($m.Nombre + ': ahora usa ' + $mejor.Nombre) }
         else { Anotar ($m.Nombre + ': no se pudo pasar a ' + $mejor.Nombre) }
     }
     Clear-DnsClientCache
@@ -275,10 +327,8 @@ if ($sano -and ($enOriginal.Count -eq 0)) {
 
 # Se prueba cada DNS de la lista y se miden los que responden
 $res = @()
-foreach ($k in $cand.Keys) {
-    $anda = $false
-    foreach ($ip in $cand[$k]) { if (Responde $ip) { $anda = $true; break } }
-    if (-not $anda) { continue }
+if ($null -eq $andan) { $andan = @(Los-Que-Andan '' @()) }
+foreach ($k in $andan) {
     $ms = Medir $cand[$k][0]
     if ($null -ne $ms) { $res += [pscustomobject]@{ Nombre = $k; Ms = $ms } }
 }
@@ -303,7 +353,7 @@ if ($res.Count -eq 0) {
 
 $mejor = $res[0]
 foreach ($m in $enOriginal) {
-    $ips = @($cand[$mejor.Nombre])
+    $ips = Par $mejor.Nombre $res
     if (Poner-Dns $m $ips) { Remove-Item -LiteralPath $m.Flag -Force; Anotar ($m.Nombre + $(if ($m.Nueva) { ': ahora usa ' } else { ': la lista volvio a responder, ahora usa ' }) + $mejor.Nombre + ' (' + $mejor.Ms + ' ms)') }
     else { Anotar ($m.Nombre + ': no se pudo pasar a ' + $mejor.Nombre) }
 }
@@ -313,8 +363,9 @@ if (($activas.Count -gt 0) -and (-not $sano)) {
     $otros = @($res | Where-Object { $_.Nombre -ne $actual })
     if ($otros.Count -eq 0) { Anotar ('el DNS ' + $actual + ' no responde bien pero no hay otro que ande'); exit }
     $elegido = $otros[0]
-    Anotar ('el DNS ' + $actual + ' dejo de responder, se pasa a ' + $elegido.Nombre)
-    $ips = @($cand[$elegido.Nombre])
+    Anotar ('el DNS ' + $actual + $(if ($fallas.Count -ge $criticos.Count) { ' dejo de responder' } else { ' no encuentra ' + ($fallas -join ', ') }) + ', se pasa a ' + $elegido.Nombre)
+    # El que fallo no queda ni de respaldo
+    $ips = Par $elegido.Nombre $otros
     foreach ($m in $activas) {
         if (Poner-Dns $m $ips) { Anotar ($m.Nombre + ': ahora usa ' + $elegido.Nombre + ' (' + $elegido.Ms + ' ms)') }
         else { Anotar ($m.Nombre + ': no se pudo cambiar el DNS') }
@@ -328,7 +379,8 @@ function Dns-Auto-On {
     $ps1 = Join-Path $dir 'autodns.ps1'
     Proteger-Carpeta $dir
     $lista = (@($dnsCand.Keys | ForEach-Object { "    '" + $_ + "' = @(" + ((@($dnsCand[$_]) | ForEach-Object { "'" + $_ + "'" }) -join ', ') + ')' }) -join "`r`n")
-    try { Set-Content -LiteralPath $ps1 -Value ($DnsAutoScript.Replace('__CAND__', $lista)) -Encoding ASCII -ErrorAction Stop }
+    $txt = $DnsAutoScript.Replace('__CAND__', $lista).Replace('__VIEJOS__', ((@($dnsViejos) | ForEach-Object { "'" + $_ + "'" }) -join ', '))
+    try { Set-Content -LiteralPath $ps1 -Value $txt -Encoding ASCII -ErrorAction Stop }
     catch { Log 'FALLO' ('no se pudo guardar el script del DNS automatico: ' + $_.Exception.Message); return 1 }
     # El script nuevo hereda los permisos de la carpeta: solo administradores y SYSTEM pueden cambiarlo
     Proteger-Carpeta $dir
@@ -336,15 +388,18 @@ function Dns-Auto-On {
         # RemoteSigned alcanza: es un archivo local, no hace falta saltarse la politica de scripts
         $acc = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + $ps1 + '"')
         $t1 = New-ScheduledTaskTrigger -AtStartup
-        # Solo cuando Windows avisa que cambio la red: se conecta o desconecta (NetworkProfile 10000/10001) o cambia su estado de internet (NlaSvc 4004)
+        # Cuando Windows avisa que cambio la red: se conecta o desconecta (NetworkProfile 10000/10001) o cambia su estado de internet (NlaSvc 4004).
+        # v7: tambien cuando anota que los DNS no contestaron (DNS-Client 1014, en el registro Sistema)
         $cls = Get-CimClass -ClassName MSFT_TaskEventTrigger -Namespace 'Root/Microsoft/Windows/TaskScheduler' -ErrorAction Stop
         $t2 = New-CimInstance -CimClass $cls -ClientOnly
         $t2.Enabled = $true
         $t2.Subscription = '<QueryList><Query Id="0" Path="Microsoft-Windows-NetworkProfile/Operational">' +
             '<Select Path="Microsoft-Windows-NetworkProfile/Operational">*[System[(EventID=10000 or EventID=10001)]]</Select>' +
-            '<Select Path="Microsoft-Windows-NlaSvc/Operational">*[System[(EventID=4004)]]</Select></Query></QueryList>'
-        # v5: ademas, una vez por hora, para ver si hay un DNS claramente mas rapido (sin duracion = se repite siempre)
-        $t3 = New-ScheduledTaskTrigger -Once -At ((Get-Date).AddMinutes(30)) -RepetitionInterval (New-TimeSpan -Hours 1)
+            '<Select Path="Microsoft-Windows-NlaSvc/Operational">*[System[(EventID=4004)]]</Select>' +
+            '<Select Path="System">*[System[Provider[@Name="Microsoft-Windows-DNS-Client"] and (EventID=1014)]]</Select></Query></QueryList>'
+        # v5: ademas cada tanto, por si falla sin que Windows avise (v7: cada 15 minutos; la velocidad se compara una vez por hora).
+        # Sin duracion = se repite siempre
+        $t3 = New-ScheduledTaskTrigger -Once -At ((Get-Date).AddMinutes(15)) -RepetitionInterval (New-TimeSpan -Minutes 15)
         # v6: tambien al iniciar sesion. Con el inicio rapido de Windows, prender la PC no dispara "al iniciar el sistema"
         $t4 = New-ScheduledTaskTrigger -AtLogOn
         $pri = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
@@ -353,7 +408,7 @@ function Dns-Auto-On {
     } catch { Log 'FALLO' ('no se pudo crear la tarea del DNS automatico: ' + $_.Exception.Message); return 1 }
     # Recien se eligio el DNS: se borran las marcas de una caida anterior
     Get-ChildItem -LiteralPath $dir -Filter 'dns_*.flag' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
-    if (Get-ScheduledTask -TaskName $DnsAutoTarea -ErrorAction SilentlyContinue) { Log 'OK' 'verificado: tarea BrioDNS creada (revisa el DNS al prender la PC, cuando Windows avisa que cambio la red y una vez por hora)'; return 0 }
+    if (Get-ScheduledTask -TaskName $DnsAutoTarea -ErrorAction SilentlyContinue) { Log 'OK' 'verificado: tarea BrioDNS creada (revisa el DNS al prender la PC, cuando Windows avisa que cambio la red o que un DNS no contesta, y cada 15 minutos)'; return 0 }
     Log 'FALLO' 'la tarea BrioDNS no quedo creada'; return 1
 }
 function Dns-Auto-Off {
@@ -659,11 +714,12 @@ public class P {
         int s; return SHQueryUserNotificationState(out s) == 0 && (s == 2 || s == 3);
     }
     static bool Modificadora(int vk) { return (vk >= 0x10 && vk <= 0x12) || (vk >= 0xA0 && vk <= 0xA5); }
-    // Los unicos atajos con Windows que andan: Win + Tab (vista de tareas), Win + D (mostrar el escritorio, minimiza todo)
-    // y Win + Shift + Izquierda / Derecha (pasar la ventana al otro monitor)
+    // Los unicos atajos con Windows que andan: Win + Tab (vista de tareas), Win + D (mostrar el escritorio, minimiza todo),
+    // Win + Shift + Izquierda / Derecha (pasar la ventana al otro monitor), Win + Shift + S (captura de pantalla de Windows)
+    // y Win + Shift + Esc (Windows no lo usa: queda para programas de captura como Flameshot)
     static bool Permitido(int vk) {
         if (vk == 0x09 || vk == 0x44) return true;
-        return (vk == 0x25 || vk == 0x27) && (GetAsyncKeyState(0x10) & 0x8000) != 0;
+        return (vk == 0x25 || vk == 0x27 || vk == 0x53 || vk == 0x1B) && (GetAsyncKeyState(0x10) & 0x8000) != 0;
     }
     static IntPtr Cb(int n, IntPtr w, IntPtr l) {
         if (n >= 0) {
@@ -2024,6 +2080,8 @@ function Fondo-On([string]$mod, [string]$cuando, [bool]$forzar = $false) {
     if (-not (Test-Path $dir)) { New-Item -Path $dir -ItemType Directory -Force | Out-Null }
     Proteger-Carpeta $dir
     $suelto = Quitar-Suelto $FondoSuelto[$mod]
+    # Marca de que venia de un programa de una version muy vieja (la deja Brio.ps1 al borrarlo): ya queda puesta
+    Remove-Item -LiteralPath (Join-Path $dir ('pasar_' + $mod + '.txt')) -Force -ErrorAction SilentlyContinue
     $l = @(Fondo-Lista)
     $t = Get-ScheduledTask -TaskName $FondoTarea -ErrorAction SilentlyContinue
     if ((-not $forzar) -and (-not $suelto) -and ($l -contains $mod) -and $t -and ($t.State -eq 'Running') -and (Test-Path $exe) -and (Ver-Igual $exe $CodFondo)) {
@@ -2038,6 +2096,7 @@ function Fondo-On([string]$mod, [string]$cuando, [bool]$forzar = $false) {
 function Fondo-Off([string]$mod, [string]$cuando) {
     $dir = Join-Path $env:ProgramData 'Brio'; $exe = Join-Path $dir 'BrioFondo.exe'
     $suelto = Quitar-Suelto $FondoSuelto[$mod]
+    Remove-Item -LiteralPath (Join-Path $dir ('pasar_' + $mod + '.txt')) -Force -ErrorAction SilentlyContinue
     $l = @(Fondo-Lista)
     if ($l -notcontains $mod) {
         if ($suelto) { Log 'OK' ('verificado: ' + $cuando + ' borrado'); return 0 }
@@ -2970,8 +3029,8 @@ function Gaming-Act([string]$XAct, [string]$XDato) {
     }
 
     # lid / abr / slp: opciones de los planes de energia, en todos los planes. Devuelve 5 si ya estaba.
-    { $_ -in 'LID_ON', 'LID_R', 'ABR_ON', 'ABR_R', 'SLP_ON', 'SLP_R' } {
-        $def = @{ LID = @('SUB_BUTTONS', 'LIDACTION', 0, $null, 1, $null); ABR = @('SUB_VIDEO', 'ADAPTBRIGHT', 0, 0, 1, 1); SLP = @('SUB_SLEEP', 'STANDBYIDLE', 0, $null, 1800, $null) }[($XAct -split '_')[0]]
+    { $_ -in 'LID_ON', 'LID_R', 'ABR_ON', 'ABR_R', 'SLP_ON', 'SLP_R', 'WAK_ON', 'WAK_R' } {
+        $def = @{ LID = @('SUB_BUTTONS', 'LIDACTION', 0, $null, 1, $null); ABR = @('SUB_VIDEO', 'ADAPTBRIGHT', 0, 0, 1, 1); SLP = @('SUB_SLEEP', 'STANDBYIDLE', 0, $null, 1800, $null); WAK = @('SUB_SLEEP', 'RTCWAKE', 0, 0, 1, 0) }[($XAct -split '_')[0]]
         $ac = $(if ($XAct -like '*_ON') { $def[2] } else { $def[4] }); $dc = $(if ($XAct -like '*_ON') { $def[3] } else { $def[5] })
         $antes = Pc-Leer $def[0] $def[1]
         if ($null -eq $antes) {
@@ -3066,7 +3125,7 @@ function Gaming-Act([string]$XAct, [string]$XDato) {
             Say '  No hay una placa de red conectada, no se cambio nada.' 'Yellow'
             $code = 2
         } else {
-            $dominios = 'google.com', 'youtube.com', 'microsoft.com', 'steampowered.com', 'epicgames.com', 'riotgames.com', 'discord.com', 'twitch.tv', 'amazon.com', 'cloudflare.com'
+            $dominios = 'google.com', 'youtube.com', 'microsoft.com', 'steampowered.com', 'epicgames.com', 'riotgames.com', 'discord.com', 'gateway.discord.gg', 'twitch.tv', 'cloudflare.com'
             $res = @()
             foreach ($n in $dnsCand.Keys) {
                 Say ('  Probando ' + $n + '...')
@@ -3096,7 +3155,8 @@ function Gaming-Act([string]$XAct, [string]$XDato) {
                     Log 'INFO' ('prueba DNS ' + $n + ': ' + $med + ' ms (mediana), ' + $fallos + ' fallos')
                 }
             }
-            $validos = @($res | Where-Object { $_.Fallos -le 3 -and $_.Ms -lt 99999 } | Sort-Object Ms)
+            # 3 fallos pueden ser siempre la misma pagina (una por vuelta): ese queda ultimo
+            $validos = @($res | Where-Object { $_.Fallos -le 3 -and $_.Ms -lt 99999 } | Sort-Object @{ Expression = { $_.Fallos -ge 3 } }, Ms)
             if ($validos.Count -eq 0) {
                 Log 'OMITIDO' 'ningun DNS respondio a la prueba (sin internet o bloqueados)'
                 Say '  Ningun DNS respondio a la prueba, no se cambio nada.' 'Yellow'
@@ -3105,8 +3165,10 @@ function Gaming-Act([string]$XAct, [string]$XDato) {
                 $code = 2
             } else {
                 $mejor = $validos[0]
-                $deseado = @($mejor.Ips)
+                # El segundo DNS es de otro proveedor (el que le sigue): si se cae el primero, Windows usa el otro al instante
+                $deseado = $(if ($validos.Count -gt 1) { @($mejor.Ips[0], $validos[1].Ips[0]) } else { @($mejor.Ips) })
                 Say ('  El mas rapido para tu conexion: ' + $mejor.Nombre + ' (' + ($deseado -join ', ') + ')') 'Green'
+                if ($validos.Count -gt 1) { Say ('  De respaldo: ' + $validos[1].Nombre + ', por si el primero se cae') }
                 # Pausa para que se vean los ms de cada DNS (en la app se muestran en la pantalla de carga)
                 Start-Sleep -Milliseconds 1500
                 Log 'INFO' ('DNS elegido: ' + $mejor.Nombre + ' ' + ($deseado -join ', '))
@@ -3117,8 +3179,7 @@ function Gaming-Act([string]$XAct, [string]$XDato) {
                     $act = @((Get-DnsClientServerAddress -InterfaceIndex $a.ifIndex -AddressFamily IPv4).ServerAddresses)
                     $ns = [string](Get-ItemProperty -Path ($rk0 + $a.InterfaceGuid) -ErrorAction SilentlyContinue).NameServer
                     $bak = Join-Path $dir ('dns_' + $a.InterfaceGuid + '.txt')
-                    $esNuestro = $false
-                    foreach ($k in $dnsCand.Keys) { if (($act -join ',') -eq ($dnsCand[$k] -join ',')) { $esNuestro = $true } }
+                    $esNuestro = Es-DnsBrio $act
                     # La copia de como estaba se guarda SIEMPRE, tambien si ya usaba el DNS mas rapido (puesto a mano o por el
                     # router): sin copia no se crea la tarea automatica y la tarjeta quedaba en "Sin aplicar" para siempre
                     if ((-not (Test-Path $bak)) -or (-not $esNuestro)) {
@@ -3153,7 +3214,7 @@ function Gaming-Act([string]$XAct, [string]$XDato) {
                     $teniaTarea = [bool](Get-ScheduledTask -TaskName $DnsAutoTarea -ErrorAction SilentlyContinue)
                     if ((Dns-Auto-On) -ne 0) { $code = 1 }
                     else {
-                        Say '  Cambio automatico activado: cuando Windows avisa que la red cambio o que no hay internet, Brio revisa el DNS: si se cayo pasa al mas rapido, y si ninguno responde vuelve al tuyo.' 'Green'
+                        Say '  Cambio automatico activado: cuando Windows avisa que un DNS no contesta o que cambio la red, Brio revisa el DNS: si se cayo pasa al mas rapido, y si ninguno responde vuelve al tuyo.' 'Green'
                         if (($code -eq 5) -and (-not $teniaTarea)) { $code = 0 }
                     }
                 }
@@ -3187,8 +3248,7 @@ function Gaming-Act([string]$XAct, [string]$XDato) {
                         if ($dest.Count -eq 0) { $dest = $null }
                     }
                 } else {
-                    $esNuestro = $false
-                    foreach ($k in $dnsCand.Keys) { if (($act -join ',') -eq ($dnsCand[$k] -join ',')) { $esNuestro = $true } }
+                    $esNuestro = Es-DnsBrio $act
                     if ($esNuestro -or (-not $ns)) { $dest = @() }
                 }
                 if ($null -eq $dest) {
@@ -3634,6 +3694,66 @@ public static class SpiNative {
 
     'AV_STATUS' {
         if (Test-AvOff) { $code = 10 } else { $code = 0 }
+    }
+
+    # Antivirus apagado (opcion avx, v1.0.17): SOLO la directiva oficial "Desactivar la proteccion en tiempo real" (la de gpedit.msc).
+    # No toca SmartScreen, la nube ni los analisis a mano, y no intenta saltear la Proteccion contra alteraciones: esa la apaga la
+    # persona en Seguridad de Windows. Si esta prendida, Windows ignora la directiva: no se escribe nada.
+    'AVX_SI' {
+        $rt = 'HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection'
+        $s = $null; try { $s = Get-MpComputerStatus -ErrorAction Stop } catch { }
+        if ((-not $s) -or ([string]$s.AMRunningMode -match '(?i)passive|pasivo|not running')) {
+            Log 'OMITIDO' 'Defender no esta protegiendo esta PC (hay otro antivirus o ya estaba apagado): no se cambio nada'
+            Say 'XMSG|Defender no esta activo en esta PC: te protege otro antivirus o ya estaba apagado. No se cambio nada.'
+            $code = 2
+        } elseif ($s.IsTamperProtected -eq $true) {
+            Log 'FALLO' 'la Proteccion contra alteraciones esta encendida: Windows ignora la directiva, no se cambio nada'
+            Say 'XMSG|El antivirus sigue encendido: primero apaga la Proteccion contra alteraciones en Seguridad de Windows y volve a aplicar.'
+            $script:FalloAnotado = $true
+            $code = 1
+        } else {
+            $ya = (Reg-Igual (Reg-Leer $rt 'DisableRealtimeMonitoring') '1' '') -and ($s.RealTimeProtectionEnabled -eq $false)
+            Reg-Set $rt 'DisableRealtimeMonitoring' 'REG_DWORD' '1'
+            if ($ya) { $code = 5 }
+            elseif (-not (Reg-Igual (Reg-Leer $rt 'DisableRealtimeMonitoring') '1' '')) { $script:FalloAnotado = $true; $code = 1 }
+            else {
+                # Defender lee la directiva solo, a los pocos segundos. Si no, la toma al reiniciar.
+                for ($i = 0; $i -lt 10; $i++) {
+                    try { $s = Get-MpComputerStatus -ErrorAction Stop } catch { $s = $null }
+                    if ($s -and ($s.RealTimeProtectionEnabled -eq $false)) { break }
+                    Start-Sleep -Seconds 2
+                }
+                if ($s -and ($s.RealTimeProtectionEnabled -eq $false)) { Log 'OK' 'verificado: proteccion en tiempo real apagada' }
+                else {
+                    Log 'PENDIENTE' 'la directiva quedo puesta: Defender la toma al reiniciar la PC'
+                    $script:Reinicio = $true
+                    $code = 6
+                }
+            }
+        }
+    }
+
+    'AVX_NO' {
+        $rt = 'HKLM\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection'
+        $s = $null; try { $s = Get-MpComputerStatus -ErrorAction Stop } catch { }
+        $ya = (-not (Reg-Leer $rt 'DisableRealtimeMonitoring')) -and $s -and ($s.RealTimeProtectionEnabled -eq $true)
+        Reg-Del $rt 'DisableRealtimeMonitoring'
+        if ($ya) { $code = 5 }
+        elseif ($s -and ([string]$s.AMRunningMode -match '(?i)passive|pasivo')) { Log 'OK' 'directiva quitada; ahora te protege otro antivirus y Windows deja Defender en pausa' }
+        else {
+            try { Set-MpPreference -DisableRealtimeMonitoring $false -ErrorAction Stop } catch { Log 'INFO' ('Defender todavia no acepto el cambio: ' + ($_.Exception.Message -replace '\s+', ' ')) }
+            for ($i = 0; $i -lt 10; $i++) {
+                try { $s = Get-MpComputerStatus -ErrorAction Stop } catch { $s = $null }
+                if ($s -and ($s.RealTimeProtectionEnabled -eq $true)) { break }
+                Start-Sleep -Seconds 2
+            }
+            if ($s -and ($s.RealTimeProtectionEnabled -eq $true)) { Log 'OK' 'verificado: proteccion en tiempo real encendida' }
+            else {
+                Log 'PENDIENTE' 'la directiva ya se quito: Defender se prende al reiniciar la PC'
+                $script:Reinicio = $true
+                $code = 6
+            }
+        }
     }
 
     # Antivirus con menos CPU: analisis con tope de 5 % de CPU y prioridad baja (Defender sigue encendido)
@@ -4146,7 +4266,7 @@ $ListaOpciones = @(
         }
     },
     @{
-        Id = 'pw'; Seccion = 'PLAN DE ENERGIA'
+        Id = 'pw'; Seccion = 'PLAN Y AHORRO DE ENERGIA'
         Q = '- Desea usar el plan Alto rendimiento? (Mas consumo y calor en notebook)'
         Hace = 'activa el plan de energia Alto rendimiento.'
         Favor = 'el CPU responde mas rapido y no baja tanto la frecuencia.'
@@ -4177,7 +4297,7 @@ $ListaOpciones = @(
         }
     },
     @{
-        Id = 'nb'; Seccion = 'PLAN DE ENERGIA'
+        Id = 'nb'; Seccion = 'PLAN Y AHORRO DE ENERGIA'
         Q = '- Desea priorizar la bateria de la notebook? (Solo a bateria: turbo eficiente, ahorro de energia y ahorro de bateria al 30 por ciento)'
         Hace = 'solo con la notebook a bateria: el turbo se usa cuando hace falta, el procesador prioriza el ahorro de energia, baja la velocidad antes de prender los ventiladores y el ahorro de bateria de Windows se prende solo al 30 por ciento. Enchufada no cambia nada.'
         Favor = 'la bateria dura bastante mas y la notebook calienta y hace menos ruido fuera del cargador.'
@@ -4194,7 +4314,7 @@ $ListaOpciones = @(
         }
     },
     @{
-        Id = 'fst'; Seccion = 'PLAN DE ENERGIA'
+        Id = 'fst'; Seccion = 'PLAN Y AHORRO DE ENERGIA'
         Q = '- Desea apagar el Inicio rapido? (Fast Startup: cada apagado es un apagado completo; la hibernacion sigue andando)'
         Hace = 'apaga el Inicio rapido de Windows (HiberbootEnabled = 0): al apagar ya no deja Windows medio hibernado para prender mas rapido. La hibernacion sigue disponible.'
         Favor = 'cada apagado es completo: los drivers y Windows arrancan de cero, como en un reinicio, y se van errores raros que se arrastran de un dia al otro. Tambien evita problemas con el arranque dual y con el BIOS.'
@@ -4211,7 +4331,7 @@ $ListaOpciones = @(
         }
     },
     @{
-        Id = 'lid'; Seccion = 'PLAN DE ENERGIA'
+        Id = 'lid'; Seccion = 'PLAN Y AHORRO DE ENERGIA'
         Q = '- Desea que la notebook siga andando al cerrar la tapa cuando esta enchufada? (Para jugar con un monitor externo)'
         Hace = 'en todos tus planes de energia, cerrar la tapa con la notebook enchufada no hace nada (en vez de suspenderla). A bateria sigue suspendiendose como siempre.'
         Favor = 'podes jugar con monitor, teclado y mouse externos con la tapa cerrada, y una descarga larga sigue aunque la cierres.'
@@ -4228,7 +4348,7 @@ $ListaOpciones = @(
         }
     },
     @{
-        Id = 'abr'; Seccion = 'PLAN DE ENERGIA'
+        Id = 'abr'; Seccion = 'PLAN Y AHORRO DE ENERGIA'
         Q = '- Desea apagar el brillo adaptable de la notebook? (El brillo deja de cambiar solo con la luz o en escenas oscuras)'
         Hace = 'apaga el brillo adaptable en todos tus planes de energia, enchufada y a bateria: la pantalla queda en el brillo que vos elegis. Solo importa si tu notebook tiene sensor de luz.'
         Favor = 'la pantalla no se oscurece sola en escenas oscuras ni cuando cambia la luz del cuarto: ves igual en todo el juego.'
@@ -4245,7 +4365,7 @@ $ListaOpciones = @(
         }
     },
     @{
-        Id = 'slp'; Seccion = 'PLAN DE ENERGIA'
+        Id = 'slp'; Seccion = 'PLAN Y AHORRO DE ENERGIA'
         Q = '- Desea que la PC de escritorio no se suspenda sola? (Para descargas largas y servidores de juegos)'
         Hace = 'en todos tus planes de energia, la PC enchufada ya no se suspende sola por estar un rato sin usarse. La pantalla se sigue apagando sola como siempre.'
         Favor = 'una descarga larga de un juego, una actualizacion o un servidor de Minecraft no se cortan porque la PC se durmio.'
@@ -4259,6 +4379,26 @@ $ListaOpciones = @(
             Opt-Ini 'PC sin suspenderse sola (restaurar)'
             Resps (Act 'SLP_R')
             Opt-Fin 'La PC se suspende sola otra vez a los 30 minutos'
+        }
+    },
+    @{
+        # v1.0.17: los temporizadores de reactivacion de todos los planes y la casilla del Mantenimiento automatico
+        Id = 'wak'; Seccion = 'PLAN Y AHORRO DE ENERGIA'
+        Q = '- Desea que la PC suspendida no se despierte sola? (Windows Update y el mantenimiento ya no la prenden de noche)'
+        Hace = 'no deja que Windows Update, el mantenimiento automatico ni otro programa despierten la PC cuando esta suspendida. El teclado, el mouse, el boton de encendido y la red (Wake-on-LAN) la siguen despertando.'
+        Favor = 'la PC suspendida queda suspendida: no se prende sola de noche, no hace ruido y gasta menos luz.'
+        Contra = 'una alarma del Reloj de Windows, una grabacion o una copia de seguridad programadas no la despiertan: se hacen cuando la prendas vos.'
+        S = {
+            Opt-Ini 'PC sin despertarse sola'
+            Resps (Act 'WAK_ON')
+            Reg-Set 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\Maintenance' 'WakeUp' 'REG_DWORD' '0'
+            Opt-Fin 'La PC suspendida ya no se despierta sola'
+        }
+        R = {
+            Opt-Ini 'PC sin despertarse sola (restaurar)'
+            Resps (Act 'WAK_R')
+            Reg-Del 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\Maintenance' 'WakeUp'
+            Opt-Fin 'Los programas pueden despertar la PC otra vez, como viene en Windows'
         }
     },
     @{
@@ -4380,7 +4520,7 @@ $ListaOpciones = @(
         Id = 'notif'; Seccion = 'MODO JUEGO Y GAME BAR'
         # v1.0.13: solo los avisos. El Centro de notificaciones (DisableNotificationCenter) es de "cal" en Debloat: antes las dos lo tocaban y el restablecer de una deshacia a la otra.
         Q = '- Desea desactivar las notificaciones de Windows? (Apaga los avisos emergentes de Windows y de las apps)'
-        Hace = 'apaga los avisos emergentes de Windows y de las apps. No toca el Centro de notificaciones ni el calendario del reloj: eso lo hace "Quitar el calendario del reloj" en Debloat.'
+        Hace = 'apaga los avisos emergentes de Windows y de las apps. No toca el Centro de notificaciones ni el calendario del reloj: eso lo hace "Quitar el calendario del reloj". Para que no salga ninguna, ni las del antivirus, esta "Apagar TODAS las notificaciones".'
         Favor = 'nada te tapa la pantalla en partida.'
         Contra = 'no ves avisos de apps como Discord o el correo, ni las invitaciones de Xbox a partidas o grupos. No sirve si una app se pone al frente por su cuenta (una actualizacion o un cuadro de Discord, Brave o Spotify): eso no es un aviso y puede seguir pasando.'
         S = {
@@ -4391,6 +4531,7 @@ $ListaOpciones = @(
         R = {
             Opt-Ini 'Notificaciones de Windows (restaurar)'
             Reg-Del 'HKCU\Software\Microsoft\Windows\CurrentVersion\PushNotifications' 'ToastEnabled'
+            Remove-Item -LiteralPath (Join-Path $env:ProgramData 'Brio\ntt_avisos.txt') -Force -ErrorAction SilentlyContinue
             # Hasta v1.0.13 esta opcion tambien apagaba el Centro de notificaciones. En Windows 11 lo devuelve "cal"; en Windows 10 "cal" no existe, asi que se devuelve aca
             if (($script:Build -gt 0) -and ($script:Build -lt 22000)) { Reg-Del 'HKCU\Software\Policies\Microsoft\Windows\Explorer' 'DisableNotificationCenter' }
             Opt-Fin 'Notificaciones restauradas (se aplica al reiniciar el Explorador o la PC)'
@@ -4704,7 +4845,7 @@ $ListaOpciones = @(
     },
     @{
         # v1.0.15: vuelven a ser una sola (en v1.0.13 se habian separado en pe, pci y dsk). Con una o dos partes aplicadas sale "Desactualizada".
-        Id = 'pe'; Seccion = 'ENERGIA Y RED'
+        Id = 'pe'; Seccion = 'PLAN Y AHORRO DE ENERGIA'
         Q = '- Desea desactivar el ahorro de energia de USB, PCI Express y discos? (Evita microcortes y tirones)'
         Hace = 'en el plan activo apaga la suspension selectiva de USB y el ahorro de energia de USB 3, y la administracion de energia del enlace PCI Express (ASPM), con corriente y a bateria. Ademas, con la PC enchufada, los discos ya no se apagan por inactividad.'
         Favor = 'evita microcortes del mouse, el teclado y los auriculares USB, microtirones con placas de video o SSD que se llevan mal con ese ahorro, y los tirones de unos segundos cuando un disco HDD se vuelve a encender.'
@@ -4726,7 +4867,7 @@ $ListaOpciones = @(
     },
     @{
         # v1.0.16: aparte de pe (que es el plan de energia): esta es la casilla de cada aparato en el Administrador de dispositivos
-        Id = 'usb'; Seccion = 'ENERGIA Y RED'
+        Id = 'usb'; Seccion = 'PLAN Y AHORRO DE ENERGIA'
         Q = '- Desea que Windows no apague tus aparatos USB para ahorrar energia? (Mouse, teclado, auriculares y concentradores USB)'
         Hace = 'en cada concentrador y aparato USB conectado (mouse, teclado, auriculares, joystick) desmarca "Permitir que el equipo apague este dispositivo para ahorrar energia", la casilla del Administrador de dispositivos. Es aparte del ahorro de USB del plan de energia.'
         Favor = 'evita que el mouse, el teclado o los auriculares se corten un instante o tarden en responder despues de un rato sin usarlos.'
@@ -4743,7 +4884,7 @@ $ListaOpciones = @(
         }
     },
     @{
-        Id = 'nic'; Seccion = 'ENERGIA Y RED'
+        Id = 'nic'; Seccion = 'CONEXION Y PLACA DE RED'
         Q = '- Desea desactivar el ahorro de energia de la red? (Menos picos de ping; no toca Wake-on-LAN; pide reiniciar)'
         Hace = 'apaga en tus placas de red conectadas las opciones que bajan la potencia del enlace cuando hay poco trafico (Energy Efficient Ethernet, Green Ethernet y Power Saving Mode, segun la placa). Wake-on-LAN no se toca. Si despues te conectas por otra placa (el WiFi, un adaptador USB), se lo pone sola apenas se conecta.'
         Favor = 'evita picos de ping y microcortes cuando la placa sale del modo de ahorro.'
@@ -4763,7 +4904,7 @@ $ListaOpciones = @(
     },
     @{
         # v1.0.16
-        Id = 'nim'; Seccion = 'ENERGIA Y RED'
+        Id = 'nim'; Seccion = 'CONEXION Y PLACA DE RED'
         Q = '- Desea apagar la moderacion de interrupciones de la placa de red? (Cada paquete se procesa al instante; pide reiniciar)'
         Hace = 'apaga "Interrupt Moderation" en tus placas de red conectadas: la placa avisa al procesador por cada paquete que llega, en vez de juntar varios y avisar cada tanto. Si despues te conectas por otra placa (el WiFi, un adaptador USB), se lo pone sola apenas se conecta.'
         Favor = 'los paquetes del juego se procesan apenas llegan: puede bajar un poco la latencia y los picos de ping que se generan dentro de tu PC.'
@@ -4782,7 +4923,7 @@ $ListaOpciones = @(
         }
     },
     @{
-        Id = 'dup'; Seccion = 'ENERGIA Y RED'
+        Id = 'dup'; Seccion = 'CONEXION Y PLACA DE RED'
         Q = '- Desea limitar el cable a 1 Gbps? (Para placas de cable de 2.5 Gbps o mas que se cortan solas; pide reiniciar)'
         Hace = 'pone la placa de cable en 1 Gbps fijo en vez de automatico (Speed & Duplex = 1.0 Gbps Full Duplex). Solo en placas de 2.5 Gbps o mas, como las Realtek 2.5GbE.'
         Favor = 'arregla los cortes de unos segundos en los que el cable se desconecta y se vuelve a conectar solo. Con internet de 1 Gbps o menos no perdes nada.'
@@ -4799,7 +4940,7 @@ $ListaOpciones = @(
         }
     },
     @{
-        Id = 'wf'; Seccion = 'ENERGIA Y RED'
+        Id = 'wf'; Seccion = 'CONEXION Y PLACA DE RED'
         Q = '- Desea usar WiFi y cable a la vez sin cortes? (Para PCs con WiFi y cable; el cable queda primero)'
         Hace = 'deja el WiFi y el cable conectados a la vez: Windows ya no corta el WiFi cuando enchufas el cable, el cable queda primero y el WiFi no se apaga por ahorro de energia.'
         Favor = 'el WiFi deja de desconectarse solo en las PCs que tienen WiFi y cable (como las placas madre con WiFi integrado).'
@@ -4871,7 +5012,7 @@ $ListaOpciones = @(
         }
     },
     @{
-        Id = 'nag'; Seccion = 'ENERGIA Y RED'
+        Id = 'nag'; Seccion = 'CONEXION Y PLACA DE RED'
         Q = '- Desea mandar los paquetes de red sin esperar? (Algoritmo de Nagle: menos ping en juegos que usan TCP; pide reiniciar)'
         Hace = 'apaga el algoritmo de Nagle en tus conexiones de red: Windows manda cada paquete chico al instante en vez de juntarlos y esperar. Si despues te conectas por otra conexion (el WiFi, un adaptador USB), se lo pone sola apenas se conecta.'
         Favor = 'puede bajar unos milisegundos el ping en juegos que usan TCP, como Minecraft o juegos de MMO y estrategia.'
@@ -4890,7 +5031,7 @@ $ListaOpciones = @(
         }
     },
     @{
-        Id = 'qos'; Seccion = 'ENERGIA Y RED'
+        Id = 'qos'; Seccion = 'CONEXION Y PLACA DE RED'
         Q = '- Desea darle prioridad de red a tus juegos? (QoS: sus paquetes salen marcados como los mas urgentes; usa tu lista de juegos)'
         Hace = 'crea una politica de QoS de Windows para cada juego de tu lista: sus paquetes salen marcados con DSCP 46, la marca de "lo mas urgente". Es lo mismo que hace un router gamer, pero desde Windows, y no toca el juego (no es baneable).'
         Favor = 'si tu router o tu WiFi respetan esa marca (casi todos los WiFi la usan para ordenar el trafico), los paquetes del juego pasan antes que una descarga o un video en tu misma red: menos picos de ping cuando alguien mas usa internet.'
@@ -4911,7 +5052,7 @@ $ListaOpciones = @(
         }
     },
     @{
-        Id = 'wub'; Seccion = 'ENERGIA Y RED'
+        Id = 'wub'; Seccion = 'CONEXION Y PLACA DE RED'
         Q = '- Desea que Windows Update no use mas de la mitad de tu internet cuando baja solo? (Menos picos de ping si se pone a bajar mientras jugas)'
         Hace = 'le pone un tope a las descargas que Windows Update y la Microsoft Store hacen solas, de fondo: usan como mucho la mitad de tu internet. Lo que bajas vos a mano (un juego de la Store, una actualizacion que tocaste) no tiene tope.'
         Favor = 'si Windows se pone a bajar una actualizacion grande mientras jugas, le deja lugar al juego: menos picos de ping y menos lag.'
@@ -4930,7 +5071,7 @@ $ListaOpciones = @(
     @{
         Id = 'dns'; Seccion = 'DNS'
         Q = '- Desea cambiar el DNS por el mas rapido para tu conexion, y que se cambie solo si deja de andar? (R vuelve al DNS que tenias)'
-        Hace = 'mide Cloudflare, Google, Quad9 y OpenDNS desde tu conexion y pone el mas rapido. Ademas deja una tarea de Windows que se ejecuta al prender la PC, cuando la red cambia, cuando Windows detecta que no hay internet y una vez por hora. Al prender la PC pasa al mas rapido de ese momento; si el DNS se cayo, prueba los demas y cambia al mas rapido; si anda pero hay otro claramente mas rapido, se pasa a ese (nunca con un juego de tu lista abierto); si ninguno responde, vuelve a tu DNS de antes para descartar que sea la lista, y cuando la lista vuelve a andar la retoma.'
+        Hace = 'mide Cloudflare, Google y OpenDNS desde tu conexion y pone el mas rapido, con el que le sigue de respaldo: si el primero se cae, Windows usa el otro al instante. Ademas deja una tarea de Windows que se ejecuta al prender la PC, cuando la red cambia, cuando Windows avisa que un DNS no contesta y cada 15 minutos. Prueba paginas grandes, Discord y Steam: si el DNS se cayo o no encuentra alguno, cambia al mas rapido de los que andan. Al prender la PC pasa al mas rapido de ese momento; si anda pero hay otro claramente mas rapido, se pasa a ese (nunca con un juego de tu lista abierto); si ninguno responde, vuelve a tu DNS de antes para descartar que sea la lista, y cuando la lista vuelve a andar la retoma.'
         Favor = 'logins, matchmaking y paginas web cargan mas rapido, y si tu DNS se cae no te quedas sin paginas aunque tengas internet.'
         Contra = 'no baja el ping dentro de la partida. Deja una tarea programada de Windows (BrioDNS) que se borra al restaurar. Cuida las placas que cambio Brio y las que se conectan despues con el DNS automatico; si una tiene un DNS puesto a mano, no la toca.'
         S = {
@@ -4961,6 +5102,25 @@ $ListaOpciones = @(
             Opt-Ini 'Integridad de memoria (restaurar)'
             Reg-Set 'HKLM\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity' 'Enabled' 'REG_DWORD' '1'
             Opt-Fin 'Integridad de memoria restaurada (se aplica al reiniciar)'
+        }
+    },
+    @{
+        # v1.0.17. La app la muestra en rojo, la pregunta 3 veces y no la marca con ningun perfil ni con "Marcar todo". Desde la consola no sale.
+        Id = 'avx'; Seccion = 'SEGURIDAD (MAS RENDIMIENTO)'
+        Q = '- Desea apagar el antivirus? (La proteccion en tiempo real de Defender; la PC queda sin proteccion contra virus)'
+        Hace = 'apaga la proteccion en tiempo real de Defender con la directiva oficial de Windows, para que siga apagada despues de reiniciar (el interruptor de Seguridad de Windows se vuelve a prender solo). Solo cambia esa directiva: no borra Defender ni toca SmartScreen o los analisis que hagas a mano.'
+        Favor = 'abrir juegos, copiar archivos grandes y descomprimir puede ir mas rapido, porque nada los revisa. En los FPS casi no se nota.'
+        Contra = 'nada frena un virus: puede robarte contrasenas y cuentas o bloquear tus archivos. Windows te va a avisar seguido que esta apagado. Si solo te molesta con un juego, es mejor agregar su carpeta a las exclusiones del antivirus.'
+        Saltar = { (Respuesta 'avx') -notin 'S', 'R' }
+        S = {
+            Opt-Ini 'Antivirus apagado'
+            Resps (Act 'AVX_SI')
+            Opt-Fin $(if ($script:OptF -gt 0) { 'El antivirus NO se pudo apagar: sigue encendido' } else { 'Antivirus apagado: la PC queda sin proteccion contra virus' })
+        }
+        R = {
+            Opt-Ini 'Antivirus apagado (restaurar)'
+            Resps (Act 'AVX_NO')
+            Opt-Fin 'Antivirus encendido de nuevo'
         }
     },
     @{
@@ -5119,6 +5279,30 @@ $ListaOpciones = @(
         }
     },
     @{
+        # v1.0.17. No se borran las vistas guardadas de cada carpeta: solo cambia la de las que todavia no abriste
+        Id = 'exl'; Seccion = 'BUSQUEDA, ALMACENAMIENTO Y EXPLORADOR'
+        Q = '- Desea que el Explorador de archivos abra mas rapido? (Abre en Este equipo, sin buscar en la nube ni mirar cada archivo)'
+        Hace = 'el Explorador abre en Este equipo en vez de Inicio, no le pide a la nube tus archivos recientes y no revisa los archivos de cada carpeta para adivinar si es de fotos, musica o videos.'
+        Favor = 'el Explorador abre antes y las carpetas con muchos archivos, como Descargas, dejan de quedarse cargando.'
+        Contra = 'Inicio y los archivos recientes quedan a un clic, en el panel de la izquierda. Las carpetas de fotos que abras por primera vez salen en lista: la vista se cambia desde Ver.'
+        S = {
+            Opt-Ini 'Explorador mas rapido'
+            Reg-Set 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'LaunchTo' 'REG_DWORD' '1'
+            Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer' 'DisableGraphRecentItems' 'REG_DWORD' '1'
+            Reg-Set 'HKCU\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\Bags\AllFolders\Shell' 'FolderType' 'REG_SZ' 'NotSpecified'
+            Refrescar-Explorer
+            Opt-Fin 'Explorador mas rapido (se nota en las ventanas nuevas)'
+        }
+        R = {
+            Opt-Ini 'Explorador mas rapido (restaurar)'
+            Reg-Del 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'LaunchTo'
+            Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer' 'DisableGraphRecentItems'
+            Reg-Del 'HKCU\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\Bags\AllFolders\Shell' 'FolderType'
+            Refrescar-Explorer
+            Opt-Fin 'Explorador como viene en Windows'
+        }
+    },
+    @{
         # v1.0.13: mostrar los elementos ocultos paso a su propia opcion (hid)
         Id = 'ext'; Seccion = 'BUSQUEDA, ALMACENAMIENTO Y EXPLORADOR'
         Q = '- Desea mostrar las extensiones de los archivos? (Ves .exe, .bat, .txt al final del nombre)'
@@ -5206,10 +5390,10 @@ $ListaOpciones = @(
     },
     @{
         Id = 'foc'; Seccion = 'TECLADO'
-        Q = '- Desea activar el Modo foco? (Mientras jugas se bloquea la tecla Windows y todos sus atajos, menos Win + Tab, Win + D y Win + Shift + Izquierda/Derecha; Ctrl + Alt + F lo bloquea siempre)'
-        Hace = 'BrioFondo, el unico programa de Brio en segundo plano, ignora la tecla Windows sola y TODOS sus atajos mientras hay un juego en pantalla completa. Si armas tu lista con "Editar juegos del Modo foco", actua solo mientras estas en uno de esos juegos, a pantalla completa o en ventana. Solo siguen andando 3 atajos: Win + Tab (vista de tareas), Win + D (muestra el escritorio, minimiza todo) y Win + Shift + Izquierda o Derecha (pasa la ventana al otro monitor). Con Ctrl + Alt + F lo hace siempre, hasta que repitas el atajo (suena un pitido).'
+        Q = '- Desea activar el Modo foco? (Mientras jugas se bloquea la tecla Windows y todos sus atajos, menos Win + Tab, Win + D, Win + Shift + S y Win + Shift + Izquierda/Derecha; Ctrl + Alt + F lo bloquea siempre)'
+        Hace = 'BrioFondo, el unico programa de Brio en segundo plano, ignora la tecla Windows sola y TODOS sus atajos mientras hay un juego en pantalla completa. Si armas tu lista con "Editar juegos del Modo foco", actua solo mientras estas en uno de esos juegos, a pantalla completa o en ventana. Solo siguen andando estos atajos: Win + Tab (vista de tareas), Win + D (muestra el escritorio, minimiza todo), Win + Shift + S (captura de pantalla), Win + Shift + Esc (para programas de captura como Flameshot) y Win + Shift + Izquierda o Derecha (pasa la ventana al otro monitor). Con Ctrl + Alt + F lo hace siempre, hasta que repitas el atajo (suena un pitido).'
         Favor = 'un toque sin querer a la tecla Windows ya no te saca de la partida ni abre el menu Inicio. Fuera de los juegos la tecla anda normal.'
-        Contra = 'mientras actua no andan los otros atajos con Windows (Win + E, Win + Shift + S, Win + G...). Es un programa que mira el teclado: si un juego te da problemas, restablecelo.'
+        Contra = 'mientras actua no andan los otros atajos con Windows (Win + E, Win + R, Win + G...). Es un programa que mira el teclado: si un juego te da problemas, restablecelo.'
         S = {
             Opt-Ini 'Modo foco'
             # Si una version anterior habia apagado las teclas desde el registro, se devuelven: ahora solo se bloquean en juegos
