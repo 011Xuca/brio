@@ -520,6 +520,12 @@ Hace: measures Cloudflare, Google and OpenDNS from your connection and sets the 
 Favor: logins, matchmaking and web pages load faster, and if your DNS goes down you don't lose web pages even though you still have internet.
 Contra: it doesn't lower in-game ping. It leaves a Windows scheduled task (BrioDNS) that is removed when you restore. It looks after the adapters Brio changed and the ones that connect later with automatic DNS; if one has a DNS set by hand, it doesn't touch it.
 
+[Gaming dnsp]
+Titulo: Use your ISP's DNS
+Hace: sets your network adapters to "automatic DNS": they use the one your router hands out, which is your internet provider's (or whatever the router is set to). If you had a fixed DNS (Brio's fastest one, or one you set by hand), it saves which one it was so you can go back, and removes the Windows task (BrioDNS) that changed the DNS on its own. An adapter without DHCP, or one the router doesn't give a DNS to, is left alone because it would end up with no DNS. It is the other side of "Fastest DNS": you can't use both together.
+Favor: it is the DNS Windows comes with: it doesn't depend on Cloudflare, Google or OpenDNS, works with your home or work network and, if the provider filters or speeds something up, it respects it.
+Contra: it is usually slower than the public ones and sometimes goes down, and some providers inject ads into pages that don't exist. You lose Brio's automatic switching if you had "Fastest DNS".
+
 [Gaming mi]
 Titulo: Disable memory integrity
 Hace: turns off Memory integrity (HVCI), found in Windows Security > Device security > Core isolation. When it's on, Windows uses virtualization to check that each driver is trustworthy before letting it load. Asks to restart.

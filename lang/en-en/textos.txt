@@ -2991,6 +2991,9 @@ en: Removing Xbox completely already includes turning off Xbox mode.
 es: Borrar la Game Bar ya apaga las grabaciones en segundo plano.
 en: Deleting the Game Bar already turns off background recording.
 
+es: Una pone un DNS fijo, el mas rapido, y la otra deja el DNS automatico del router: se pisan.
+en: One sets a fixed DNS, the fastest one, and the other leaves the router's automatic DNS: they step on each other.
+
 
 es: Las dos ponen los efectos visuales de Windows en rendimiento: hacen lo mismo.
 en: Both set the Windows visual effects to performance: they do the same thing.
