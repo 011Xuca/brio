@@ -57,8 +57,8 @@ en: CPU AND PRIORITY
 es: mientras jugas, lo de fondo anda un poco mas lento. Algunos antitrampas (Valorant, Fortnite) no dejan cambiar la afinidad del juego:
 en: while you play, background stuff runs a bit slower. Some anti-cheats (Valorant, Fortnite) don't allow changing the game's affinity:
 
-es: PLAN DE ENERGIA
-en: POWER PLAN
+es: PLAN Y AHORRO DE ENERGIA
+en: POWER PLAN AND POWER SAVING
 
 es: PROCESADOR
 en: PROCESSOR
@@ -81,8 +81,8 @@ en: TIMER AND LATENCY
 es: LIMPIEZA DE RAM (STANDBY LIST)
 en: RAM CLEANING (STANDBY LIST)
 
-es: ENERGIA Y RED
-en: POWER AND NETWORK
+es: CONEXION Y PLACA DE RED
+en: CONNECTION AND NETWORK CARD
 
 es: un poco mas de consumo; en placas malas puede causar cortes, y R lo vuelve atras.
 en: a bit more power use; on bad cards it can cause drops, and R reverts it.
@@ -102,11 +102,15 @@ en: EXTRA TWEAKS
 es: Perfiles
 en: Profiles
 
-es: Debloat y privacidad
-en: Debloat and privacy
+es: Ajustes de Windows
+en: Windows settings
+es: Restablecer ajustes de Windows
+en: Reset Windows settings
 
-es: Zona gamer
-en: Gamer zone
+es: Ajustes para jugar
+en: Gaming settings
+es: Restablecer ajustes para jugar
+en: Reset gaming settings
 
 es: Limpiar cache
 en: Clean cache
@@ -159,8 +163,8 @@ en: Tweaks for more FPS and less latency. What you select here and in Debloat is
 es: Libera espacio. Lo de arriba se limpia siempre; lo de abajo solo si lo marcas.
 en: Frees space. The top part is always cleaned; the bottom part only if you select it.
 
-es: Opciones que te piden datos en la ventana del script.
-en: Options that ask you for information in the script window.
+es: Arreglos y tareas puntuales: tocas el boton y se hacen en el momento.
+en: One-off fixes and tasks: press the button and they run right away.
 
 es: No hay opciones marcadas.
 en: No options selected.
@@ -900,8 +904,8 @@ en: You didn't select any option.
 es: No elegiste ningun juego. Elegi al menos uno o desmarca "Prioridad alta" y "Afinidad".
 en: You didn't choose any game. Choose at least one or unselect "High priority" and "Affinity".
 
-es: No marcaste ninguna opcion. Marca las que quieras volver a como vienen en Windows (con "Marcar todo" en Debloat y en Gaming restableces todo).
-en: You didn't select any option. Select the ones you want to return to how they come in Windows (with "Select all" in Debloat and Gaming you reset everything).
+es: No marcaste ninguna opcion. Marca las que quieras volver a como vienen en Windows (con "Marcar todo" en cada categoria restableces todo).
+en: You didn't select any option. Select the ones you want to return to how they come in Windows (with "Select all" in each category you reset everything).
 
 es: "Las opciones que marcaste no tienen restablecimiento: "
 en: "The options you selected have no reset: "
@@ -1578,8 +1582,8 @@ en: Completely removes your graphics card driver. The fix when games stutter or 
 es: Compila antes de jugar los shaders del juego que elijas, asi no da tirones ni bajones de FPS en las primeras partidas. Anda con NVIDIA y AMD.
 en: Compiles the shaders of the game you pick before you play, so it doesn't stutter or drop FPS in the first matches. Works with NVIDIA and AMD.
 
-es: Usa tu PC a distancia y juga desde otra compu con muy poco retraso. Tambien deja que un amigo se sume por internet a tus juegos de a dos en la misma pantalla. Pide crear una cuenta.
-en: Use your PC remotely and play from another computer with very little lag. It also lets a friend join your same-screen two-player games over the internet. Requires creating an account.
+es: Controla otra PC (o la tuya) a distancia desde la compu o el celular: para ayudar a alguien o usar tus archivos desde afuera. Es de codigo abierto y no pide cuenta. Nunca le des tu ID y tu clave a alguien que te llama o te escribe: asi trabajan los estafadores.
+en: Controls another PC (or yours) remotely from a computer or phone: to help someone or use your files from elsewhere. It's open source and needs no account. Never give your ID and password to someone who calls or texts you: that's how scammers work.
 
 es: Cliente de torrent liviano, minimalista y de codigo abierto, sin publicidad ni programas de mas como uTorrent.
 en: Lightweight, minimalist and open-source torrent client, without the ads and bundled programs of uTorrent.
@@ -1638,14 +1642,10 @@ en: Profiles:
 es: combos listos, de Seguro a Full Optimizado, que se aplican con un toque.
 en: ready-made combos, from Safe to Full Optimized, applied with one click.
 
-es: Debloat y privacidad:
-en: Debloat and privacy:
 
 es: publicidad, telemetria, IA de Windows, apps basura y apps de inicio que no hacen falta.
 en: ads, telemetry, Windows AI, junk apps and startup apps you don't need.
 
-es: Zona gamer:
-en: Gamer zone:
 
 es: mouse, prioridad y afinidad para tus juegos, energia, red, DNS y mas.
 en: mouse, priority and affinity for your games, power, network, DNS and more.
@@ -1815,6 +1815,15 @@ en: No exact match; these are the closest ones.
 es: Marcalos aca mismo y toca Aplicar seleccionadas.
 en: Check them right here and press Apply selected.
 
+es: No vas a ver NINGUN aviso, ni los del antivirus: sigue protegiendo, pero si bloquea algo no te avisa.
+en: You won't see ANY notification, not even the antivirus ones: it keeps protecting you, but if it blocks something it doesn't tell you.
+
+es: Apagar TODAS las notificaciones ya incluye esto.
+en: Turn off ALL notifications already includes this.
+
+es: Solo para placas NVIDIA: tu PC no tiene un driver de NVIDIA instalado.
+en: Only for NVIDIA cards: your PC has no NVIDIA driver installed.
+
 es: No hace falta: es para notebooks y tu PC no tiene bateria.
 en: Not needed: it's for laptops and your PC has no battery.
 
@@ -1824,8 +1833,8 @@ en: If the driver doesn't support it, after restarting you may see a black scree
 es: Debloat - Notebook
 en: Debloat - Laptop
 
-es: lo de Seguro (sin publicidad, Bing, telemetria, rastreo, Widgets, IA de Windows, apps basura ni servicios que casi nadie usa), y ademas apaga las apps basura de inicio, los efectos visuales y la grabacion de juegos en segundo plano, y prioriza la bateria cuando la notebook no esta enchufada.
-en: everything in Safe (no ads, Bing, telemetry, tracking, Widgets, Windows AI, bloatware apps or services almost nobody uses), and it also turns off bloatware startup apps, visual effects and background game recording, and prioritizes battery when the laptop isn't plugged in.
+es: lo de Seguro (sin publicidad, Bing, telemetria, rastreo, Widgets, IA de Windows, apps basura ni servicios que casi nadie usa), y ademas apaga las apps basura de inicio, los efectos visuales y la grabacion de juegos en segundo plano, pone las directivas que sacan trabajo de fondo, hace que el Explorador abra mas rapido y que la notebook suspendida no se despierte sola, y prioriza la bateria cuando la notebook no esta enchufada.
+en: everything in Safe (no ads, Bing, telemetry, tracking, Widgets, Windows AI, bloatware apps or services almost nobody uses), and it also turns off bloatware startup apps, visual effects and background game recording, sets the policies that cut background work, makes File Explorer open faster and keeps a sleeping laptop from waking up by itself, and prioritizes battery when the laptop isn't plugged in.
 
 es: una notebook para estudiar, trabajar o usar todos los dias: la bateria dura mas y anda mas liviana.
 en: a laptop for studying, working or everyday use: the battery lasts longer and it runs lighter.
@@ -2780,8 +2789,8 @@ en: a PC with little RAM (4 to 8 GB) that you want to start with the lowest poss
 es: el antivirus, BitLocker, la integridad de memoria ni VBS, ni los ajustes de juego competitivo.
 en: the antivirus, BitLocker, memory integrity or VBS, or the competitive gaming tweaks.
 
-es: la zona wifi movil deja de andar y Windows deja de buscar problemas solo. Borrar las apps basura no tiene restablecimiento. Juntar los servicios se aplica al reiniciar. En reposo ronda los 2,5 a 3 GB: bajar de ahi solo se logra con una imagen de Windows recortada.
-en: the mobile hotspot stops working and Windows stops looking for problems on its own. Deleting bloatware apps can't be reset. Merging services applies on restart. Idle use is around 2.5 to 3 GB: going lower needs a trimmed-down Windows image.
+es: la zona wifi movil deja de andar y Windows deja de buscar problemas solo. Borrar las apps basura no tiene restablecimiento. Juntar los servicios y la memoria virtual se aplican al reiniciar. En reposo ronda los 2,5 a 3 GB: bajar de ahi solo se logra con una imagen de Windows recortada.
+en: the mobile hotspot stops working and Windows stops looking for problems on its own. Deleting bloatware apps can't be reset. Merging services and virtual memory take effect after a restart. Idle use is around 2.5 to 3 GB: going lower needs a trimmed-down Windows image.
 
 es: todo lo de RAM liviana, y ademas apaga la hibernacion, Windows Search, el antivirus, BitLocker, la integridad de memoria y VBS, y los drivers de Windows Update. Es lo mas cerca que se llega a un Windows recortado sin reinstalar.
 en: everything in Light RAM, and it also turns off hibernation, Windows Search, the antivirus, BitLocker, memory integrity and VBS, and Windows Update drivers. It's as close as you get to a trimmed-down Windows without reinstalling.
@@ -3318,8 +3327,8 @@ es: Marca los programas que NO queres que se abran solos al prender la PC. Se ap
 en: Check the programs you do NOT want to open by themselves when the PC starts. They are turned off just like from Task Manager: Restore turns them back on. Better leave the driver and peripheral ones (audio, mouse, RGB).
 es: Apps del Sistema
 en: System apps
-es: Marca las apps del sistema que queres borrar. Las protegidas por Windows (Edge, Bing, Cross-device, Widgets, Copilot y otras opcionales) llevan un icono de alerta: se borran a la fuerza y no se revierten facil, y la app te avisa antes de aplicar. Las que ya se borraron salen en gris, las que ya no estan en tu PC (las borraste antes, con Brio o sin el) van aparte en "Ya no estan en tu PC" y SI cuentan en el contador, y las que Windows termina de quitar al reiniciar dicen "Se quita al reiniciar".
-en: Check the system apps you want to delete. The ones protected by Windows (Edge, Bing, Cross-device, Widgets, Copilot and other optional ones) carry a warning icon: they are deleted by force and are not easy to undo, and the app warns you before applying. The ones already deleted show in gray, the ones that are already gone from your PC (you removed them before, with Brío or without it) go apart under "Already gone from your PC" and DO count in the counter, and the ones Windows finishes removing on restart say "Removed after restart".
+es: Marca las apps del sistema que queres borrar. Las opcionales (Bloc de notas, Fotos, el reproductor y otras) vienen sin marcar. Las protegidas por Windows (Edge, Bing, Cross-device, Widgets, Copilot y otras opcionales) llevan un icono de alerta: se borran a la fuerza y no se revierten facil, y la app te avisa antes de aplicar. Las que ya se borraron salen en gris, las que ya no estan en tu PC (las borraste antes, con Brio o sin el) van aparte en "Ya no estan en tu PC" y SI cuentan en el contador, y las que Windows termina de quitar al reiniciar dicen "Se quita al reiniciar".
+en: Check the system apps you want to delete. The optional ones (Notepad, Photos, the media player and others) come unchecked. The ones protected by Windows (Edge, Bing, Cross-device, Widgets, Copilot and other optional ones) carry a warning icon: they are deleted by force and are not easy to undo, and the app warns you before applying. The ones already deleted show in gray, the ones that are already gone from your PC (you removed them before, with Brío or without it) go apart under "Already gone from your PC" and DO count in the counter, and the ones Windows finishes removing on restart say "Removed after restart".
 es: Servicios del Sistema
 en: System services
 es: Apagar servicios extremos
@@ -3838,8 +3847,8 @@ en: off
 es: quitadas del arranque
 en: removed from startup
 
-es: No hace falta: no tenes Edge ni Brave instalados.
-en: Not needed: you don't have Edge or Brave installed.
+es: No hace falta: no tenes Edge, Chrome ni Brave instalados.
+en: Not needed: you don't have Edge, Chrome or Brave installed.
 
 es: navegadores
 en: browsers
@@ -3853,14 +3862,14 @@ en: Browser bloat
 es: Bloat del navegador (restaurar)
 en: Browser bloat (restore)
 
-es: No hay Edge ni Brave instalados: no habia nada que reducir
-en: Edge and Brave are not installed: there was nothing to reduce
+es: No hay Edge, Chrome ni Brave instalados: no habia nada que reducir
+en: Edge, Chrome and Brave are not installed: there was nothing to reduce
 
 es: Bloat del navegador reducido:
 en: Browser bloat reduced:
 
-es: Politicas de Edge y Brave restauradas
-en: Edge and Brave policies restored
+es: Politicas de Edge, Chrome y Brave restauradas
+en: Edge, Chrome and Brave policies restored
 
 es: Protegida por Windows: no se revierte facil
 en: Protected by Windows: not easy to undo
@@ -4230,14 +4239,62 @@ en: "May cause problems: "
 es: Quedan restos
 en: Leftovers remain
 
-es: OneDrive ya no esta instalado pero quedan restos (paquete, carpetas tecnicas, accesos). Marcalo para limpiarlos. Tu carpeta de archivos no se toca.
-en: OneDrive is no longer installed but leftovers remain (package, technical folders, shortcuts). Check it to clean them up. Your files folder is not touched.
+es: OneDrive ya no esta instalado pero quedan restos (su carpeta, accesos o la entrada del Explorador). Marcalo para limpiarlos: si la carpeta tiene archivos tuyos, antes te pregunta si queres moverlos.
+en: OneDrive is no longer installed but leftovers remain (its folder, shortcuts or the File Explorer entry). Check it to clean them up: if the folder has files of yours, it asks first whether you want to move them.
 
 es: OneDrive no se toco porque tus carpetas Escritorio, Documentos o Imagenes estan guardadas dentro de OneDrive. Para quitarlo, elegi OneDrive otra vez en Apps del Sistema y confirma que Brio las mueva, o hacelo a mano: clic derecho en la carpeta (por ejemplo Documentos) > Propiedades > Ubicacion > Restaurar valores predeterminados > Mover. Despues volve a elegir OneDrive en Apps del Sistema.
 en: OneDrive was not touched because your Desktop, Documents or Pictures folders are stored inside OneDrive. To remove it, choose OneDrive again in System apps and confirm that Brio moves them, or do it by hand: right-click the folder (for example Documents) > Properties > Location > Restore Default > Move. Then choose OneDrive again in System apps.
 
-es: Quedan restos de OneDrive que no se pudieron borrar (estan en uso o son accesos directos). Reinicia y volve a elegir OneDrive en Apps del Sistema para limpiarlos. Tu carpeta de archivos no se toca.
-en: OneDrive leftovers remain that could not be deleted (in use or shortcuts). Restart and choose OneDrive again in System apps to clean them up. Your files folder is not touched.
+es: Quedan restos de OneDrive que no se pudieron borrar (estan en uso o son accesos directos). Reinicia y volve a elegir OneDrive en Apps del Sistema para limpiarlos.
+en: Some OneDrive leftovers couldn't be deleted (they are in use or are shortcuts). Restart and choose OneDrive again in System apps to clean them up.
+
+es: En tu carpeta OneDrive ({0}) hay {1} archivos, {2} GB.
+en: Your OneDrive folder ({0}) has {1} files, {2} GB.
+
+es: En tu carpeta OneDrive ({0}) hay {1} archivos, {2} GB o mas.
+en: Your OneDrive folder ({0}) has {1} files, {2} GB or more.
+
+es: Brio puede sacarlos de ahi y despues borrar la carpeta: lo de Escritorio, Documentos, Imagenes, Musica, Videos y Descargas va a tus carpetas de siempre, y el resto a Documentos, dentro de "Archivos de OneDrive".
+en: Brio can take them out and then delete the folder: what is in Desktop, Documents, Pictures, Music, Videos and Downloads goes to your usual folders, and the rest goes to Documents, inside "OneDrive files".
+
+es: No se borra ni se pisa ningun archivo. Antes de mover, Brio revisa que no haya archivos solo en la nube ni abiertos por otros programas; si algo falla, no se mueve nada. Si ya tenes un archivo con el mismo nombre, el de OneDrive queda como "nombre (desde OneDrive)".
+en: No file is deleted or overwritten. Before moving, Brio checks that there are no cloud-only files or files open in other programs; if anything fails, nothing is moved. If you already have a file with the same name, the OneDrive one becomes "name (desde OneDrive)".
+
+es: Si no confirmas, OneDrive se quita igual y la carpeta queda como esta.
+en: If you don't confirm, OneDrive is still removed and the folder stays as it is.
+
+es: Tus archivos de la carpeta OneDrive
+en: Your files in the OneDrive folder
+
+es: Mover y borrar la carpeta
+en: Move and delete the folder
+
+es: Dejar la carpeta
+en: Keep the folder
+
+es: Lo demas de la carpeta OneDrive ({0} archivos) va a Documentos, dentro de "Archivos de OneDrive", y la carpeta OneDrive se borra.
+en: The rest of the OneDrive folder ({0} files) goes to Documents, inside "OneDrive files", and the OneDrive folder is deleted.
+
+es: La carpeta OneDrive queda vacia y se borra.
+en: The OneDrive folder ends up empty and is deleted.
+
+es: Archivos de OneDrive
+en: OneDrive files
+
+es: OneDrive no se toco porque hay archivos que solo estan en la nube (no estan en tu PC) y los perderias de vista. En OneDrive hace clic derecho en la carpeta > Mantener siempre en este dispositivo, espera a que termine de sincronizar y volve a elegir OneDrive en Apps del Sistema.
+en: OneDrive was not touched because some files are only in the cloud (not on your PC) and you would lose sight of them. In OneDrive, right-click the folder > Always keep on this device, wait for the sync to finish and choose OneDrive again in System apps.
+
+es: La carpeta OneDrive no se borro: tiene archivos que solo estan en la nube. Bajalos desde onedrive.com y despues volve a elegir OneDrive en Apps del Sistema. Nada se movio ni se borro.
+en: The OneDrive folder was not deleted: it has files that are only in the cloud. Download them from onedrive.com and then choose OneDrive again in System apps. Nothing was moved or deleted.
+
+es: La carpeta OneDrive no se borro: hay archivos abiertos por otros programas. Cerra editores, terminales y juegos que la usen y volve a elegir OneDrive en Apps del Sistema.
+en: The OneDrive folder was not deleted: some files are open in other programs. Close editors, terminals and games that use it and choose OneDrive again in System apps.
+
+es: La carpeta OneDrive no se pudo vaciar entera y queda como esta, sin borrar ningun archivo. El motivo esta en el log.
+en: The OneDrive folder couldn't be fully emptied and stays there, with no files deleted. The reason is in the log.
+
+es: Se movio lo que quedaba en la carpeta OneDrive: lo del Escritorio, Documentos e Imagenes esta en tus carpetas de siempre y el resto en Documentos, dentro de Archivos de OneDrive.
+en: What was left in the OneDrive folder was moved: Desktop, Documents and Pictures items are in your usual folders and the rest is in Documents, inside OneDrive files.
 
 es: Mover tus carpetas fuera de OneDrive
 en: Move your folders out of OneDrive
@@ -4422,17 +4479,20 @@ en: It can't go together with:
 es: Que conviene:
 en: What to pick:
 
-es: Si te quedas con la nueva, la otra se desmarca (si ya estaba aplicada, conviene restablecerla). Si te quedas con la que tenias, se desmarca la nueva.
-en: If you keep the new one, the other one gets unchecked (if it was already applied, it's best to restore it). If you keep the one you had, the new one gets unchecked.
+es: Son dos opciones distintas, no dos versiones de la misma. Si elegis "{0}", la otra se desmarca (si ya estaba aplicada, conviene restablecerla).
+en: These are two different options, not two versions of the same one. If you choose "{0}", the other one gets unchecked (if it was already applied, it's best to restore it).
 
 es: Opciones que no van juntas
 en: Options that don't go together
 
-es: Quedarme con la nueva
-en: Keep the new one
+es: Usar:
+en: Use:
 
-es: Quedarme con la que tenia
-en: Keep the one I had
+es: Dejar:
+en: Keep:
+
+es: Dejar las que tenia
+en: Keep the ones I had
 
 es: La compresion de memoria necesita SysMain prendido, y "Apagar la precarga de programas" lo apaga.
 en: Memory compression needs SysMain on, and "Turn off program preloading" turns it off.
@@ -4545,8 +4605,8 @@ en: security, the processor, drivers or your programs: it only deletes what come
 es: borrar las apps basura no tiene restablecimiento: si queres alguna, la reinstalas desde la Store. Antes de aplicar te pregunta que usas (OneDrive, apps, Copilot, ubicacion) y eso lo deja como esta.
 en: deleting bloatware apps can't be reset: if you want one back, reinstall it from the Store. Before applying it asks what you use (OneDrive, apps, Copilot, location) and leaves that as it is.
 
-es: todo lo de Seguro, y ademas deja Windows mas liviano: apaga la hibernacion (solo en PCs de escritorio con SSD), los efectos visuales y las transparencias, los sonidos, las apps basura de inicio, las tareas de diagnostico, el Asistente de compatibilidad, el Sensor de almacenamiento y la grabacion de juegos en segundo plano, saca la espera de los programas de inicio, acelera el apagado y quita los ajustes forzados del reloj que dejan guias viejas.
-en: everything in Safe, and it also makes Windows lighter: turns off hibernation (only on desktop PCs with an SSD), visual effects and transparency, sounds, bloatware startup apps, diagnostic tasks, the Compatibility Assistant, Storage Sense and background game recording, removes the startup programs delay, speeds up shutdown and removes the forced clock settings old guides leave behind.
+es: todo lo de Seguro, y ademas deja Windows mas liviano: apaga la hibernacion (solo en PCs de escritorio con SSD), los efectos visuales y las transparencias, los sonidos, las apps basura de inicio, las tareas de diagnostico, el Asistente de compatibilidad, el Sensor de almacenamiento y la grabacion de juegos en segundo plano, pone las directivas que sacan trabajo de fondo, hace que el Explorador abra mas rapido y que la PC suspendida no se despierte sola, saca la espera de los programas de inicio, acelera el apagado y quita los ajustes forzados del reloj que dejan guias viejas.
+en: everything in Safe, and it also makes Windows lighter: turns off hibernation (only on desktop PCs with an SSD), visual effects and transparency, sounds, bloatware startup apps, diagnostic tasks, the Compatibility Assistant, Storage Sense and background game recording, sets the policies that cut background work, makes File Explorer open faster and keeps a sleeping PC from waking up by itself, removes the startup programs delay, speeds up shutdown and removes the forced clock settings old guides leave behind.
 
 es: el antivirus, BitLocker, la integridad de memoria ni VBS, los drivers de Windows Update, ni los ajustes de juego competitivo (mouse, procesador, plan de energia, temporizador y red).
 en: the antivirus, BitLocker, memory integrity or VBS, Windows Update drivers, or the competitive gaming tweaks (mouse, processor, power plan, timer and network).
@@ -4557,14 +4617,14 @@ en: deleting bloatware apps can't be reset: if you want one back, reinstall it f
 es: lo que mas FPS y menos latencia da sin tocar la seguridad: mouse sin aceleracion, prioridad de red para tus juegos, la afinidad de CPU (sola si en tu procesador el cambio es grande; si no, te pregunta), juegos en ventana y pantalla completa con el modo moderno, temporizador al minimo, el procesador a maxima velocidad con la PC enchufada (Modo Nitro), sin ajustes forzados del reloj, sin ahorro de energia en USB, PCIe, la placa de red ni el WiFi, sin moderacion de interrupciones en la red, paquetes de red sin espera (Nagle), DNS mas rapido, Windows Update sin comerse tu internet ni repartir actualizaciones, efectos visuales en rendimiento, sin grabacion de juegos ni Game Bar, sin precarga de programas (con 16 GB y SSD), sin apps ni tareas de mantenimiento en segundo plano, sin notificaciones en partida y sin programas de mas al arrancar (el icono de Defender incluido). El antivirus sigue protegiendo igual, pero sus analisis usan menos CPU. No incluye lo que puede molestar al stream (prioridad alta, limpieza de RAM, GPU por hardware); si haces stream con OBS o TikTok LIVE Studio, usa NVENC o AMF. Antes de aplicar te pregunta que queres conservar (tu velocidad del mouse, tu DNS, los avisos, los programas al prender la PC y el Modo Nitro) y antes de borrar la Game Bar.
 en: the most FPS and the least latency without touching security: mouse without acceleration, network priority for your games, CPU affinity (on its own if the change is big on your processor; otherwise it asks), windowed and fullscreen games with the modern mode, timer at minimum, the processor at full speed while plugged in (Nitro Mode), no forced clock settings, no power saving on USB, PCIe, the network card or WiFi, no interrupt moderation on the network, network packets without waiting (Nagle), faster DNS, Windows Update not eating your internet or sharing updates, visual effects set for performance, no game recording or Game Bar, no program preloading (with 16 GB and SSD), no background apps or maintenance tasks, no notifications mid-match and no extra programs at startup (the Defender icon included). The antivirus keeps protecting the same, but its scans use less CPU. It leaves out what can bother streaming (high priority, RAM cleaning, hardware GPU); if you stream with OBS or TikTok LIVE Studio, use NVENC or AMF. Before applying it asks what you want to keep (your mouse speed, your DNS, notifications, startup programs and Nitro Mode) and before deleting the Game Bar.
 
-es: baja el uso de RAM de Windows sin tocar la seguridad: saca publicidad, telemetria, rastreo, Widgets y la IA de Windows, borra las apps basura, apaga las apps basura de inicio, las apps en segundo plano, los efectos visuales, la grabacion de juegos en segundo plano, el inicio rapido de Office y servicios que casi nadie usa (Billetera, NFC, zona wifi movil, control parental, diagnostico y mas), deja prendida la compresion de memoria y junta los servicios de Windows en menos procesos.
-en: lowers Windows RAM use without touching security: removes ads, telemetry, tracking, Widgets and Windows AI, deletes bloatware apps, turns off bloatware startup apps, background apps, visual effects, background game recording, Office fast startup and services almost nobody uses (Wallet, NFC, mobile hotspot, parental controls, diagnostics and more), keeps memory compression on and groups Windows services into fewer processes.
+es: baja el uso de RAM de Windows sin tocar la seguridad: saca publicidad, telemetria, rastreo, Widgets y la IA de Windows, borra las apps basura, apaga las apps basura de inicio, las apps en segundo plano, los efectos visuales, la grabacion de juegos en segundo plano, el inicio rapido de Office y servicios que casi nadie usa (Billetera, NFC, zona wifi movil, control parental, diagnostico y mas), deja prendida la compresion de memoria, pone la memoria virtual a medida de tu PC (si el disco tiene lugar), no deja que la placa ni los aparatos instalen programas solos, pone las directivas que sacan trabajo de fondo, hace que el Explorador abra mas rapido y que la PC suspendida no se despierte sola, pasa a inicio manual los servicios que no hace falta tener abiertos todo el dia y junta los servicios de Windows en menos procesos.
+en: lowers Windows RAM use without touching security: removes ads, telemetry, tracking, Widgets and Windows AI, deletes bloatware apps, turns off bloatware startup apps, background apps, visual effects, background game recording, Office fast startup and services almost nobody uses (Wallet, NFC, mobile hotspot, parental controls, diagnostics and more), keeps memory compression on, sizes virtual memory for your PC (if the disk has room), keeps your motherboard and devices from installing programs on their own, sets the policies that cut background work, makes File Explorer open faster and keeps a sleeping PC from waking up by itself, switches services that don't need to stay open all day to manual start and groups Windows services into fewer processes.
 
 es: lo mas cerca de un Windows recortado sin reinstalar: todo lo de RAM liviana y ademas apaga la hibernacion, Bluetooth, la impresion y el indice de busqueda, quita la Microsoft Store y los componentes viejos (Internet Explorer, WordPad, SMBv1, PowerShell 2), baja los servicios de usuario, de red local y de Xbox, LLMNR y NetBIOS, la grabacion de juegos y el NVIDIA extra, y desactiva la integridad de memoria y VBS. Tambien borra las caracteristicas de Windows que tenes apagadas, las copias de seguridad de las actualizaciones y los drivers viejos (sin vuelta atras: antes te pregunta). Windows Update y BitLocker no se tocan: no liberan RAM y la PC sigue recibiendo parches de seguridad.
 en: as close as it gets to a stripped-down Windows without reinstalling: everything in Light RAM and it also turns off hibernation, Bluetooth, printing and the search index, removes the Microsoft Store and old components (Internet Explorer, WordPad, SMBv1, PowerShell 2), lowers user, local network and Xbox services, LLMNR and NetBIOS, game recording and NVIDIA extras, and disables memory integrity and VBS. It also deletes the Windows features you have turned off, the update backups and old drivers (no way back: it asks first). Windows Update and BitLocker aren't touched: they don't free RAM and the PC keeps getting security patches.
 
-es: Windows Update, BitLocker, el antivirus, los ajustes de juego competitivo, ni Edge ni Chrome. Crea un punto de restauracion antes de empezar.
-en: Windows Update, BitLocker, the antivirus, the competitive gaming tweaks, or Edge or Chrome. It creates a restore point before starting.
+es: Windows Update, BitLocker, el antivirus ni los ajustes de juego competitivo. Tampoco borra Edge ni Chrome. Crea un punto de restauracion antes de empezar.
+en: Windows Update, BitLocker, the antivirus or the competitive gaming tweaks. It doesn't delete Edge or Chrome either. It creates a restore point before starting.
 
 es: quedas sin Store, sin Game Pass ni Minecraft, sin impresion y, si no lo usas, sin Bluetooth, y dejan de andar WSL, Docker y las maquinas virtuales. Si tenes Riot Vanguard, se borra: reinicia la PC antes de volver a instalarlo. Para pasar de ahi hace falta una ISO recortada (tiny11 o NTLite): desde una Windows instalada no se llega a 0,5 GB. Las caracteristicas, las copias de las actualizaciones y los drivers viejos no se pueden recuperar: si decis que no a los 3 carteles, se aplica todo lo demas sin eso.
 en: you're left without the Store, without Game Pass or Minecraft, without printing and, if you don't use it, without Bluetooth, and WSL, Docker and virtual machines stop working. If you have Riot Vanguard, it gets removed: restart the PC before reinstalling it. Going further needs a stripped-down ISO (tiny11 or NTLite): from an installed Windows you can't get to 0.5 GB. The features, update backups and old drivers can't be recovered: if you say no to the 3 warnings, everything else applies without that.
@@ -4572,8 +4632,8 @@ en: you're left without the Store, without Game Pass or Minecraft, without print
 es: lo de Competitivo que no gasta bateria ni calienta de mas: mouse sin aceleracion, prioridad de red para tus juegos, la afinidad de CPU (sola si en tu procesador el cambio es grande; si no, te pregunta), juegos en ventana y pantalla completa con el modo moderno, paquetes de red sin espera, DNS mas rapido, Windows Update sin comerse tu internet ni repartir actualizaciones, sin ajustes forzados del reloj, sin Game Bar, sin apps ni tareas de mantenimiento en segundo plano, sin notificaciones en partida y sin programas de mas al arrancar. El antivirus sigue protegiendo igual, pero sus analisis usan menos CPU. A bateria prioriza la duracion. No incluye lo que puede molestar al stream (prioridad alta, limpieza de RAM, GPU por hardware). Antes de aplicar te pregunta que queres conservar (tu velocidad del mouse, tu DNS, los avisos) y antes de borrar la Game Bar.
 en: what in Competitive doesn't drain battery or overheat: mouse without acceleration, network priority for your games, CPU affinity (on its own if the change is big on your processor; otherwise it asks), windowed and fullscreen games with the modern mode, network packets without waiting, faster DNS, Windows Update not eating your internet or sharing updates, no forced clock settings, no Game Bar, no background apps or maintenance tasks, no notifications mid-match and no extra programs at startup. The antivirus keeps protecting the same, but its scans use less CPU. On battery it prioritizes battery life. It leaves out what can bother streaming (high priority, RAM cleaning, hardware GPU). Before applying it asks what you want to keep (your mouse speed, your DNS, notifications) and before deleting the Game Bar.
 
-es: Windows lo mas liviano posible: todo el debloat y la optimizacion del sistema, y ademas apaga BitLocker (antes te pregunta si lo queres mantener), Teredo, el indice de busqueda (Windows Search), la integridad de memoria y VBS, la proteccion contra Spectre y Meltdown, servicios que casi nadie usa, los extras de NVIDIA, LLMNR y NetBIOS y el reporte de errores, junta los servicios de Windows en menos procesos, deja el antivirus usando menos CPU y Windows Update deja de instalar drivers. Tambien borra las copias de seguridad de las actualizaciones y los drivers viejos (sin vuelta atras: antes te pregunta).
-en: Windows as light as possible: all the debloat and system optimization, and it also turns off BitLocker (it first asks if you want to keep it), Teredo, the search index (Windows Search), memory integrity and VBS, the Spectre and Meltdown protection, services almost nobody uses, the NVIDIA extras, LLMNR and NetBIOS and error reporting, groups Windows services into fewer processes, keeps the antivirus using less CPU, and Windows Update stops installing drivers. It also deletes the update backups and old drivers (no way back: it asks first).
+es: Windows lo mas liviano posible: todo el debloat y la optimizacion del sistema, y ademas apaga BitLocker (antes te pregunta si lo queres mantener), Teredo, el indice de busqueda (Windows Search), la integridad de memoria y VBS, la proteccion contra Spectre y Meltdown, servicios que casi nadie usa, los extras de NVIDIA, LLMNR y NetBIOS y el reporte de errores, junta los servicios de Windows en menos procesos, no deja que la placa ni los aparatos instalen programas solos, hace que el Explorador abra mas rapido y que la PC suspendida no se despierte sola, deja el antivirus usando menos CPU y Windows Update deja de instalar drivers. Tambien borra las copias de seguridad de las actualizaciones y los drivers viejos (sin vuelta atras: antes te pregunta).
+en: Windows as light as possible: all the debloat and system optimization, and it also turns off BitLocker (it first asks if you want to keep it), Teredo, the search index (Windows Search), memory integrity and VBS, the Spectre and Meltdown protection, services almost nobody uses, the NVIDIA extras, LLMNR and NetBIOS and error reporting, groups Windows services into fewer processes, keeps your motherboard and devices from installing programs on their own, makes File Explorer open faster and keeps a sleeping PC from waking up by itself, keeps the antivirus using less CPU, and Windows Update stops installing drivers. It also deletes the update backups and old drivers (no way back: it asks first).
 
 es: si apagas BitLocker, la integridad de memoria o VBS, se borra Riot Vanguard y se cierra Riot (lo reinstalas abriendo el cliente de Riot): REINICIA LA PC SIN FALTA antes de volver a instalarlo (o abrir VALORANT o LoL), o pueden salir errores y bucles de instalacion. Sin la proteccion contra Spectre y Meltdown, un programa o una pagina maliciosa podria leer datos de la memoria: si usas la PC para el banco o el trabajo, decilo en las preguntas. Los drivers los actualizas vos, salvo que en las preguntas elijas que Windows Update los siga instalando. Las copias de las actualizaciones y los drivers viejos no se pueden recuperar: si decis que no a los 3 carteles, se aplica todo lo demas sin eso.
 en: if you turn off BitLocker, memory integrity or VBS, Riot Vanguard gets deleted and Riot closes (you reinstall it by opening the Riot client): RESTART THE PC WITHOUT FAIL before reinstalling it (or opening VALORANT or LoL), or errors and install loops can happen. Without the Spectre and Meltdown protection, a malicious program or web page could read data from memory: if you use the PC for banking or work, say so in the questions. You update drivers yourself, unless in the questions you choose to keep Windows Update installing them. The update backups and old drivers can't be recovered: if you say no to the 3 warnings, everything else applies without that.
@@ -4651,14 +4711,14 @@ en: Outdated {0} of {1}: apply it again to get the new version. Tap the ! again 
 es: Desactualizada: aplicala de nuevo para tener la version nueva.
 en: Outdated: apply it again to get the new version.
 
-es: Actualizando lo que estaba Desactualizado
-en: Updating what was Outdated
+es: Actualizando tus opciones
+en: Updating your options
 
 es: Aplicando tus juegos nuevos
 en: Applying your new games
 
-es: Listo: se actualizaron solas {0} opciones que estaban Desactualizadas.
-en: Done: {0} options that were Outdated were updated automatically.
+es: Listo: opciones actualizadas: {0}.
+en: Done: options updated: {0}.
 
 es: Se sumaron {0} juegos nuevos instalados a tus listas.
 en: Added {0} newly installed games to your lists.
@@ -4669,11 +4729,11 @@ en: Added {0} newly installed games to your lists and applied them.
 es: Algunos cambios terminan de aplicarse al reiniciar la PC.
 en: Some changes finish applying when you restart the PC.
 
-es: Actualizacion automatica
-en: Automatic update
+es: No se pudo actualizar todo
+en: Couldn't update everything
 
-es: Brio volvio a aplicar solo lo que estaba Desactualizado o usa tus listas de juegos, pero {0} cambios fallaron (mira la carpeta de logs). Lo que fallo sigue con el aviso amarillo.
-en: Brio automatically re-applied what was Outdated or uses your game lists, but {0} changes failed (check the logs folder). What failed still shows the yellow warning.
+es: Se actualizaron tus opciones o tus listas de juegos, pero {0} cambios fallaron (mira la carpeta de logs). Lo que fallo sigue con el aviso amarillo.
+en: Your options or your game lists were updated, but {0} changes failed (check the logs folder). What failed still shows the yellow warning.
 
 es: Quitar Escala segun la resolucion
 en: Remove Scale by resolution
@@ -4753,8 +4813,8 @@ es: Empezar con un perfil
 en: Start with a profile
 es: Elegir opcion por opcion
 en: Choose option by option
-es: Toca el interruptor o cualquier parte de la opcion. Lo que marques en Debloat y en Gaming se junta.
-en: Tap the checkbox or anywhere on the option. What you select in Debloat and in Gaming adds up.
+es: Toca el interruptor o cualquier parte de la opcion. Lo que marques en todas las categorias se junta.
+en: Click the checkbox or anywhere on the option. What you select in every category adds up.
 es: Las opciones con la etiqueta "Puede dar problemas" pueden fallar en algunas PCs.
 en: Options with the "May cause problems" tag can fail on some PCs.
 es: Toca "Ver detalles" y te dice por que.
@@ -4915,250 +4975,36 @@ es: Mis redes
 en: My socials
 
 # v1.0.16: medidor de polling
-es: Medir el polling de mouse, teclado y joystick
-en: Measure mouse, keyboard and controller polling
-es: te muestra cuantas veces por segundo le avisa a la PC cada mouse, teclado y joystick que uses (el polling, en Hz) y si conviene subirlo.
-en: shows how many times per second each mouse, keyboard and controller you use reports to the PC (the polling rate, in Hz) and whether it's worth raising it.
-es: sabes si tu mouse o tu teclado estan en 125 Hz (lento para jugar) o en 1000 Hz o mas, y hasta cuanto pueden, sin instalar nada. Sirve con joysticks de PlayStation, de Xbox y genericos.
-en: you find out whether your mouse or keyboard is at 125 Hz (slow for gaming) or at 1000 Hz or more, and how high it can go, without installing anything. It works with PlayStation, Xbox and generic controllers.
-es: solo mide: el polling lo decide cada aparato y se cambia en el programa de su marca.
-en: it only measures: each device decides its polling rate, and you change it in its brand's software.
 es: Medir
 en: Measure
-es: Medir el polling
-en: Measure polling
-es: Move el mouse en circulos rapido, las palancas del joystick, o apreta muchas teclas rapido (varias a la vez), sin parar unos segundos. Cada aparato aparece aca con cuantas veces por segundo le avisa a la PC (Hz). Con el teclado, deja esta ventana al frente para no escribir en otro lado.
-en: Move the mouse in fast circles, the controller's sticks, or press lots of keys fast (several at once), without stopping for a few seconds. Each device shows up here with how many times per second it reports to the PC (Hz). With the keyboard, keep this window in front so you don't type somewhere else.
-es: El polling lo decide cada aparato y se cambia en el programa de su marca; los programas que lo fuerzan instalan un driver no oficial que puede chocar con los antitrampas (Vanguard, FACEIT).
-en: Each device decides its polling rate and you change it in its brand's software; programs that force it install an unofficial driver that may clash with anti-cheats (Vanguard, FACEIT).
-es: Esperando que muevas el mouse o el joystick, o que apretes teclas...
-en: Waiting for you to move the mouse or the controller, or to press keys...
-es: Windows no dejo escuchar el mouse, el teclado y los joysticks. Cerra y volve a probar.
-en: Windows didn't allow listening to the mouse, the keyboard and the controllers. Close it and try again.
-es: No se pudo preparar el medidor:
-en: Couldn't prepare the meter:
-es: Medido:
-en: Measured:
-es: Midiendo: segui moviendolo rapido, sin parar.
-en: Measuring: keep moving it fast, without stopping.
-es: Movelo rapido y sin parar unos segundos para medirlo.
-en: Move it fast and without stopping for a few seconds to measure it.
-es: Lento para jugar: si es un mouse gamer, subilo a 1000 Hz en el programa de la marca (G Hub, Synapse, iCUE...).
-en: Slow for gaming: if it's a gaming mouse, raise it to 1000 Hz in the brand's software (G Hub, Synapse, iCUE...).
-es: Anda bien. Si tu mouse lo permite, 1000 Hz es mejor para jugar (se cambia en el programa de la marca).
-en: It works fine. If your mouse allows it, 1000 Hz is better for gaming (you change it in the brand's software).
-es: Ideal para jugar.
-en: Ideal for gaming.
-es: Muy alto: si en algun juego notas tirones o el procesador muy cargado, proba con 1000 Hz.
-en: Very high: if you notice stutters or a heavily loaded processor in some game, try 1000 Hz.
-es: Bajo. Si es inalambrico, proba por cable: muchos joysticks avisan mas rapido asi.
-en: Low. If it's wireless, try it with a cable: many controllers report faster that way.
-es: Bien para jugar.
-en: Good for gaming.
-es: Joystick de Xbox
-en: Xbox controller
 
 # v1.0.16: medidor de polling, teclado
-es: puede hasta
-en: can go up to
-es: Medido apretando teclas
-en: Measured from your key presses
-es: No medible
-en: Not measurable
-es: Tu teclado maneja por dentro el ritmo que elegiste en su programa (por ejemplo 4000 Hz), y desde Windows no se puede medir. El que vale es el que figura en su programa.
-en: Your keyboard handles the rate you picked in its software (for example 4000 Hz) internally, and it can't be measured from Windows. The one that counts is the one shown in its software.
-es: No se pudo medir todavia: segui apretando teclas rapido, o proba por cable.
-en: Couldn't measure it yet: keep pressing keys fast, or try with a cable.
-es: Midiendo: segui apretando muchas teclas rapido.
-en: Measuring: keep pressing lots of keys fast.
-es: Apreta muchas teclas rapido, varias a la vez, unos segundos.
-en: Press lots of keys fast, several at once, for a few seconds.
-es: Lento para jugar: si es un teclado gamer, subilo a 1000 Hz en el programa de la marca.
-en: Slow for gaming: if it's a gaming keyboard, raise it to 1000 Hz in the brand's software.
-es: Anda bien. Si tu teclado lo permite, 1000 Hz es mejor para jugar (se cambia en el programa de la marca).
-en: It works fine. If your keyboard allows it, 1000 Hz is better for gaming (you change it in the brand's software).
-es: Muy rapido. En el teclado casi no carga el procesador: solo avisa cuando apretas o soltas una tecla.
-en: Very fast. On a keyboard it barely loads the processor: it only reports when you press or release a key.
 
 # v1.0.16: antes y despues
 es: Despues de aplicar
 en: After applying
 es: Borrar
 en: Delete
-es: Antes y despues
-en: Before and after
-es: mide como anda tu PC (RAM, procesos, programas de inicio, procesador, DNS y estabilidad) y, si queres, los FPS de un juego, antes de aplicar opciones y despues. Te muestra lado a lado que mejoro y que no.
-en: measures how your PC is doing (RAM, processes, startup programs, processor, DNS and stability) and, if you want, a game's FPS, before and after applying options. It shows side by side what improved and what didn't.
-es: ves con numeros si lo que aplicaste sirvio en tu PC, en vez de creerlo.
-en: you see in numbers whether what you applied helped on your PC, instead of taking it on faith.
-es: para medir FPS baja PresentMon de Intel (gratis, 1 MB) la primera vez. Los FPS cambian segun la parte del juego: medi las dos veces en el mismo lugar.
-en: to measure FPS it downloads Intel's PresentMon (free, 1 MB) the first time. FPS change depending on the part of the game: measure both times in the same spot.
-es: 1. Antes de aplicar opciones, toca Medir el antes. 2. Aplica lo que quieras y reinicia la PC. 3. Toca Medir el despues y compara. Para que sea justo, medi las dos veces con lo mismo abierto (mejor, nada).
-en: 1. Before applying options, tap Measure before. 2. Apply what you want and restart the PC. 3. Tap Measure after and compare. To keep it fair, measure both times with the same things open (ideally, nothing).
-es: Medir tambien jugando (1 minuto, con PresentMon de Intel)
-en: Also measure while playing (1 minute, with Intel's PresentMon)
-es: PresentMon es gratis y de Intel: lee los eventos de Windows, no se mete en el juego y los antitrampas no lo marcan. Se baja la primera vez (1 MB).
-en: PresentMon is free and made by Intel: it reads Windows events, doesn't hook into the game and anti-cheats don't flag it. It's downloaded the first time (1 MB).
-es: Ahora abri el juego y entra a la parte que quieras comparar (siempre la misma). Cuando estes jugando, volve aca y toca Empezar: tenes 10 segundos para volver al juego y despues mide 1 minuto. Suena un pitido al empezar y otro al terminar.
-en: Now open the game and go to the part you want to compare (always the same one). Once you're playing, come back here and tap Start: you have 10 seconds to go back to the game and then it measures for 1 minute. A beep sounds when it starts and another when it ends.
-es: Saltear el juego
-en: Skip the game
-es: Empezar a medir el juego
-en: Start measuring the game
-es: La estabilidad sale del historial de confiabilidad de Windows: baja cuando algo se cuelga y tarda dias en volver a subir, asi que mirala una semana despues. Los FPS cambian segun la parte del juego: medi siempre en el mismo lugar.
-en: Stability comes from Windows' reliability history: it drops when something crashes and takes days to go back up, so check it a week later. FPS change depending on the part of the game: always measure in the same spot.
-es: Borrar las medidas
-en: Delete the measurements
-es: Se borran el antes y el despues guardados.
-en: The saved before and after are deleted.
-es: Medir el antes
-en: Measure before
-es: Medir el despues
-en: Measure after
-es: Medir de nuevo
-en: Measure again
-es: Ya tenes un antes guardado. Si medis de nuevo, se reemplaza y se borra el despues.
-en: You already have a saved before. If you measure again, it's replaced and the after is deleted.
 es: Tu PC
 en: Your PC
 es: Jugando:
 en: Playing:
-es: RAM usada
-en: RAM in use
-es: Procesos abiertos
-en: Open processes
-es: Servicios corriendo
-en: Running services
-es: Programas que arrancan con Windows
-en: Programs that start with Windows
-es: Uso del procesador
-en: Processor usage
-es: Respuesta del DNS
-en: DNS response
 es: Espacio libre en el disco
 en: Free disk space
-es: Estabilidad de Windows (1 a 10)
-en: Windows stability (1 to 10)
-es: FPS del 1 % mas lento
-en: 1% low FPS
-es: Tirones por minuto
-en: Stutters per minute
-es: Retraso hasta la pantalla
-en: Latency to the screen
-es: Como llega a la pantalla
-en: How it reaches the screen
 es: Directo
 en: Direct
-es: Por el escritorio
-en: Via the desktop
 es: Igual
 en: Same
 es: Mejor
 en: Better
-es: Peor
-en: Worse
-es: Mediste juegos distintos: los FPS no se pueden comparar. Medi el despues con el mismo juego.
-en: You measured different games: the FPS can't be compared. Measure the after with the same game.
-es: Mejoro:
-en: Improved:
-es: Empeoro:
-en: Got worse:
-es: Igual:
-en: Same:
-es: Midiendo tu PC: no toques nada unos 20 segundos...
-en: Measuring your PC: don't touch anything for about 20 seconds...
-es: Bajando PresentMon de Intel...
-en: Downloading Intel's PresentMon...
-es: No se pudo medir la PC:
-en: Couldn't measure the PC:
-es: El PresentMon bajado no es identico al de Intel: no se usa.
-en: The downloaded PresentMon isn't identical to Intel's: it won't be used.
-es: No se pudo bajar PresentMon:
-en: Couldn't download PresentMon:
-es: Tu PC ya esta medida. Falta el juego.
-en: Your PC is measured. The game is next.
-es: Volve al juego: empieza a medir en
-en: Go back to the game: measuring starts in
-es: Midiendo el juego: juga normal. Quedan
-en: Measuring the game: play normally. Time left:
-es: PresentMon no pudo medir el juego.
-en: PresentMon couldn't measure the game.
-es: Leyendo lo que midio PresentMon...
-en: Reading what PresentMon measured...
-es: No vi ningun juego: tiene que estar en pantalla al menos 15 segundos del minuto.
-en: I didn't see any game: it has to be on screen for at least 15 seconds of the minute.
-es: No se pudo leer lo que midio PresentMon:
-en: Couldn't read what PresentMon measured:
-es: El PresentMon de esta PC no es identico al de Intel: no se usa.
-en: The PresentMon on this PC isn't identical to Intel's: it won't be used.
-es: PresentMon no pudo arrancar:
-en: PresentMon couldn't start:
-es: Listo: se guardo el antes. Aplica lo que quieras, reinicia la PC y despues toca Medir el despues.
-en: Done: the before is saved. Apply what you want, restart the PC and then tap Measure after.
-es: Listo: se guardo el despues.
-en: Done: the after is saved.
-es: Ya tenes el antes. Aplica lo que quieras, reinicia la PC y toca Medir el despues.
-en: You already have the before. Apply what you want, restart the PC and tap Measure after.
 
 # v1.0.16: medidor de lag por descargas y tope a Windows Update
-es: Medir el lag por descargas
-en: Measure lag from downloads
-es: Midiendo tu ping sin usar internet...
-en: Measuring your ping without using the internet...
-es: Tu ping normal, sin usar internet.
-en: Your normal ping, without using the internet.
-es: Ping de
-en: Ping of
-es: % de paquetes perdidos.
-en: % of packets lost.
-es: No se pudo medir: tu red no deja hacer ping a Cloudflare ni a Google.
-en: Couldn't measure: your network doesn't allow pinging Cloudflare or Google.
-es: No se pudo bajar o subir desde la prueba de velocidad de Cloudflare. Revisa que tengas internet y volve a probar.
-en: Couldn't download or upload from Cloudflare's speed test. Check that you have internet and try again.
-es: Ojo: con la conexion llena se pierden paquetes, y eso tambien da lag.
-en: Heads up: with the connection full, packets get lost, and that causes lag too.
-es: Datos usados en la prueba:
-en: Data used by the test:
 es: Midiendo...
 en: Measuring...
-es: mide tu ping sin nada, mientras baja algo pesado y mientras sube algo pesado, y te dice si tu router te da lag cuando alguien de tu casa usa internet (bufferbloat).
-en: measures your ping with nothing going on, while something heavy downloads and while something heavy uploads, and tells you if your router gives you lag when someone at home uses the internet (bufferbloat).
-es: sabes si los picos de ping vienen de tu router y que activar en el para que no pase. Tambien te muestra tu velocidad de bajada y de subida.
-en: you find out if your ping spikes come from your router and what to turn on in it so it stops. It also shows your download and upload speed.
-es: usa unos 25 segundos de tu internet y hasta 1 GB de datos; no cambia nada en la PC ni en el router.
-en: it uses about 25 seconds of your internet and up to 1 GB of data; it changes nothing on the PC or the router.
-es: Esperando.
-en: Waiting.
-es: Mide tu ping sin nada, despues mientras baja algo muy pesado y despues mientras sube algo muy pesado. Si con la conexion llena el ping se dispara, el lag viene de tu router (bufferbloat). Tarda unos 25 segundos: mientras tanto no uses internet en ninguna PC ni celular de tu casa.
-en: It measures your ping with nothing going on, then while something very heavy downloads and then while something very heavy uploads. If the ping shoots up with the connection full, the lag comes from your router (bufferbloat). It takes about 25 seconds: meanwhile, don't use the internet on any PC or phone at home.
-es: Usa la prueba de velocidad de Cloudflare (hasta 1 GB de datos). Mide la cola de tu router, no el camino hasta el servidor del juego.
-en: It uses Cloudflare's speed test (up to 1 GB of data). It measures your router's queue, not the route to the game server.
-es: Bien: tu conexion aguanta descargas y subidas sin que suba el ping. No hace falta tocar el router.
-en: Good: your connection handles downloads and uploads without the ping going up. No need to touch the router.
-es: Regular: cuando alguien baja o sube algo en tu casa, el ping te sube un poco. Si te molesta, activa en el router el QoS inteligente o SQM (puede llamarse Smart Queue, Cake o fq_codel) con el limite un 10% por debajo de tu velocidad.
-en: So-so: when someone at home downloads or uploads something, your ping goes up a bit. If it bothers you, turn on smart QoS or SQM in the router (it may be called Smart Queue, Cake or fq_codel) with the limit 10% below your speed.
-es: Mal: cuando alguien baja o sube algo en tu casa, el ping se dispara y da lag aunque tu internet sea rapido. Activa en el router el QoS inteligente o SQM (puede llamarse Smart Queue, Cake o fq_codel) con el limite un 10% por debajo de tu velocidad. Si tu router no lo tiene, pausa las descargas mientras jugas.
-en: Bad: when someone at home downloads or uploads something, your ping shoots up and you get lag even if your internet is fast. Turn on smart QoS or SQM in the router (it may be called Smart Queue, Cake or fq_codel) with the limit 10% below your speed. If your router doesn't have it, pause downloads while you play.
 es: Sin nada
 en: Nothing going on
-es: Bajando
-en: Downloading
-es: Subiendo
-en: Uploading
-es: Bajando algo pesado...
-en: Downloading something heavy...
-es: Subiendo algo pesado...
-en: Uploading something heavy...
-es: mientras baja a
-en: while downloading at
-es: mientras sube a
-en: while uploading at
 es: Tope a las descargas de fondo de Windows Update
 en: Cap on Windows Update background downloads
-es: Cloudflare no deja hacer la prueba ahora porque se hicieron muchas seguidas. Volve a probar en unos minutos.
-en: Cloudflare won't allow the test right now because too many were run in a row. Try again in a few minutes.
-es: Sin medir.
-en: Not measured.
 es: WSL, Docker o maquinas virtuales
 en: WSL, Docker or virtual machines
 es: Uso WSL, Docker, Hyper-V, el Sandbox de Windows o maquinas virtuales. VBS queda prendido (la integridad de memoria se apaga igual).
@@ -5521,106 +5367,14 @@ es: Microsoft ya la abandono
 en: Microsoft has abandoned it
 
 # v1.0.16: medidor de RAM
-es: Medidor de RAM
-en: RAM meter
-es: te muestra que usa tu RAM ahora, de mayor a menor: tus programas, Windows y lo compartido, si cada uno arranca con Windows y con que opcion de Brio lo bajas.
-en: shows what's using your RAM right now, from most to least: your programs, Windows and shared memory, whether each one starts with Windows and which Brío option lowers it.
-es: sabes que programa te come la RAM antes de cerrar o apagar algo a ciegas. Tocas la opcion que lo baja y te lleva a su tarjeta.
-en: you know which program is eating your RAM before closing or turning something off blindly. Tap the option that lowers it and it takes you to its card.
-es: solo mira: no cierra programas ni cambia nada. Mientras esta abierto mide cada 3 segundos.
-en: it only looks: it doesn't close programs or change anything. While it's open it measures every 3 seconds.
-es: Lo que usa tu RAM ahora, de mayor a menor. Cada programa muestra su memoria privada, como el Administrador de tareas. Solo mira: no cierra ni cambia nada.
-en: What's using your RAM right now, from most to least. Each program shows its private memory, like Task Manager. It only looks: it doesn't close or change anything.
-es: Compartida y sistema: lo que usan el nucleo de Windows y los drivers, la cache de archivos abiertos y la memoria que comparten los programas. No es de uno solo y baja cuando cerras programas. Para ver cuanto bajo despues de aplicar opciones, usa Antes y despues.
-en: Shared and system: what the Windows kernel and drivers use, the cache of open files and the memory programs share. It doesn't belong to any single one and it goes down when you close programs. To see how much it dropped after applying options, use Before and after.
-es: No se pudo medir la RAM:
-en: Couldn't measure the RAM:
-es: en uso de
-en: in use out of
-es: Tus programas
-en: Your programs
-es: Compartida y sistema
-en: Shared and system
 es: Disponible
 en: Available
-es: De la disponible, {0} es cache: archivos que Windows guarda por si los volves a abrir y suelta sola cuando un programa necesita RAM.
-en: Of the available RAM, {0} is cache: files Windows keeps in case you open them again, and frees on its own when a program needs RAM.
-es: Los contadores de memoria de Windows no responden: cada programa cuenta tambien lo que comparte, asi que los numeros dan de mas.
-en: Windows' memory counters aren't responding: each program also counts what it shares, so the numbers come out too high.
-es: Tu programa
-en: Your program
 es: procesos
 en: processes
-es: Arranca con Windows
-en: Starts with Windows
-es: Lo sacas del arranque con:
-en: Take it out of startup with:
-es: Lo bajas con:
-en: Lower it with:
-es: Cierra el medidor y te lleva a esa opcion.
-en: Closes the meter and takes you to that option.
-es: Y {0} programas mas, que juntos usan {1}.
-en: And {0} more programs, using {1} together.
-es: Se actualiza solo cada 3 segundos.
-en: Updates on its own every 3 seconds.
-es: Nucleo de Windows (System)
-en: Windows kernel (System)
-es: Registro de Windows
-en: Windows Registry
-es: Seguridad basada en virtualizacion (VBS)
-en: Virtualization-based security (VBS)
-es: Memoria comprimida
-en: Compressed memory
-es: Servicios de Windows (svchost)
-en: Windows services (svchost)
-es: Antivirus de Windows (Defender)
-en: Windows antivirus (Defender)
-es: Antivirus de Windows: servicio central
-en: Windows antivirus: core service
-es: Antivirus de Windows: proteccion de red
-en: Windows antivirus: network protection
-es: Explorador de Windows y barra de tareas
-en: File Explorer and taskbar
-es: Ventanas y efectos de Windows (dwm)
-en: Window manager and effects (dwm)
-es: Busqueda del Inicio
-en: Start search
 es: Indice de busqueda
 en: Search index
-es: Menu Inicio
-en: Start menu
-es: Notificaciones, reloj y calendario
-en: Notifications, clock and calendar
-es: Teclado en pantalla y emojis
-en: On-screen keyboard and emoji
-es: Pantalla de bloqueo
-en: Lock screen
-es: Seguir en otro dispositivo
-en: Continue on another device
 es: Vincular con el telefono
 en: Phone Link
-es: Widgets: servicio
-en: Widgets: service
-es: Consultas del sistema (WMI)
-en: System queries (WMI)
-es: Permisos de las apps (Runtime Broker)
-en: App permissions (Runtime Broker)
-es: Audio de Windows
-en: Windows audio
-es: Maquinas virtuales (WSL, Docker o Hyper-V)
-en: Virtual machines (WSL, Docker or Hyper-V)
-es: Brio (esta app)
-en: Brío (this app)
-es: Es RAM ya comprimida: en vez de gastar memoria, la ahorra.
-en: It's RAM that's already compressed: instead of using memory, it saves it.
-es: El antivirus. Brio no lo apaga: es lo que protege tu PC.
-en: The antivirus. Brío doesn't turn it off: it's what protects your PC.
-es: Se va cuando cerras Brio.
-en: It goes away when you close Brío.
-es: RAM de los procesos de Windows
-en: RAM of Windows processes
-es: RAM de tus programas
-en: RAM of your programs
 es: Brio
 en: Brío
 
@@ -5675,3 +5429,546 @@ en: Edge opens on its own and runs in the background again, as it comes with Win
 # v1.0.16: lo que suma tiny11 (almacenamiento reservado)
 es: Si el disco se llena, una actualizacion grande puede no entrar hasta que liberes espacio.
 en: If the disk fills up, a big update may not fit until you free up space.
+es: WINDOWS
+en: WINDOWS
+es: JUEGOS
+en: GAMES
+es: Servicios
+en: Services
+es: Privacidad
+en: Privacy
+es: Interfaz
+en: Interface
+es: Sistema y disco
+en: System and disk
+es: Borrar de Windows
+en: Remove from Windows
+es: FPS y rendimiento
+en: FPS and performance
+es: Energia
+en: Power
+es: Internet y red
+en: Internet and network
+es: Perifericos
+en: Peripherals
+es: Actualizar opciones
+en: Update options
+es: apps de fabrica, IA de Windows y programas que arrancan solos.
+en: built-in apps, Windows AI and programs that start on their own.
+es: Apps de fabrica, navegadores, IA de Windows y programas que arrancan o trabajan solos. Lo que marques en cualquier categoria se aplica junto.
+en: Built-in apps, browsers, Windows AI and programs that start or run on their own. What you select in any category is applied together.
+es: menos procesos abiertos y menos RAM en uso.
+en: fewer open processes and less RAM in use.
+es: Servicios y funciones de Windows que casi nadie usa: menos procesos y menos RAM. Los de seguridad, red, audio y antitrampas no se tocan.
+en: Windows services and features almost nobody uses: fewer processes and less RAM. Security, network, audio and anti-cheat services are not touched.
+es: telemetria, rastreo, historial y permisos.
+en: telemetry, tracking, history and permissions.
+es: Telemetria, rastreo, historial y permisos. Tambien BitLocker y la proteccion de la red local.
+en: Telemetry, tracking, history and permissions. Also BitLocker and local network protection.
+es: Lo que ves todos los dias: avisos, publicidad, barra de tareas, efectos visuales, busqueda y Explorador.
+en: What you see every day: notifications, ads, taskbar, visual effects, search and File Explorer.
+es: Windows Update, la Store, la memoria, el espacio en disco y los puntos de restauracion.
+en: Windows Update, the Store, memory, disk space and restore points.
+es: Partes de Windows que se borran para liberar espacio. No tienen vuelta atras: la app te pregunta antes.
+en: Parts of Windows you can delete to free up space. They can't be undone: the app asks you first.
+es: prioridad y nucleos para tus juegos, Modo Juego y Game Bar.
+en: priority and cores for your games, Game Mode and Game Bar.
+es: Solo para jugar: prioridad y nucleos para tus juegos, Modo Juego, Game Bar, Xbox y avisos en partida.
+en: Just for gaming: priority and cores for your games, Game Mode, Game Bar, Xbox and in-game notifications.
+es: graficos, procesador, temporizador y limpieza de RAM.
+en: graphics, processor, timer and RAM cleaning.
+es: Graficos, procesador, temporizador, limpieza de RAM y la seguridad que resta FPS (cada opcion dice que perdes).
+en: Graphics, processor, timer, RAM cleaning and the security features that cost FPS (each option tells you what you lose).
+es: Plan de energia, notebook a bateria, tapa, suspension y el ahorro de USB y PCIe.
+en: Power plan, laptop on battery, lid, sleep, and USB and PCIe power saving.
+es: ping parejo, DNS, WiFi y la placa de red.
+en: steady ping, DNS, Wi-Fi and the network card.
+es: Ping parejo, DNS, WiFi, la placa de red y Windows Update sin comerse tu internet.
+en: Steady ping, DNS, Wi-Fi, the network card, and Windows Update without eating your bandwidth.
+es: Mouse sin aceleracion, teclado, Modo Foco y sonido.
+en: Mouse without acceleration, keyboard, Focus Mode and sound.
+es: 1 opcion marcada. Se guarda aunque cambies de pagina.
+en: 1 option selected. It is kept even if you change page.
+es: {0} opciones marcadas entre todas las categorias. Se guardan aunque cambies de pagina.
+en: {0} options selected across all categories. They are kept even if you change page.
+es: Actualiza lo que quedo con la version vieja: todo junto o eligiendo que si y que no.
+en: Updates what was left on the old version: everything at once or just what you pick.
+es: Si una version nueva de Brio cambia una opcion que ya aplicaste, aca elegis si actualizarla.
+en: If a new version of Brio changes an option you already applied, here you choose whether to update it.
+es: Todo al dia
+en: Everything up to date
+es: No hay opciones desactualizadas: lo que aplicaste ya esta con la version de ahora.
+en: There are no outdated options: what you applied is already on the current version.
+es: Estas te van a preguntar algo antes de aplicarse:
+en: These will ask you something before being applied:
+es: Estas necesitan un driver y quedan para despues:
+en: These need a driver and are left for later:
+es: Actualizar {0} opciones
+en: Update {0} options
+# --- Suite Optimizada ---
+es: Suite Optimizada
+en: Optimized Suite
+es: Suite Optimizada: listo
+en: Optimized Suite: done
+es: Cambia los programas de siempre por otros mas livianos y gratis. Se instalan solos, sin abrir paginas.
+en: Swap your usual programs for lighter, free ones. They install by themselves, no web pages to open.
+es: cambia navegador, visor, Office y mas por programas livianos, de un toque.
+en: swap your browser, viewer, Office and more for lightweight programs in one click.
+es: Poner como predeterminados
+en: Set as default apps
+es: Todavia no tenes instalado ningun programa de la suite que se pueda poner como predeterminado.
+en: You don't have any suite program installed yet that can be set as a default app.
+es: No hay programas marcados.
+en: No programs selected.
+es: 1 programa marcado. Antes de instalar te pregunta que hacer con los originales.
+en: 1 program selected. Before installing, you'll be asked what to do with the originals.
+es: {0} programas marcados. Antes de instalar te pregunta que hacer con los originales.
+en: {0} programs selected. Before installing, you'll be asked what to do with the originals.
+es: En vez de:
+en: Instead of:
+es: Ya instalado
+en: Already installed
+es: No va en esta PC
+en: Not for this PC
+es: Brio no los puede devolver: si despues los queres, los instalas de nuevo. Borrarlos?
+en: Brio can't bring them back: if you want them later, you'll have to install them again. Remove them?
+es: Cuando su reemplazo quede instalado se van a borrar:
+en: Once their replacement is installed, these will be removed:
+es: "Instalados: "
+en: "Installed: "
+es: "Ya los tenias: "
+en: "You already had: "
+es: "Borrados: "
+en: "Removed: "
+es: No se pudo instalar
+en: Couldn't install
+es: No se pudo instalar. El detalle quedo en la carpeta de logs.
+en: Couldn't install. The details are in the logs folder.
+es: Sigue instalado
+en: Kept
+es: Abierto
+en: Opened
+es: Instalar la suite
+en: Install the suite
+es: Si, borrarlos
+en: Yes, remove them
+es: " Borrar los programas originales"
+en: " Remove the original programs"
+es: Instalar
+en: Install
+es: Antes de instalar
+en: Before installing
+es: No tenes instalado ninguno de los programas que reemplaza la suite: no hay nada para borrar.
+en: None of the programs the suite replaces are installed: there's nothing to remove.
+es: Windows pide que lo confirmes vos. Toca Abrir en cada uno que quieras usar siempre; los demas quedan como estan.
+en: Windows asks you to confirm it yourself. Click Open on each one you want to always use; the rest stay as they are.
+es: Instalando la Suite Optimizada
+en: Installing the Optimized Suite
+es: Instalando
+en: Installing
+es: Borrando
+en: Removing
+es: En sus ajustes, activa el reemplazo del Administrador de tareas.
+en: In its settings, turn on replacing Task Manager.
+es: En sus ajustes, ponelo como explorador de archivos predeterminado.
+en: In its settings, set it as the default file explorer.
+es: Administrador de tareas
+en: Task Manager
+es: administrador de tareas moderno: procesos, servicios, inicio y conexiones en una sola ventana.
+en: modern task manager: processes, services, startup apps and connections in a single window.
+es: la suite de Adobe
+en: the Adobe suite
+es: programas de diseno gratis y de codigo abierto: fotos, vectores, video, PDF y mas. Se instala su lanzador y ahi elegis cuales. Todavia estan en desarrollo.
+en: free, open-source design programs: photos, vectors, video, PDF and more. Its launcher is installed and you pick which ones there. They're still in development.
+es: Outlook y Correo
+en: Outlook and Mail
+es: correo basado en Thunderbird, con sus errores corregidos. Junta todas tus cuentas sin publicidad.
+en: email client based on Thunderbird, with its bugs fixed. All your accounts in one place, no ads.
+es: Recortes
+en: Snipping Tool
+es: capturas de pantalla para marcar, tapar y copiar en el momento. Queda en la bandeja: cerrado no puede copiar al portapapeles.
+en: screenshots you can mark up, blur and copy right away. It stays in the tray: when closed it can't copy to the clipboard.
+es: reproductor de musica muy liviano para tus archivos, con buena calidad de sonido.
+en: very light music player for your files, with good sound quality.
+es: Reproductor multimedia y Peliculas y TV
+en: Media Player and Movies & TV
+es: Fotos
+en: Photos
+es: hay otra instalacion en curso: espera a que termine
+en: another installation is running: wait for it to finish
+es: la huella de la descarga no coincide: no se instalo
+en: the download's hash doesn't match: it wasn't installed
+es: no arranco el instalador
+en: the installer didn't start
+es: no esta en el catalogo de winget
+en: it isn't in the winget catalog
+es: no hay version para tu Windows
+en: there's no version for your Windows
+es: no se pudo descargar: mira tu conexion
+en: it couldn't be downloaded: check your connection
+es: no se pudo leer el catalogo de winget: mira tu conexion
+en: the winget catalog couldn't be read: check your connection
+es: se cancelo
+en: it was canceled
+es: tardo demasiado
+en: it took too long
+es: "codigo de error "
+en: "error code "
+es: Bloc de notas
+en: Notepad
+es: editor de texto liviano, con colores para codigo, en vez del Bloc de notas con IA y pestanas.
+en: lightweight text editor with code highlighting, instead of the Notepad with AI and tabs.
+es: documentos, planillas y presentaciones que abren y guardan los archivos de Office. Gratis y sin cuenta.
+en: documents, spreadsheets and presentations that open and save Office files. Free, no account needed.
+es: Bloc de notas (el nuevo)
+en: Notepad (the new one)
+es: guarda antes lo que tengas sin guardar en sus pestanas
+en: first save anything unsaved in its tabs
+es: pasa antes tus favoritos y contrasenas a Thorium: al borrarlo se pierde lo que no este sincronizado
+en: move your bookmarks and passwords to Thorium first: anything not synced is lost when it's removed
+es: Correo y Calendario
+en: Mail and Calendar
+es: Fotos de Microsoft
+en: Microsoft Photos
+es: App Microsoft 365 (Copilot)
+en: Microsoft 365 (Copilot) app
+es: tu musica no se toca
+en: your music isn't touched
+es: Outlook (el nuevo)
+en: Outlook (the new one)
+es: Peliculas y TV
+en: Movies & TV
+es: Herramienta Recortes
+en: Snipping Tool
+es: Explorador de archivos, 7-Zip y WinRAR
+en: File Explorer, 7-Zip and WinRAR
+es: explorador de archivos rapido, con pestanas y dos paneles. Abre ZIP, 7z y RAR como si fueran carpetas.
+en: fast file explorer with tabs and two panes. Opens ZIP, 7z and RAR as if they were folders.
+es: reproductor de musica por internet, de codigo abierto y sin publicidad. Con los plugins de la comunidad entras con tu cuenta de Spotify o de YouTube Music y usas tus playlists.
+en: open-source, ad-free music streaming player. With community plugins you sign in with your Spotify or YouTube Music account and use your playlists.
+es: lector de PDF, ePub y comics que abre al instante y no deja nada corriendo de fondo.
+en: PDF, ePub and comic reader that opens instantly and leaves nothing running in the background.
+es: navegador basado en Chromium (el motor de Chrome), compilado para tu procesador y sin los servicios de fondo de Google.
+en: browser based on Chromium (Chrome's engine), compiled for your processor and without Google's background services.
+es: reproduce cualquier video o audio sin instalar codecs.
+en: plays any video or audio without installing codecs.
+es: No hay version para tu Windows de 32 bits.
+en: There's no version for your 32-bit Windows.
+es: Solo para Windows 11.
+en: Windows 11 only.
+es: En Windows 10 para ARM no anda.
+en: It doesn't work on Windows 10 for ARM.
+es: "la ultima version no trae "
+en: "the latest version doesn't include "
+es: la descarga no sale de su GitHub oficial
+en: the download isn't from its official GitHub
+es: GitHub no dio la huella del archivo
+en: GitHub didn't provide the file's hash
+es: la huella (SHA256) no coincide: no se instala
+en: the hash (SHA256) doesn't match: it won't be installed
+es: la firma digital no es la de su autor: no se instala
+en: the digital signature isn't its author's: it won't be installed
+es: falta winget: instala o actualiza el "Instalador de aplicacion" desde la Microsoft Store
+en: winget is missing: install or update "App Installer" from the Microsoft Store
+es: se abrio su desinstalador: termina de confirmarlo ahi
+en: its uninstaller opened: finish confirming it there
+es: Windows no deja borrarla
+en: Windows doesn't allow removing it
+es: Windows no dejo borrarla
+en: Windows didn't allow removing it
+es: no se encontro su desinstalador
+en: its uninstaller wasn't found
+es: su desinstalador no termino
+en: its uninstaller didn't finish
+es: no se pudo abrir su desinstalador
+en: its uninstaller couldn't be opened
+es: no se borro porque su reemplazo no se instalo
+en: it wasn't removed because its replacement wasn't installed
+es: paginas web y enlaces (HTML, HTTP y HTTPS).
+en: web pages and links (HTML, HTTP and HTTPS).
+es: Toca "Establecer valor predeterminado", arriba de todo.
+en: Click "Set default", at the top.
+es: musica por internet. No abre archivos, asi que no hace falta ponerlo como predeterminado.
+en: music over the internet. It doesn't open files, so there's no need to set it as default.
+es: imagenes: JPG, PNG, GIF, WebP, BMP, TIFF e ICO.
+en: images: JPG, PNG, GIF, WebP, BMP, TIFF and ICO.
+es: Elegilo en .jpg, .jpeg, .png, .gif, .webp, .bmp y .tif.
+en: Pick it for .jpg, .jpeg, .png, .gif, .webp, .bmp and .tif.
+es: textos y codigo: TXT, LOG, INI, JSON, XML y MD.
+en: text and code: TXT, LOG, INI, JSON, XML and MD.
+es: Hace clic derecho en un archivo .txt > Abrir con > Elegir otra aplicacion > Notepad3 > Siempre.
+en: Right-click a .txt file > Open with > Choose another app > Notepad3 > Always.
+es: no abre archivos: se usa con Ctrl + Shift + Esc.
+en: doesn't open files: you use it with Ctrl + Shift + Esc.
+es: tus carpetas, y los ZIP, 7z y RAR como si fueran carpetas.
+en: your folders, plus ZIP, 7z and RAR files as if they were folders.
+es: no abre archivos: se usa con la tecla Imprimir pantalla.
+en: doesn't open files: you use it with the Print Screen key.
+es: Apaga la opcion que usa la tecla Imprimir pantalla para abrir Recortes: asi queda para Flameshot.
+en: Turn off the option that uses the Print Screen key to open Snipping Tool, so the key is free for Flameshot.
+es: documentos: PDF, ePub, MOBI, CBZ, CBR, DjVu, XPS y CHM.
+en: documents: PDF, ePub, MOBI, CBZ, CBR, DjVu, XPS and CHM.
+es: Elegilo en .pdf, .epub, .mobi, .cbz y .cbr.
+en: Pick it for .pdf, .epub, .mobi, .cbz and .cbr.
+es: videos: MP4, MKV, AVI, MOV, WebM y WMV. Tambien musica.
+en: videos: MP4, MKV, AVI, MOV, WebM and WMV. Music too.
+es: Elegilo en .mp4, .mkv, .avi, .mov, .webm y .wmv. Para la musica alcanza con foobar2000.
+en: Pick it for .mp4, .mkv, .avi, .mov, .webm and .wmv. For music, foobar2000 is enough.
+es: depende de los programas que elijas en su lanzador.
+en: it depends on the programs you pick in its launcher.
+es: correos guardados (EML) y los enlaces para escribir un mail.
+en: saved emails (EML) and links for writing an email.
+es: Elegilo en MAILTO y en .eml.
+en: Pick it for MAILTO and .eml.
+es: documentos, planillas y presentaciones: DOCX, XLSX, PPTX, DOC, XLS, PPT, ODT, ODS y CSV.
+en: documents, spreadsheets and presentations: DOCX, XLSX, PPTX, DOC, XLS, PPT, ODT, ODS and CSV.
+es: Elegilo en .docx, .xlsx, .pptx, .doc, .xls, .ppt y .csv.
+en: Pick it for .docx, .xlsx, .pptx, .doc, .xls, .ppt and .csv.
+es: musica: MP3, FLAC, WAV, M4A, OGG, Opus y AAC.
+en: music: MP3, FLAC, WAV, M4A, OGG, Opus and AAC.
+es: Elegilo en .mp3, .flac, .wav, .m4a, .ogg y .opus.
+en: Pick it for .mp3, .flac, .wav, .m4a, .ogg and .opus.
+es: paginas web y PDF.
+en: web pages and PDF.
+es: musica por internet.
+en: music over the internet.
+es: conservalo si pagas Premium o bajas musica. Tus listas siguen en tu cuenta y las ves en Spotube con su plugin de Spotify
+en: keep it if you pay for Premium or download music. Your playlists stay in your account and you can see them in Spotube with its Spotify plugin
+es: imagenes, y edita fotos y videos simples.
+en: images, plus simple photo and video editing.
+es: tus fotos no se tocan. Conservala si pasas fotos del iPhone (HEIC)
+en: your photos aren't touched. Keep it if you copy photos from an iPhone (HEIC)
+es: archivos de texto (TXT).
+en: text files (TXT).
+es: no abre archivos: saca capturas y graba la pantalla.
+en: doesn't open files: it takes screenshots and records the screen.
+es: sin ella dejan de andar Win+Shift+S y su grabador de pantalla
+en: without it, Win+Shift+S and its screen recorder stop working
+es: PDF.
+en: PDF.
+es: SumatraPDF es para leer. Conservalo si editas o firmas PDF, o si pagas Acrobat Pro
+en: SumatraPDF is for reading. Keep it if you edit or sign PDFs, or if you pay for Acrobat Pro
+es: musica y videos.
+en: music and videos.
+es: videos.
+en: videos.
+es: conservala si compraste peliculas en Microsoft: se ven ahi
+en: keep it if you bought movies from Microsoft: that's where you watch them
+es: imagenes, para dibujar y retocar rapido.
+en: images, for quick drawing and touch-ups.
+es: casi no ocupa lugar y ArtCraft todavia esta en desarrollo
+en: it takes up almost no space and ArtCraft is still in development
+es: correo y calendario.
+en: email and calendar.
+es: agrega antes tus cuentas en Betterbird. Tus correos siguen en tu cuenta
+en: add your accounts to Betterbird first. Your emails stay in your account
+es: Microsoft ya la abandono. Tus correos siguen en tu cuenta
+en: Microsoft has abandoned it. Your emails stay in your account
+es: agrega antes tus cuentas en Betterbird. Tu perfil queda en el disco
+en: add your accounts to Betterbird first. Your profile stays on the disk
+es: no abre archivos: es un acceso directo a Office en la web.
+en: doesn't open files: it's a shortcut to Office on the web.
+es: no borra Word ni Excel
+en: it doesn't remove Word or Excel
+es: documentos de Word, Excel y PowerPoint.
+en: Word, Excel and PowerPoint documents.
+es: conservalo si usas macros, Access o archivos del trabajo. Si lo borras, se abre su propio desinstalador y lo confirmas ahi; anota antes la clave o la cuenta
+en: keep it if you use macros, Access or work files. If you remove it, its own uninstaller opens and you confirm it there; write down the key or account first
+es: Abre:
+en: Opens:
+es: Lo reemplaza:
+en: Replaced by:
+es: Conservar
+en: Keep
+es: Podes borrarlo
+en: OK to delete
+es: Proba primero el nuevo
+en: Try the new one first
+es: Mejor conservarlo
+en: Better to keep it
+es: Elegi que hacer con los programas que ya tenes. Si no tocas nada, se conservan todos.
+en: Choose what to do with the programs you already have. If you change nothing, they're all kept.
+es: Programas que ya tenes
+en: Programs you already have
+es: Se borra solo lo que pases a Borrar, y recien cuando su reemplazo quede instalado.
+en: Only what you switch to Delete is deleted, and only once its replacement is installed.
+es: archivos comprimidos: ZIP, 7z y RAR.
+en: compressed files: ZIP, 7z and RAR.
+es: RustyFiles los abre como carpetas. Conserva WinRAR si creas archivos .rar
+en: RustyFiles opens them as folders. Keep WinRAR if you create .rar files
+es: Que programa queres que abra cada cosa?
+en: Which program should open each thing?
+es: Marca los que quieras como predeterminados. Al terminar, Brio te abre la pantalla de Windows de cada uno y te dice que tocar. Los demas archivos se siguen abriendo como hasta ahora.
+en: Check the ones you want as default. When it finishes, Brío opens each one's Windows screen and tells you what to click. Everything else keeps opening as it does now.
+es: Marcar todos
+en: Check all
+es: Marca los que quieras y toca Instalar. Antes elegis que programas viejos conservar o borrar y cuales quedan como predeterminados. Se bajan de winget (el instalador de Microsoft) o de su GitHub oficial, en la version para tu Windows, y se comprueba la huella de cada descarga.
+en: Check the ones you want and click Install. First you choose which old programs to keep or remove and which new ones become the default. They're downloaded from winget (Microsoft's installer) or their official GitHub, in the version for your Windows, and each download's hash is checked.
+es: visor de imagenes que abre al instante y usa poquisima RAM. Va con sus plugins oficiales. Gratis para uso personal.
+en: image viewer that opens instantly and uses very little RAM. Comes with its official plugins. Free for personal use.
+# --- v1.0.17: apps opcionales en Apps del Sistema ---
+es: El Bloc de notas con pestanas e IA. Si la quitas: queda el clasico si lo tenes; si no, usa otro, como Notepad3.
+en: The Notepad with tabs and AI. If you remove it: the classic one stays if you have it; if not, use another, like Notepad3.
+es: El visor de fotos de Windows. Si la quitas: necesitas otro, como IrfanView. Tus fotos no se tocan.
+en: The Windows photo viewer. If you remove it: you need another one, like IrfanView. Your photos aren't touched.
+es: El reproductor de videos viejo de la Store. Si la quitas: las peliculas que compraste en Microsoft no se ven en la PC.
+en: The old Store video player. If you remove it: movies you bought from Microsoft can't be watched on the PC.
+es: Capturas y grabacion de pantalla. Si la quitas: deja de andar Win+Shift+S y necesitas otra, como Flameshot.
+en: Screenshots and screen recording. If you remove it: Win+Shift+S stops working and you need another one, like Flameshot.
+es: La app de correo vieja, que Microsoft paso a Outlook. Si la quitas: tus correos siguen en tu cuenta.
+en: The old mail app, which Microsoft moved to Outlook. If you remove it: your emails stay in your account.
+es: Opcionales (borralas solo si usas otra cosa)
+en: Optional (delete them only if you use something else)
+es: En la Suite:
+en: In the Suite:
+# --- v1.0.17: servicios nuevos en la lista ---
+es: Instalar aparatos de la red
+en: Install network devices
+es: Busca aparatos en tu red (teles, impresoras) y los instala solo. Si lo apagas: los agregas a mano desde Configuracion.
+en: Finds devices on your network (TVs, printers) and installs them on its own. If you turn it off: you add them by hand in Settings.
+es: VPN con IKEv2 o L2TP
+en: IKEv2 or L2TP VPN
+es: Las claves de las VPN que se arman desde Windows con IKEv2 o L2TP. Si lo apagas: esas VPN no conectan (las de programas como Tailscale o WireGuard si).
+en: The keys for VPNs set up in Windows with IKEv2 or L2TP. If you turn it off: those VPNs won't connect (those from programs like Tailscale or WireGuard will).
+es: Seguridad IPsec
+en: IPsec security
+es: Cifra el trafico entre las PCs de una empresa (IPsec). Si lo apagas: no anda IPsec ni la VPN con L2TP.
+en: Encrypts traffic between a company's PCs (IPsec). If you turn it off: IPsec and L2TP VPNs don't work.
+es: Aparatos MIDI
+en: MIDI devices
+es: Teclados y controladores de musica (MIDI) en Windows 11. Si lo apagas: los programas de musica no los ven.
+en: Music keyboards and controllers (MIDI) on Windows 11. If you turn it off: music programs can't see them.
+# --- v1.0.17: PC sin despertarse sola y Explorador mas rapido ---
+es: los ajustes de juego competitivo (mouse, prioridad, afinidad, plan de energia, temporizador y red). Tampoco borra Edge ni Chrome. Crea un punto de restauracion antes de empezar.
+en: the competitive gaming tweaks (mouse, priority, affinity, power plan, timer and network). It doesn't delete Edge or Chrome either. It creates a restore point before starting.
+es: PC sin despertarse sola
+en: PC that doesn't wake up by itself
+es: PC sin despertarse sola (restaurar)
+en: PC that doesn't wake up by itself (restore)
+es: La PC suspendida ya no se despierta sola
+en: The sleeping PC no longer wakes up by itself
+es: Los programas pueden despertar la PC otra vez, como viene en Windows
+en: Programs can wake the PC again, the way Windows comes
+es: Explorador de archivos mas rapido
+en: Faster File Explorer
+es: Explorador mas rapido
+en: Faster File Explorer
+es: Explorador mas rapido (restaurar)
+en: Faster File Explorer (restore)
+es: Explorador mas rapido (se nota en las ventanas nuevas)
+en: Faster File Explorer (you'll notice it in new windows)
+es: Explorador como viene en Windows
+en: File Explorer the way Windows comes
+es: Suma una tarea que le pone el ajuste solo a las conexiones nuevas (otra red, WiFi o un adaptador USB).
+en: Adds a task that applies the setting on its own to new connections (another network, Wi-Fi or a USB adapter).
+es: Los juegos que instales se agregan solos a tu lista.
+en: Games you install are added to your list on their own.
+es: Pone la version nueva de BrioFondo, el programa de Brio que la hace andar.
+en: Installs the new version of BrioFondo, the Brio program that makes it work.
+es: Junta en una sola opcion los sonidos de Windows y el de inicio.
+en: Combines the Windows sounds and the startup sound into one option.
+es: Vuelve a andar en Windows 11 26H2, que trajo otro menu.
+en: Works again on Windows 11 26H2, which came with a different menu.
+es: Deja afuera a Vincular con el telefono, asi te llegan los mensajes y las llamadas del celular.
+en: Leaves Phone Link out, so you get messages and calls from your phone.
+es: Suma la bienvenida de Windows y la de Copilot, las paginas web sugeridas del Inicio, las apps del menu Compartir y los consejos de Windows.
+en: Adds the Windows and Copilot welcome screens, the websites suggested in Start, the apps in the Share menu and Windows tips.
+es: Vuelve a prender lo que apagaba de mas: copiar y pegar (Recortes y Win+V), emparejar Bluetooth e imprimir.
+en: Turns back on what it shouldn't have turned off: copy and paste (Snipping Tool and Win+V), Bluetooth pairing and printing.
+es: Ahora si borra Fotos, si la marcas.
+en: Now it does remove Photos, if you select it.
+es: Junta en una sola opcion los extras y la telemetria de NVIDIA.
+en: Combines NVIDIA extras and telemetry into one option.
+es: Suma 15 tareas que agrego Windows 11, como la prueba de rendimiento y los avisos para opinar.
+en: Adds 15 tasks that Windows 11 brought in, like the performance test and the feedback prompts.
+es: Suma Reanudar, los avisos para seguir en la PC lo que abriste en el celular.
+en: Adds Resume, the prompts to continue on your PC what you opened on your phone.
+es: Ya no apaga tambien el portapapeles entre dispositivos.
+en: It no longer turns off the cross-device clipboard too.
+es: Ya no aparece desactivada sola cuando se vuelve a conectar una VPN, como Tailscale.
+en: It no longer shows as off on its own when a VPN, such as Tailscale, reconnects.
+es: Junta en una sola opcion el aprendizaje de escritura y la voz en la nube.
+en: Combines typing learning and cloud voice into one option.
+es: Junta en una sola opcion la telemetria de Office y la de PowerShell 7.
+en: Combines Office and PowerShell 7 telemetry into one option.
+es: Suma Chrome: borra el modelo de IA que baja solo (unos 4 GB) y no lo deja abierto de fondo.
+en: Adds Chrome: deletes the AI model it downloads on its own (about 4 GB) and doesn't leave it open in the background.
+es: Tambien apaga Win + "+", el atajo que abre la Lupa.
+en: Also turns off Win + "+", the shortcut that opens Magnifier.
+es: Junta en una sola opcion la ventana activa y la prioridad para juegos.
+en: Combines the active window and game priority into one option.
+es: Junta los juegos en ventana y en pantalla completa, y suma solos los que instales.
+en: Combines windowed and fullscreen games, and adds the ones you install on its own.
+es: Junta en una sola opcion el ahorro de energia de USB, PCI Express y discos.
+en: Combines USB, PCI Express and disk power saving into one option.
+es: Ya no usa Quad9, que se caia seguido, y deja dos proveedores distintos por si uno falla.
+en: No longer uses Quad9, which went down often, and sets two different providers in case one fails.
+es: Deja usar Win + Shift + S mientras jugas.
+en: Lets you use Win + Shift + S while you play.
+es: Necesita un driver
+en: Needs a driver
+es: Te pregunta antes
+en: Asks you first
+es: Elegir que actualizar
+en: Choose what to update
+es: Marca las que queres con la version nueva. Las que desmarques quedan como estan, y las podes actualizar otro dia. Abajo de cada una dice que cambio.
+en: Select the ones you want on the new version. The ones you unselect stay as they are, and you can update them another day. What changed is shown under each one.
+es: Esta version trae cambios en una opcion que ya tenias aplicada:
+en: This version changes an option you already had applied:
+es: Esta version trae cambios en {0} opciones que ya tenias aplicadas. Las podes actualizar todas o elegir cuales.
+en: This version changes {0} options you already had applied. You can update them all or choose which ones.
+es: Si las dejas como estan, las tenes en "Actualizar opciones" del menu.
+en: If you leave them as they are, you'll find them in "Update options" in the menu.
+es: Actualizar todas
+en: Update all
+es: Elegir cuales
+en: Choose which
+es: Ahora no
+en: Not now
+es: Quedaron como estaban. Cuando quieras, las actualizas con "Actualizar opciones".
+en: They stayed as they were. Update them whenever you want with "Update options".
+
+es: SIN PROTECCION: 
+en: NO PROTECTION: 
+es: Sin proteccion
+en: No protection
+es: nada frena un virus hasta que la restablezcas. No la uses en una PC con cuentas del banco, del trabajo o que te importen.
+en: nothing stops a virus until you reset it. Don't use it on a PC with bank or work accounts, or accounts you care about.
+es: Apagar el antivirus (1 de 3)
+en: Turn off the antivirus (1 of 3)
+es: Brio solo cambia una directiva oficial de Windows ("Desactivar la proteccion en tiempo real"): no borra Defender y se deshace con Restablecer. Igual, mientras este puesta, la PC queda sin proteccion contra virus todo el tiempo, tambien cuando navegas o bajas algo y despues de reiniciar. Seguro que queres apagarlo?
+en: Brío only changes one official Windows policy ("Turn off real-time protection"): it doesn't delete Defender, and Reset undoes it. Even so, while it's set the PC has no virus protection at any time, not even while you browse or download something, or after restarting. Are you sure you want to turn it off?
+es: Apagar el antivirus (2 de 3)
+en: Turn off the antivirus (2 of 3)
+es: Si entra un virus puede robarte las contrasenas y las cuentas (juegos, correo, banco) o bloquear tus archivos, y nada te avisa. Si solo te molesta con un juego, es mejor agregar su carpeta a las exclusiones en Seguridad de Windows. Queres seguir igual?
+en: If a virus gets in, it can steal your passwords and accounts (games, email, bank) or lock your files, and nothing will warn you. If it only bothers you with one game, it's better to add its folder to the exclusions in Windows Security. Do you want to go on anyway?
+es: Apagar el antivirus (3 de 3)
+en: Turn off the antivirus (3 of 3)
+es: Es la ultima pregunta. No lo apagues en una PC que usas para el banco o el trabajo, ni si bajas programas de paginas que no conoces. Para prenderlo de nuevo, marca esta misma opcion y toca "Restablecer seleccionadas".
+en: This is the last question. Don't turn it off on a PC you use for banking or work, or if you download programs from sites you don't know. To turn it back on, select this same option and press "Reset selected".
+es: Con el antivirus apagado esta opcion no hace falta.
+en: With the antivirus off, this option isn't needed.
+es: Antivirus: falta un paso tuyo
+en: Antivirus: one step is up to you
+es: No pude comprobar si la Proteccion contra alteraciones esta encendida. Por las dudas, apagala vos antes de seguir.
+en: I couldn't check whether Tamper Protection is on. To be safe, turn it off yourself before continuing.
+es: Para apagar el antivirus, primero apaga vos la "Proteccion contra alteraciones" (Windows no deja que un programa la apague).
+en: To turn off the antivirus, first turn off "Tamper Protection" yourself (Windows doesn't let a program turn it off).
+es: 1. Se abrio Seguridad de Windows, en Configuracion de antivirus y proteccion contra amenazas.
+en: 1. Windows Security opened, in Virus & threat protection settings.
+es: 2. Apaga "Proteccion contra alteraciones" y acepta el cartel de Windows.
+en: 2. Turn off "Tamper Protection" and accept the Windows prompt.
+es: 3. Volve aca y toca "Ya la apague".
+en: 3. Come back here and press "I turned it off".
+es: Si cancelas, el antivirus queda prendido y se aplica lo demas que hayas marcado.
+en: If you cancel, the antivirus stays on and anything else you selected is applied.
+es: Ya la apague
+en: I turned it off
+es: Sigue encendida
+en: Still on
+es: La Proteccion contra alteraciones todavia esta encendida. Se vuelve a abrir Seguridad de Windows para que la apagues.
+en: Tamper Protection is still on. Windows Security opens again so you can turn it off.
+es: Defender no esta activo en esta PC: te protege otro antivirus o ya estaba apagado. No se cambio nada.
+en: Defender isn't active on this PC: another antivirus protects you or it was already off. Nothing was changed.
+es: El antivirus sigue encendido: primero apaga la Proteccion contra alteraciones en Seguridad de Windows y volve a aplicar.
+en: The antivirus is still on: first turn off Tamper Protection in Windows Security and apply again.

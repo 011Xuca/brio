@@ -27,8 +27,8 @@
         "en": "How many FPS will I gain?"
       },
       "a": {
-        "es": "Depende de tu PC, del juego y de cómo estaba Windows antes; puede ser mucho, poco o nada. Para saberlo, usá <b>Antes y después</b>, en Herramientas: mide 1 minuto jugando antes y después de aplicar y te muestra lado a lado los FPS promedio, el 1 % más lento y los tirones. Para seguir sesiones enteras, grabalas con Pulso: el reporte compara cada una con la anterior de la misma app. Ver <a href=\"/guias/medir-fps-benchmark/\">cómo medir FPS</a>.",
-        "en": "It depends on your PC, the game and the state Windows was in before; it can be a lot, a little or nothing. To find out, use <b>Before and after</b>, in Tools: it measures 1 minute of play before and after applying and shows side by side the average FPS, 1% lows and stutters. To follow whole sessions, record them with Pulso: the report compares each one with the previous one of the same app. See <a href=\"/guias/medir-fps-benchmark/\">how to measure FPS</a>."
+        "es": "Depende de tu PC, del juego y de cómo estaba Windows antes; puede ser mucho, poco o nada. Para saberlo, medí tus FPS antes y después de aplicar. Si grabás las dos sesiones con Pulso, el reporte compara cada una con la anterior de la misma app. Ver <a href=\"/guias/medir-fps-benchmark/\">cómo medir FPS</a>.",
+        "en": "It depends on your PC, the game and the state Windows was in before; it can be a lot, a little or nothing. To find out, measure your FPS before and after applying. If you record both sessions with Pulso, the report compares each one with the previous one of the same app. See <a href=\"/guias/medir-fps-benchmark/\">how to measure FPS</a>."
       }
     },
     {
@@ -37,8 +37,8 @@
         "en": "Does Brío raise the mouse polling rate?"
       },
       "a": {
-        "es": "No: el polling lo decide cada mouse, teclado o joystick y se cambia en el programa de su marca (G Hub, Synapse, iCUE...). Lo que sí hace Brío es medirlo: en Herramientas, <b>Medir el polling de mouse, teclado y joystick</b> te dice cuántos Hz tiene cada uno, hasta cuántos puede y si conviene subirlo. Para jugar, lo habitual es 1000 Hz.",
-        "en": "No: each mouse, keyboard or controller decides its polling rate, and you change it in its brand's software (G Hub, Synapse, iCUE...). What Brío does is measure it: in Tools, <b>Measure mouse, keyboard and controller polling</b> tells you how many Hz each one has, how high it can go and whether it's worth raising. For gaming, 1000 Hz is the usual."
+        "es": "No: el polling lo decide cada mouse, teclado o joystick y se cambia en el programa de su marca (G Hub, Synapse, iCUE...). Para jugar, lo habitual es 1000 Hz.",
+        "en": "No: each mouse, keyboard or controller decides its polling rate, and you change it in its brand's software (G Hub, Synapse, iCUE...). For gaming, 1000 Hz is the usual."
       }
     },
     {
@@ -47,8 +47,8 @@
         "en": "Does Brío lower your ping?"
       },
       "a": {
-        "es": "No puede acortar el camino hasta el servidor del juego: eso lo hacen servicios pagos que mandan tu conexión por sus propios servidores. Lo que sí hace es que tu PC no te sume lag: en Zona gamer están <b>Prioridad de red para tus juegos</b>, <b>Desactivar el algoritmo de Nagle</b>, el ahorro de energía de la placa de red apagado, el <b>DNS más rápido</b> y un <b>tope a las descargas de fondo de Windows Update</b>. Y en Herramientas, <b>Medir el lag por descargas</b> te dice si el ping se dispara cuando alguien baja algo o mira videos en tu casa: si pasa, el problema es el router y te dice qué activar (QoS o SQM). Los ajustes tipo MTU, TTL o autotuning no cambian el ping de los juegos, así que Brío no los trae.",
-        "en": "It can't shorten the path to the game server: paid services that send your connection through their own servers do that. What it does is keep your PC from adding lag: Gamer zone has <b>Network priority for your games</b>, <b>Disable Nagle's algorithm</b>, network card power saving off, the <b>Fastest DNS</b> and a <b>cap on Windows Update background downloads</b>. And in Tools, <b>Measure lag from downloads</b> tells you whether your ping spikes when someone downloads something or watches videos at home: if it does, the problem is the router, and it tells you what to turn on (QoS or SQM). Tweaks like MTU, TTL or autotuning don't change game ping, so Brío doesn't include them."
+        "es": "No puede acortar el camino hasta el servidor del juego: eso lo hacen servicios pagos que mandan tu conexión por sus propios servidores. Lo que sí hace es que tu PC no te sume lag: en <b>Internet y red</b> están <b>Prioridad de red para tus juegos</b>, <b>Desactivar el algoritmo de Nagle</b>, el ahorro de energía de la placa de red apagado, el <b>DNS más rápido</b> y un <b>tope a las descargas de fondo de Windows Update</b>. Si el ping se dispara cuando alguien baja algo o mira videos en tu casa, el problema es el router: activá QoS o SQM ahí. Los ajustes tipo MTU, TTL o autotuning no cambian el ping de los juegos, así que Brío no los trae.",
+        "en": "It can't shorten the path to the game server: paid services that send your connection through their own servers do that. What it does is keep your PC from adding lag: <b>Internet and network</b> has <b>Network priority for your games</b>, <b>Disable Nagle's algorithm</b>, network card power saving off, the <b>Fastest DNS</b> and a <b>cap on Windows Update background downloads</b>. If your ping spikes when someone downloads something or watches videos at home, the problem is the router: turn on QoS or SQM there. Tweaks like MTU, TTL or autotuning don't change game ping, so Brío doesn't include them."
       }
     },
     {
@@ -67,8 +67,8 @@
         "en": "Does it turn off the antivirus?"
       },
       "a": {
-        "es": "No. Brío no apaga el antivirus ni SmartScreen. Lo único que tiene es <b>Antivirus con menos CPU</b>, en Zona gamer, que hace que los análisis usen menos procesador mientras jugás; el antivirus sigue encendido igual. Si una versión vieja de Brío lo apagó, Herramientas te lo muestra arriba de todo para encenderlo de nuevo.",
-        "en": "No. Brío does not turn off the antivirus or SmartScreen. The only related option is <b>Antivirus with less CPU</b>, in Gamer zone, which makes scans use less processor while you play; the antivirus stays on all the same. If an old version of Brío turned it off, Tools shows it at the very top so you can turn it back on."
+        "es": "Solo si vos lo pedís. <b>Apagar el antivirus (Defender)</b>, en FPS y rendimiento, está en rojo, te pregunta tres veces y no viene en ningún perfil. Solo cambia una directiva oficial de Windows: no borra Defender ni toca SmartScreen. Igual, deja la PC sin protección contra virus hasta que la restablezcas. Si solo te molesta con un juego, es mejor agregar su carpeta a las exclusiones de Seguridad de Windows. <b>Antivirus con menos CPU</b> y <b>Apagar TODAS las notificaciones</b> lo dejan encendido. Si una versión vieja de Brío lo apagó, Herramientas te lo muestra arriba de todo para encenderlo de nuevo.",
+        "en": "Only if you ask for it. <b>Turn off the antivirus (Defender)</b>, in FPS and performance, is in red, asks you three times and isn't in any profile. It only changes one official Windows policy: it doesn't delete Defender or touch SmartScreen. Even so, it leaves the PC with no virus protection until you reset it. If it only bothers you with one game, it's better to add its folder to the exclusions in Windows Security. <b>Antivirus with less CPU</b> and <b>Turn off ALL notifications</b> leave it on. If an old version of Brío turned it off, Tools shows it at the very top so you can turn it back on."
       }
     },
     {
@@ -77,8 +77,8 @@
         "en": "How do I uninstall it?"
       },
       "a": {
-        "es": "Brío se instala en <code>%LOCALAPPDATA%\\Brio</code> con un acceso directo en el escritorio. Antes de borrarlo, restablecé las opciones que quieras revertir, en especial las que dejan un programa o una tarea de fondo (afinidad de CPU, timer, limpieza de RAM, Destrabar teclado, Modo foco, DNS más rápido y los ajustes de red, que se ponen solos en las conexiones nuevas). Borrar la carpeta quita la app, pero no deshace los ajustes ya aplicados.",
-        "en": "Brío installs to <code>%LOCALAPPDATA%\\Brio</code> with a desktop shortcut. Before deleting it, reset the options you want to revert, especially those that leave a program or a task in the background (CPU affinity, timer, RAM cleaning, Unstick keyboard, Focus mode, Fastest DNS and the network settings, which apply themselves to new connections). Deleting the folder removes the app, but does not undo settings already applied."
+        "es": "Brío se instala en <code>%LOCALAPPDATA%\\Brio</code> con un acceso directo en el escritorio. Antes de borrarlo, restablecé las opciones que quieras revertir, en especial las que dejan un programa o una tarea de fondo (afinidad de CPU, temporizador, limpieza de RAM, velocidad del puntero fija, Destrabar teclado, Modo foco, DNS más rápido y los ajustes de red, que se ponen solos en las conexiones nuevas). Borrar la carpeta quita la app, pero no deshace los ajustes ya aplicados.",
+        "en": "Brío installs to <code>%LOCALAPPDATA%\\Brio</code> with a desktop shortcut. Before deleting it, reset the options you want to revert, especially those that leave a program or a task in the background (CPU affinity, timer, RAM cleaning, fixed pointer speed, Unstick keyboard, Focus mode, Fastest DNS and the network settings, which apply themselves to new connections). Deleting the folder removes the app, but does not undo settings already applied."
       }
     },
     {
@@ -109,8 +109,8 @@
         "en": "Is Brío safe?"
       },
       "a": {
-        "es": "Brío es de código abierto: son scripts de PowerShell que podés leer en GitHub antes de ejecutarlos. Antes de aplicar te ofrece crear un punto de restauración, casi todo se deshace con <b>Restablecer</b> y no manda datos tuyos. No apaga Defender, SmartScreen ni Smart App Control, pero un antivirus puede marcar cualquier script que toque el sistema. Igual cambia ajustes del sistema, así que leé qué hace cada opción y mirá <a href=\"/guias/antes-de-optimizar-windows/\">qué hacer antes de optimizar Windows</a>.",
-        "en": "Brío is open source: PowerShell scripts you can read on GitHub before running them. Before applying it offers to create a restore point, almost everything is undone with <b>Reset</b> and it sends no data of yours. It does not turn off Defender, SmartScreen or Smart App Control, but an antivirus can flag any script that changes the system. It still changes system settings, so read what each option does and see <a href=\"/guias/antes-de-optimizar-windows/\">what to do before optimizing Windows</a>."
+        "es": "Brío es de código abierto: son scripts de PowerShell que podés leer en GitHub antes de ejecutarlos. Antes de aplicar te ofrece crear un punto de restauración, casi todo se deshace con <b>Restablecer</b> y no manda datos tuyos. No apaga SmartScreen ni Smart App Control, y Defender solo si lo elegís y lo confirmás tres veces. Igual, un antivirus puede marcar cualquier script que toque el sistema. Brío cambia ajustes del sistema, así que leé qué hace cada opción y mirá <a href=\"/guias/antes-de-optimizar-windows/\">qué hacer antes de optimizar Windows</a>.",
+        "en": "Brío is open source: PowerShell scripts you can read on GitHub before running them. Before applying it offers to create a restore point, almost everything is undone with <b>Reset</b> and it sends no data of yours. It does not turn off SmartScreen or Smart App Control, and Defender only if you choose it and confirm three times. Even so, an antivirus can flag any script that changes the system. Brío changes system settings, so read what each option does and see <a href=\"/guias/antes-de-optimizar-windows/\">what to do before optimizing Windows</a>."
       }
     },
     {
@@ -119,8 +119,8 @@
         "en": "How do I optimize Windows 11 for gaming with Brío?"
       },
       "a": {
-        "es": "Abrí Brío, andá a Perfiles y elegí uno: Seguro hace un debloat básico sin riesgo y Competitivo está pensado para juegos competitivos, sin tocar la seguridad. Antes de aplicar te ofrece un punto de restauración. Para entender cada ajuste (modo juego, HAGS, MPO) leé la guía para <a href=\"/guias/preparar-windows-para-jugar/\">preparar Windows para jugar</a> y medí antes y después con <b>Antes y después</b>, en Herramientas, o con <a href=\"/pulso/\">Pulso</a>.",
-        "en": "Open Brío, go to Profiles and pick one: Safe does a basic risk-free debloat and Competitive is aimed at competitive games, without touching security. Before applying it offers a restore point. To understand each setting (Game Mode, HAGS, MPO) read the guide on <a href=\"/guias/preparar-windows-para-jugar/\">setting up Windows for gaming</a> and measure before and after with <b>Before and after</b>, in Tools, or with <a href=\"/pulso/\">Pulso</a>."
+        "es": "Abrí Brío, andá a Perfiles y elegí uno: Seguro hace un debloat básico sin riesgo y Competitivo está pensado para juegos competitivos, sin tocar la seguridad. Antes de aplicar te ofrece un punto de restauración. Para entender cada ajuste (modo juego, HAGS, MPO) leé la guía para <a href=\"/guias/preparar-windows-para-jugar/\">preparar Windows para jugar</a> y medí antes y después con <a href=\"/pulso/\">Pulso</a>.",
+        "en": "Open Brío, go to Profiles and pick one: Safe does a basic risk-free debloat and Competitive is aimed at competitive games, without touching security. Before applying it offers a restore point. To understand each setting (Game Mode, HAGS, MPO) read the guide on <a href=\"/guias/preparar-windows-para-jugar/\">setting up Windows for gaming</a> and measure before and after with <a href=\"/pulso/\">Pulso</a>."
       }
     },
     {
@@ -159,8 +159,8 @@
         "en": "How many FPS will I gain with Brío?"
       },
       "a": {
-        "es": "Depende de tu PC, del juego y de cómo estaba Windows antes; puede ser mucho, poco o nada. Para saberlo, usá <b>Antes y después</b>, en Herramientas: mide tu PC y 1 minuto jugando antes y después de aplicar, y te muestra qué cambió. También podés grabar una sesión con Pulso antes y otra después y comparar. Mirá <a href=\"/guias/medir-fps-benchmark/\">cómo medir FPS y hacer un benchmark</a>.",
-        "en": "It depends on your PC, the game and how Windows was before; it can be a lot, a little or nothing. To find out, use <b>Before and after</b>, in Tools: it measures your PC and 1 minute of play before and after applying, and shows you what changed. You can also record a session with Pulso before and another after and compare. See <a href=\"/guias/medir-fps-benchmark/\">how to measure FPS and run a useful benchmark</a>."
+        "es": "Depende de tu PC, del juego y de cómo estaba Windows antes; puede ser mucho, poco o nada. Para saberlo, grabá una sesión con Pulso antes de aplicar y otra después, y compará. Mirá <a href=\"/guias/medir-fps-benchmark/\">cómo medir FPS y hacer un benchmark</a>.",
+        "en": "It depends on your PC, the game and how Windows was before; it can be a lot, a little or nothing. To find out, record a session with Pulso before applying and another after, and compare. See <a href=\"/guias/medir-fps-benchmark/\">how to measure FPS and run a useful benchmark</a>."
       }
     }
   ]

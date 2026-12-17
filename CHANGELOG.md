@@ -2,6 +2,48 @@
 
 Todo lo que cambió en cada versión de **Brío**. La más nueva va arriba.
 
+## v1.0.17
+
+### Nuevo
+- **Suite Optimizada.** Una página nueva que cambia los programas de siempre por otros más livianos y gratis: **Thorium, Spotube, IrfanView, Notepad3, ArgusTask, RustyFiles, Flameshot, SumatraPDF, VLC, ArtCraft, Betterbird, OnlyOffice y foobar2000**. Los instala directo, sin abrir páginas, en la versión para tu Windows (10 u 11, x86, x64 o ARM), y comprueba la huella de cada descarga. Antes de instalar te pregunta qué hacer con los originales (Chrome, Spotify, Fotos, Office...), con 7-Zip y WinRAR, y si los querés como predeterminados. Todo viene sin marcar: no borra nada que no elijas, y solo después de que su reemplazo quedó instalado. En Spotube, los plugins de la comunidad te dejan entrar con tu cuenta de Spotify o de YouTube Music y usar tus playlists. Cada programa dice qué archivos abre. Antes de instalar, por cada programa que ya tenés ves qué abre, cuál lo reemplaza, un consejo y los botones **Conservar** o **Borrar** (siempre empieza en Conservar), y marcás uno por uno cuáles querés como predeterminados.
+- **Apps del Sistema: sección Opcionales.** Ahora también podés borrar el Bloc de notas nuevo, Fotos, Películas y TV, Recortes y Correo y Calendario, además del Reproductor multimedia y Paint. Vienen sin marcar.
+- **Menú por categorías.** Zona gamer y Debloat se dividieron: **Debloat, Servicios, Privacidad, Interfaz, Sistema y disco** y **Borrar de Windows** por un lado; **Gaming, FPS y rendimiento, Energía, Internet y red** y **Periféricos** por el otro, cada una con su ícono.
+- **Actualizar opciones.** Cuando una versión cambia algo que ya tenías aplicado, Brío te pregunta al abrir: **actualizar todas**, **elegir cuáles** (cada una dice qué cambió) o **dejarlas como están**. Después las tenés siempre en ese botón del menú.
+- **Servicios a pedido (inicio manual).** Los servicios que no hace falta tener abiertos todo el día arrancan recién cuando algo los necesita. No toca seguridad, antitrampas, red ni audio.
+- **Directivas que alivianan Windows.** Las de gpedit.msc, que andan también en Windows Home: sin telemetría de los programas que abrís, sin las trazas que Windows graba en cada arranque y apagado, sin apps escuchando el micrófono, sin indexar archivos a batería, sin el Explorador que Windows 11 deja cargado de antemano en la RAM y sin analizar la memoria de tus juegos.
+- **Bloquear programas del fabricante.** La placa madre y los aparatos que enchufás ya no instalan su programa solos (Armoury Crate, Razer Synapse y parecidos). Los drivers se instalan igual.
+- **Apagar TODAS las notificaciones.** Ni las del antivirus, que sigue protegiendo igual. No viene en ningún perfil y se deshace con Restablecer.
+- **Apagar el antivirus (Defender).** En FPS y rendimiento, en rojo. Solo cambia una directiva oficial de Windows, así sigue apagado después de reiniciar: no borra Defender ni toca SmartScreen. Pregunta tres veces, no viene en ningún perfil y **Marcar todo** no la marca. Deja la PC sin protección contra virus; se deshace con Restablecer.
+- **Explorador de archivos más rápido.** Abre en Este equipo, no le pide nada a la nube y no revisa archivo por archivo: las carpetas grandes, como Descargas, dejan de quedarse cargando.
+- **PC sin despertarse sola.** Windows Update y el mantenimiento ya no prenden de noche una PC suspendida.
+- **Memoria virtual a medida.** Reserva de entrada de 16000 a 32000 MB (menos si el disco no da), para que los juegos pesados no se cierren por falta de memoria.
+
+### Cambios
+- **Brío usa mucha menos RAM cuando no lo estás usando.** Al segundo de terminar lo que hace, o a los 5 segundos de pasar a otra ventana, le devuelve a Windows la memoria que no necesita: baja de unos 230 MB a unos 10 MB en el Administrador de tareas. Las páginas abren igual de rápido.
+- **Herramientas, más corta.** Se sacaron **Medir el polling**, **Medir el lag por descargas**, **Medidor de RAM** y **Antes y después**.
+- **Lo Desactualizado ya no se actualiza solo.** Antes, al abrir Brío, se volvía a aplicar todo sin preguntarte. Ahora no toca nada hasta que le digas que sí.
+- **Brío es más plano.** Sin brillos, sombras, degradados ni rebotes. Quieto no usa nada de procesador.
+- **Reducir bloat del navegador suma Chrome.** Chrome baja solo un modelo de IA (Gemini Nano) que ocupa unos 4 GB: ahora lo borra y no lo vuelve a bajar. Tampoco queda abierto de fondo cuando lo cerrás. Si ya la tenías aplicada en Edge o Brave, sale **Desactualizada**.
+- **Quitar anuncios y sugerencias** suma lo que agregó Windows 11: la bienvenida de Windows y la de Copilot al entrar, las páginas web sugeridas del Inicio y las apps que ofrece el menú Compartir. Si ya la tenías aplicada, sale **Desactualizada**.
+- **Apagar las experiencias compartidas** suma Reanudar, los avisos para seguir en la PC lo que abriste en el celular. Si ya la tenías aplicada, sale **Desactualizada**.
+- **DNS más rápido, sin Quad9.** Se caía seguido. Ahora pone dos proveedores distintos (entre Cloudflare, Google y OpenDNS): si uno se cae, Windows usa el otro al instante. Además prueba Discord y Steam, porque un DNS puede andar con las páginas y fallar justo ahí.
+- **Las opciones de NVIDIA quedan en gris si no tenés una placa NVIDIA con su driver.**
+- **Apagar tareas de diagnóstico** suma 15 tareas que agregó Windows 11, como la prueba de rendimiento y los avisos para opinar. No toca las copias de seguridad ni Windows Update.
+- **Servicios del Sistema** suma la instalación sola de aparatos de la red, IPsec, las VPN con IKEv2 o L2TP y los aparatos MIDI.
+- **El Modo Foco deja usar Win + Shift + S.**
+- **Apps recomendadas:** Parsec se cambió por **RustDesk**, y Pulso y Hiber abren su página en xuca.app.
+- **Apagar el historial del portapapeles** ya no apaga también el portapapeles entre dispositivos: eso queda solo en **Apagar la sincronización de ajustes en la nube**.
+
+### Arreglado
+- **Apagar LLMNR y NetBIOS** aparecía desactivada sola si usabas una VPN como Tailscale, que vuelve a crear su conexión cada vez. Ahora vale para todas las conexiones. Si ya la tenías aplicada, sale Desactualizada.
+- **Borrar una cuenta de esta PC** no tenía su botón y mostraba la explicación pegada al título.
+- **Borrar apps modernas no borraba Fotos**, aunque la marcaras. Si la aplicaste con una versión anterior y Fotos sigue, sale **Desactualizada**, con solo Fotos marcada.
+- **Borrar apps antiguas** ya no vuelve a instalar las apps modernas que borraste vos.
+- **Al quitar OneDrive, los archivos del Escritorio podían quedar en otra carpeta.** El desinstalador de OneDrive cambia de lugar tus carpetas y el Escritorio parecía vacío. Ahora Brío las mueve antes a su lugar de siempre, revisa que queden ahí y recién después borra todo lo de OneDrive: su carpeta, sus servicios, sus tareas y lo que anota en el registro. Nunca borra ni pisa un archivo tuyo: si uno está solo en la nube o abierto, te avisa y no toca nada.
+- **Procesos viejos de XucaTimer y XucaRAM.** Si venías de una versión muy vieja quedaban andando junto con los nuevos. Al abrir Brío se cierran, se borran y los reemplaza el programa de ahora.
+- **Copiar al portapapeles no andaba** (Recortes, Win + V) si habías aplicado **Apagar servicios de usuario** con una versión vieja: ese servicio vuelve a prenderse.
+- **Velocidad del puntero fija** preguntaba si querías "la versión nueva o la que tenías" cuando chocaba con otra opción. Ahora dice el nombre de cada opción.
+
 ## v1.0.16
 
 ### Nuevo

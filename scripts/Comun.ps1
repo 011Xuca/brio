@@ -316,6 +316,15 @@ function Reg-Del([string]$ruta, [string]$nombre) {
     else { $script:OptF++; Log 'FALLO' ('no se pudo borrar ' + $ruta + ' ' + $nombre) }
 }
 
+# Borra una clave entera con todo lo de adentro. Nunca una raiz ni una clave de primer nivel
+function Reg-DelClave([string]$ruta) {
+    if (-not (Reg-Existe $ruta)) { $script:OptS++; return }
+    $i = $ruta.LastIndexOf('\'); if (($i -lt 0) -or (@($ruta -split '\\').Count -lt 4)) { return }
+    $script:OptT++; $k = $null
+    try { $k = Reg-Abrir $ruta.Substring(0, $i) 'borrar'; $k.DeleteSubKeyTree($ruta.Substring($i + 1), $false) } catch { } finally { if ($k) { $k.Dispose() } }
+    if (Reg-Existe $ruta) { $script:OptF++; Log 'FALLO' ('no se pudo borrar la clave ' + $ruta) } else { Log 'OK' ('borrada la clave ' + $ruta) }
+}
+
 # ------------------------------------------------------------
 # Servicios (modo = disabled, auto, delayed-auto o demand; inicio = el valor Start que tiene que quedar)
 # ------------------------------------------------------------
@@ -533,6 +542,15 @@ function Refrescar-Explorer {
 # ------------------------------------------------------------
 $OdConocidas = @(@('Desktop', 'Desktop'), @('Personal', 'Documents'), @('My Pictures', 'Pictures'), @('My Music', 'Music'), @('My Video', 'Videos'), @('{374DE290-123F-4565-9164-39C4925E467B}', 'Downloads'))
 $OdSufijo = ' (desde OneDrive)'
+# La otra clave de cada carpeta en User Shell Folders (la "local"): OneDrive tambien las apunta adentro suyo
+$OdGuid = @{ 'Desktop' = '{754AC886-DF64-4CBA-86B5-F7FBF4FBCEF5}'; 'Personal' = '{F42EE2D3-909F-4907-8871-4C22FC0BF756}'; 'My Pictures' = '{0DDD015D-B06C-45D5-8C4C-F59713854639}'
+    'My Music' = '{A0C69A99-21C8-4671-8703-7934162FCF1D}'; 'My Video' = '{35286A68-3C57-41A1-BBB1-0EAE73D76C95}'; '{374DE290-123F-4565-9164-39C4925E467B}' = '{7D83EE9B-2244-4E70-B1F5-5393042AF1E4}' }
+# Como se llama cada una adentro de OneDrive (en ingles o en el idioma de Windows; 0xE1 = a con tilde, 0xFA = u, 0xED = i)
+$OdNombres = @{ 'Desktop' = @('Desktop', 'Escritorio'); 'Personal' = @('Documents', 'Documentos'); 'My Pictures' = @('Pictures', 'Imagenes', ('Im' + [char]0xE1 + 'genes'))
+    'My Music' = @('Music', 'Musica', ('M' + [char]0xFA + 'sica')); 'My Video' = @('Videos', ('V' + [char]0xED + 'deos')); '{374DE290-123F-4565-9164-39C4925E467B}' = @('Downloads', 'Descargas') }
+# Archivos que pone OneDrive o Windows, no vos: no cuentan como tuyos (0xE9 = e con tilde)
+$OdPropios = @('desktop.ini', 'thumbs.db', '.849C9593-D756-4E56-8D6E-42412F2A707B')
+$OdAccesos = @('Personal Vault.lnk', 'Almacen personal.lnk', ('Almac' + [char]0xE9 + 'n personal.lnk'))
 
 # Carpetas conocidas que hoy estan dentro de OneDrive: @{ Clave; Normal; Origen; Destino }
 function Od-Carpetas([string]$usfKey, [string]$perfil, [string]$raizOd) {
@@ -573,7 +591,8 @@ function Od-Clase([int]$at, [long]$tag) {
 }
 
 # Recorre una carpeta sin seguir enlaces reales. Devuelve archivos, bytes, y lo que impide moverla (nube, enlaces, en uso, rutas largas)
-function Od-Revisar($c, [string]$raizOd) {
+# $excluir = carpetas de adentro que se saltean (van a otro lado y se revisan aparte)
+function Od-Revisar($c, [string]$raizOd, [string[]]$excluir = @()) {
     $res = @{ Archivos = 0; Bytes = [long]0; Motivos = @(); Causas = @(); Nube = @(); Enlaces = @(); EnUso = @() }
     $src = [string]$c.Origen
     if (-not (Test-Path -LiteralPath $src -PathType Container)) { $res.Motivos += ('la carpeta de origen no existe: ' + $src); $res.Causas += 'otro'; return $res }
@@ -586,16 +605,19 @@ function Od-Revisar($c, [string]$raizOd) {
         $d = $pila.Pop()
         try { $hijos = @((New-Object IO.DirectoryInfo $d).GetFileSystemInfos()) } catch { $res.EnUso += ($d + ' (no se pudo leer)'); continue }
         foreach ($h in $hijos) {
+            if (($excluir.Count -gt 0) -and ($excluir -contains $h.FullName)) { continue }
             $at = [int]$h.Attributes
             $tag = [long]0; if ($at -band 0x400) { $tag = Od-Tag $h.FullName }
             $cl = Od-Clase $at $tag
             if ($cl -eq 'enlace') { $res.Enlaces += $h.FullName; continue }
             if ($at -band 0x10) { $pila.Push($h.FullName); continue }
-            if ($h.Name -ieq 'desktop.ini') { continue }
+            if ($OdPropios -contains $h.Name) { continue }
             # Solo en la nube (RECALL_ON_DATA_ACCESS 0x400000, RECALL_ON_OPEN 0x40000 u OFFLINE 0x1000): moverlo no lo descargaria y se perderia el acceso
             if (($at -band 0x441000) -ne 0) { $res.Nube += $h.FullName; continue }
             $res.Archivos++; $res.Bytes += [long]$h.Length
-            if (($h.FullName.Length - $src.Length + $dst.Length) -gt 240) { $largas++ }
+            # Solo molesta si la ruta nueva queda mas larga que la de ahora (sacar "OneDrive\" la acorta)
+            $lg = $h.FullName.Length - $src.Length + $dst.Length
+            if (($lg -gt 240) -and ($lg -gt $h.FullName.Length)) { $largas++ }
             try { $fs = [IO.File]::Open($h.FullName, 'Open', 'Read', 'None'); $fs.Close() } catch { $res.EnUso += $h.FullName }
         }
     }
@@ -642,6 +664,9 @@ function Od-Renombrar-Choques([string]$src, [string]$dst) {
 function Od-Registro($c, [string]$usfKey, [string]$sfKey) {
     Set-ItemProperty -Path $usfKey -Name $c.Clave -Value ('%USERPROFILE%\' + $c.Normal) -Type ExpandString -ErrorAction Stop
     if ($sfKey) { Set-ItemProperty -Path $sfKey -Name $c.Clave -Value $c.Destino -Type String -ErrorAction Stop }
+    # La clave "local" solo si existe y apunta a OneDrive
+    $gd = $OdGuid[[string]$c.Clave]
+    if ($gd -and ([string](Get-ItemProperty -Path $usfKey -ErrorAction SilentlyContinue).$gd -match '\\OneDrive[^\\]*(\\|$)')) { Set-ItemProperty -Path $usfKey -Name $gd -Value ('%USERPROFILE%\' + $c.Normal) -Type ExpandString -ErrorAction SilentlyContinue }
 }
 
 # Mueve por renombrado cada archivo y carpeta (mismo volumen: es un cambio de metadatos, no copia ni descarga nada, y no hace falta espacio). Si la carpeta ya existe en el destino, se juntan. Devuelve los errores.
@@ -659,7 +684,7 @@ function Od-Mover-Directo([string]$src, [string]$dst) {
     return $malos
 }
 
-# Mueve una carpeta (ya revisada). Mismo volumen: renombrado; otro volumen: robocopy /MOVE. Devuelve @{ Ok; Archivos; Bytes; Motivo }
+# Mueve una carpeta (ya revisada; sin $usfKey no toca el registro). Mismo volumen: renombrado; otro volumen: robocopy /MOVE. Devuelve @{ Ok; Archivos; Bytes; Motivo }
 function Od-Mover-Una($c, [string]$usfKey, [string]$sfKey) {
     $src = [string]$c.Origen; $dst = [string]$c.Destino
     $antes = Od-Contar $src; $ant = Od-Contar $dst
@@ -680,7 +705,7 @@ function Od-Mover-Una($c, [string]$usfKey, [string]$sfKey) {
     if (($rc -ge 8) -or ($errs.Count -gt 0) -or (-not $okConteo)) {
         return @{ Ok = $false; Archivos = ($desp.Archivos - $ant.Archivos); Bytes = ($desp.Bytes - $ant.Bytes); Motivo = ('no se pudo mover todo (' + $(if ($mismoVol) { 'renombrado' } else { 'robocopy codigo ' + $rc }) + '): quedaron ' + $resto.Archivos + ' archivos en ' + $src + ' y la carpeta sigue apuntando a OneDrive; los archivos ya movidos estan en ' + $dst + $(if ($errs.Count -gt 0) { '. Primer error: ' + $errs[0] } else { '' })) }
     }
-    try { Od-Registro $c $usfKey $sfKey } catch { return @{ Ok = $false; Archivos = $antes.Archivos; Bytes = $antes.Bytes; Motivo = ('se movio todo a ' + $dst + ' pero no se pudo actualizar el registro: ' + $_.Exception.Message) } }
+    if ($usfKey) { try { Od-Registro $c $usfKey $sfKey } catch { return @{ Ok = $false; Archivos = $antes.Archivos; Bytes = $antes.Bytes; Motivo = ('se movio todo a ' + $dst + ' pero no se pudo actualizar el registro: ' + $_.Exception.Message) } } }
     return @{ Ok = $true; Archivos = $antes.Archivos; Bytes = $antes.Bytes; Motivo = '' }
 }
 
@@ -695,7 +720,8 @@ function Od-Proceso([string]$usfKey, [string]$sfKey, [string]$perfil, [string]$r
         $r = Od-Revisar $c $raizOd; $rev[$c.Clave] = $r
         $out.Fallos += $r.Motivos; $out.Causas += $r.Causas
         $dr = [IO.Path]::GetPathRoot([string]$c.Destino).ToUpper()
-        $porDisco[$dr] = [long]$porDisco[$dr] + [long]$r.Bytes
+        # En el mismo disco se renombra: no hace falta espacio
+        if ($script:OdForzarRobocopy -or ([IO.Path]::GetPathRoot([string]$c.Origen) -ine $dr)) { $porDisco[$dr] = [long]$porDisco[$dr] + [long]$r.Bytes }
         $out.Total += $r.Archivos; $out.Bytes += [long]$r.Bytes
     }
     # Espacio libre en el disco de destino: lo que se mueve (robocopy copia y despues borra) mas 10 % y 256 MB de margen
@@ -714,6 +740,105 @@ function Od-Proceso([string]$usfKey, [string]$sfKey, [string]$perfil, [string]$r
         else { $out.Causas += 'otro'; $out.Fallos += ($c.Normal + ': ' + $m.Motivo) }
     }
     $out.Causas = @($out.Causas | Select-Object -Unique)
+    return $out
+}
+
+# Las carpetas raiz de OneDrive que hay en la PC (la personal y las de trabajo). Solo carpetas de verdad que se llamen "OneDrive...":
+# un enlace, la carpeta del usuario o la raiz de un disco no cuentan nunca.
+function Od-Raices([string]$perfil, [bool]$conSistema = $true) {
+    $cand = @()
+    if ($conSistema) {
+        foreach ($n in 'OneDrive', 'OneDriveConsumer', 'OneDriveCommercial') { $cand += [string][Environment]::GetEnvironmentVariable($n, 'User'); $cand += [string][Environment]::GetEnvironmentVariable($n) }
+        foreach ($k in @(Get-ChildItem -LiteralPath 'HKCU:\Software\Microsoft\OneDrive\Accounts' -ErrorAction SilentlyContinue)) { $cand += [string]$k.GetValue('UserFolder') }
+    }
+    $cand += @(Get-ChildItem -LiteralPath $perfil -Directory -Force -Filter 'OneDrive*' -ErrorAction SilentlyContinue | ForEach-Object { $_.FullName })
+    $r = @()
+    foreach ($x in $cand) {
+        $x = ([string]$x).TrimEnd('\'); if (-not $x) { continue }
+        if (($r -contains $x) -or ((Split-Path -Leaf $x) -notlike 'OneDrive*') -or ((Split-Path -Leaf $x) -ieq 'OneDriveTemp')) { continue }
+        if (($perfil.TrimEnd('\') + '\').StartsWith($x + '\', [StringComparison]::OrdinalIgnoreCase)) { continue }
+        $it = Get-Item -LiteralPath $x -Force -ErrorAction SilentlyContinue
+        if ((-not $it) -or (-not $it.PSIsContainer)) { continue }
+        if ((Od-Clase ([int]$it.Attributes) $(if ([int]$it.Attributes -band 0x400) { Od-Tag $x } else { 0 })) -eq 'enlace') { continue }
+        $r += $x
+    }
+    return $r
+}
+
+# Borra una carpeta SOLO si adentro no queda ningun archivo tuyo (los de $OdPropios no cuentan) ni enlaces. $true si ya no existe
+function Od-Borrar-Vacia([string]$dir) {
+    if (-not (Test-Path -LiteralPath $dir -PathType Container)) { return $true }
+    $pila = New-Object System.Collections.Generic.Stack[string]; $pila.Push($dir)
+    while ($pila.Count -gt 0) {
+        try { $hijos = @((New-Object IO.DirectoryInfo ($pila.Pop())).GetFileSystemInfos()) } catch { return $false }
+        foreach ($h in $hijos) {
+            $at = [int]$h.Attributes
+            if ((Od-Clase $at $(if ($at -band 0x400) { Od-Tag $h.FullName } else { 0 })) -eq 'enlace') { return $false }
+            if ($at -band 0x10) { $pila.Push($h.FullName) } elseif ($OdPropios -notcontains $h.Name) { return $false }
+        }
+    }
+    # rd y no Remove-Item: en PowerShell 5.1 Remove-Item falla con las carpetas que tuvieron la marca de la nube
+    & cmd.exe /c ('rd /s /q "' + $dir + '"') 2>&1 | Out-Null
+    return (-not (Test-Path -LiteralPath $dir))
+}
+
+# Si una carpeta de Windows quedo apuntando a un lugar de OneDrive que ya no existe o esta vacio, vuelve a su lugar normal.
+# El desinstalador de OneDrive a veces las cambia: el Escritorio quedaba vacio con los archivos en otra carpeta.
+function Od-Arreglar-Rutas([string]$usfKey, [string]$sfKey, [string]$perfil, [string]$raizOd) {
+    $r = @()
+    foreach ($c in @(Od-Carpetas $usfKey $perfil $raizOd)) {
+        if ((Od-Contar $c.Origen).Archivos -gt 0) { continue }
+        try {
+            if (-not (Test-Path -LiteralPath $c.Destino)) { New-Item -ItemType Directory -Path $c.Destino -ErrorAction Stop | Out-Null }
+            Od-Registro $c $usfKey $sfKey; $r += $c.Normal
+        } catch { Log 'FALLO' ('no se pudo devolver ' + $c.Normal + ' a su lugar: ' + $_.Exception.Message) }
+    }
+    return $r
+}
+
+# Vacia una carpeta raiz de OneDrive y la borra, con OneDrive ya desinstalado. Escritorio, Documentos, Imagenes, Musica, Videos y
+# Descargas se juntan con tu carpeta de siempre; el resto va a Documentos\<$nomOtros>. Todo se revisa ANTES: si hay algo solo en la nube,
+# un enlace, un archivo abierto o una ruta muy larga no se mueve nada. Nunca borra ni pisa un archivo tuyo.
+function Od-Vaciar([string]$raiz, [string]$usfKey, [string]$perfil, [string]$nomOtros) {
+    $out = @{ Movidas = @(); Fallos = @(); Causas = @(); Borrada = $false }
+    $raiz = $raiz.TrimEnd('\')
+    $usf = Get-ItemProperty -Path $usfKey -ErrorAction SilentlyContinue; $dest = @{}
+    foreach ($k in $OdConocidas) {
+        $v = [string]$usf.($k[0]); $v = $(if ($v) { [Environment]::ExpandEnvironmentVariables($v).TrimEnd('\') } else { Join-Path $perfil $k[1] })
+        # Todavia apunta adentro de esta carpeta: no se toca nada
+        if (($v + '\').StartsWith($raiz + '\', [StringComparison]::OrdinalIgnoreCase)) { $out.Fallos += ($k[1] + ' sigue adentro de ' + $raiz); $out.Causas += 'otro'; return $out }
+        $dest[$k[0]] = $v
+    }
+    $plan = @()
+    foreach ($d in @(Get-ChildItem -LiteralPath $raiz -Directory -Force -ErrorAction SilentlyContinue)) {
+        foreach ($k in $OdConocidas) { if ($OdNombres[$k[0]] -contains $d.Name) { $plan += @{ Clave = $k[0]; Normal = $k[1]; Origen = $d.FullName; Destino = $dest[$k[0]] }; break } }
+    }
+    $otros = @{ Clave = ''; Normal = $nomOtros; Origen = $raiz; Destino = (Join-Path $dest['Personal'] $nomOtros) }
+    $aparte = @($plan | ForEach-Object { [string]$_.Origen }); $porDisco = @{}
+    foreach ($c in @($plan) + @($otros)) {
+        $rv = Od-Revisar $c '' $(if ($c.Origen -eq $raiz) { $aparte } else { @() })
+        $out.Fallos += $rv.Motivos; $out.Causas += $rv.Causas
+        $dr = [IO.Path]::GetPathRoot([string]$c.Destino)
+        if ([IO.Path]::GetPathRoot([string]$c.Origen) -ine $dr) { $porDisco[$dr] = [long]$porDisco[$dr] + [long]$rv.Bytes }
+    }
+    foreach ($dr in @($porDisco.Keys)) { try { if ((Od-Libre $dr) -lt ([long]($porDisco[$dr] * 1.1) + 256MB)) { $out.Causas += 'espacio'; $out.Fallos += ('no hay espacio en ' + $dr) } } catch { $out.Causas += 'espacio'; $out.Fallos += ('no se pudo medir el espacio libre de ' + $dr) } }
+    if ($out.Fallos.Count -gt 0) { $out.Causas = @($out.Causas | Select-Object -Unique); return $out }
+    foreach ($c in $plan) {
+        if ((Od-Contar $c.Origen).Archivos -gt 0) {
+            $m = Od-Mover-Una $c '' ''
+            if (-not $m.Ok) { $out.Causas += 'otro'; $out.Fallos += ($c.Normal + ': ' + $m.Motivo); return $out }
+            $out.Movidas += @{ Carpeta = $c.Normal; Origen = $c.Origen; Destino = $c.Destino; Archivos = $m.Archivos; Bytes = $m.Bytes }
+        }
+        [void](Od-Borrar-Vacia $c.Origen)
+    }
+    # Los archivos del propio OneDrive en la raiz (su marca y el acceso al Almacen personal, que sin OneDrive no abre nada)
+    foreach ($n in @($OdPropios) + @($OdAccesos)) { $f = Join-Path $raiz $n; if (Test-Path -LiteralPath $f -PathType Leaf) { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue } }
+    if ((Od-Contar $raiz).Archivos -gt 0) {
+        $m = Od-Mover-Una $otros '' ''
+        if (-not $m.Ok) { $out.Causas += 'otro'; $out.Fallos += ($nomOtros + ': ' + $m.Motivo); return $out }
+        $out.Movidas += @{ Carpeta = $nomOtros; Origen = $raiz; Destino = $otros.Destino; Archivos = $m.Archivos; Bytes = $m.Bytes }
+    }
+    $out.Borrada = [bool](Od-Borrar-Vacia $raiz)
     return $out
 }
 
