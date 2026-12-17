@@ -1228,6 +1228,12 @@ en: waiting
 es: no responde
 en: not responding
 
+es: no disponible
+en: not available
+
+es: Tu proveedor
+en: Your ISP
+
 es: " (maximo para este tamano de ventana)"
 en: " (maximum for this window size)"
 
@@ -5901,8 +5907,8 @@ es: Junta los juegos en ventana y en pantalla completa, y suma solos los que ins
 en: Combines windowed and fullscreen games, and adds the ones you install on its own.
 es: Junta en una sola opcion el ahorro de energia de USB, PCI Express y discos.
 en: Combines USB, PCI Express and disk power saving into one option.
-es: Ya no usa Quad9, que se caia seguido, y deja dos proveedores distintos por si uno falla.
-en: No longer uses Quad9, which went down often, and sets two different providers in case one fails.
+es: Suma el DNS de tu proveedor (el que da el router) a los que mide y vigila. Ya no usa Quad9 y deja dos proveedores distintos por si uno falla.
+en: Adds your provider's DNS (the one your router hands out) to the ones it measures and watches. No longer uses Quad9 and sets two different providers in case one fails.
 es: Deja usar Win + Shift + S mientras jugas.
 en: Lets you use Win + Shift + S while you play.
 es: Necesita un driver

@@ -1465,7 +1465,7 @@ $Chequeos = @{
         if (@(Get-ChildItem -LiteralPath $d -Filter 'dns_*.txt' -ErrorAction SilentlyContinue).Count -eq 0) { return $false }
         if (-not (Hay-Tarea 'BrioDNS')) { return 'vieja' }
         $l = [string](Get-Content -LiteralPath (Join-Path $d 'autodns.ps1') -TotalCount 1 -ErrorAction SilentlyContinue)
-        if ($l -notlike '# BrioDNS v7*') { return 'vieja' }
+        if ($l -notlike '# BrioDNS v8*') { return 'vieja' }
         return $true
     }
     # Ademas del registro se mira lo que Windows tiene corriendo: si ya se reinicio y sigue activo, no esta aplicado
@@ -7682,7 +7682,7 @@ $NovedadOpc = @{
     'Gaming|pj'     = 'Junta en una sola opcion la ventana activa y la prioridad para juegos.'
     'Gaming|fso'    = 'Junta los juegos en ventana y en pantalla completa, y suma solos los que instales.'
     'Gaming|pe'     = 'Junta en una sola opcion el ahorro de energia de USB, PCI Express y discos.'
-    'Gaming|dns'    = 'Ya no usa Quad9, que se caia seguido, y deja dos proveedores distintos por si uno falla.'
+    'Gaming|dns'    = 'Suma el DNS de tu proveedor (el que da el router) a los que mide y vigila. Ya no usa Quad9 y deja dos proveedores distintos por si uno falla.'
     'Gaming|foc'    = 'Deja usar Win + Shift + S mientras jugas.'
     'Gaming|nic'    = $notaRed; 'Gaming|nag' = $notaRed; 'Gaming|nim' = $notaRed
     'Gaming|pri'    = $notaJuegos; 'Gaming|qos' = $notaJuegos; 'Gaming|afi' = $notaJuegos
@@ -8849,7 +8849,7 @@ $PasosLimpieza = @(
 
 # Prueba de DNS en la pantalla de carga: lee lo que va escribiendo el .bat de gaming
 # ("Probando Google...", "    Google: 12.3 ms") y lo muestra fila por fila.
-$DnsNombres = @('Cloudflare', 'Google', 'OpenDNS')
+$DnsNombres = @('Cloudflare', 'Google', 'OpenDNS', 'Proveedor')
 $script:DnsFilas = @{}
 foreach ($dn in $DnsNombres) {
     $fila = New-Object Windows.Controls.DockPanel
@@ -8858,7 +8858,7 @@ foreach ($dn in $DnsNombres) {
     $tv.TextWrapping = 'NoWrap'
     [Windows.Controls.DockPanel]::SetDock($tv, 'Right')
     $fila.Children.Add($tv) | Out-Null
-    $tn = Nuevo-Texto $dn 12.5 '#C3C8D0' $false
+    $tn = Nuevo-Texto $(if ($dn -eq 'Proveedor') { Con-Enie 'Tu proveedor' } else { $dn }) 12.5 '#C3C8D0' $false
     $fila.Children.Add($tn) | Out-Null
     $ui.CargaDnsLista.Children.Add($fila) | Out-Null
     $script:DnsFilas[$dn] = @{ Nombre = $tn; Valor = $tv }
@@ -8871,6 +8871,7 @@ function Leer-Dns([string]$t) {
         $m = [regex]::Match($t, '(?m)^\s+' + $e + ':\s*([\d.,]+)\s*ms')
         if ($m.Success) { $r.Filas[$dn] = @('ms', $m.Groups[1].Value); $r.Hechos++; continue }
         if ($t -match ('(?m)^\s+' + $e + ':\s*no responde')) { $r.Filas[$dn] = @('mal', ''); $r.Hechos++; continue }
+        if ($t -match ('(?m)^\s+' + $e + ':\s*no disponible')) { $r.Filas[$dn] = @('nodisp', ''); $r.Hechos++; continue }
         if ($t -match ('Probando ' + $e + '\.\.\.')) { $r.Filas[$dn] = @('prob', ''); $r.Probando = $dn; continue }
         $r.Filas[$dn] = @('espera', '')
     }
@@ -8894,6 +8895,7 @@ function Mostrar-Dns($d) {
         switch ($e[0]) {
             'ms'   { $txt = $e[1] + ' ms'; $col = $(if ($gana) { '#81C995' } else { '#C3C8D0' }) }
             'mal'  { $txt = (Con-Enie 'no responde'); $col = '#F28B82' }
+            'nodisp' { $txt = (Con-Enie 'no disponible'); $col = '#5C6370' }
             'prob' { $txt = (Con-Enie 'probando...'); $col = '#E5B567' }
             default { $txt = (Con-Enie 'en espera'); $col = '#5C6370' }
         }

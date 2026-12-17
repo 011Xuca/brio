@@ -33,6 +33,7 @@ Todo lo que cambió en cada versión de **Brío**. La más nueva va arriba.
 - **El Modo Foco deja usar Win + Shift + S.**
 - **Apps recomendadas:** Parsec se cambió por **RustDesk**, y Pulso y Hiber abren su página en xuca.app.
 - **Apagar el historial del portapapeles** ya no apaga también el portapapeles entre dispositivos: eso queda solo en **Apagar la sincronización de ajustes en la nube**.
+- **DNS más rápido ahora también mide el DNS de tu proveedor** (el que te da el router por DHCP), junto a Cloudflare, Google y OpenDNS. Si es el más rápido, la placa queda en DNS automático (los dos que da el router) y la tarea lo sigue vigilando como a los demás: si se cae, pasa a otro de la lista. Si ya la tenías aplicada, sale **Desactualizada** hasta que la apliques de nuevo.
 
 ### Arreglado
 - **Apagar LLMNR y NetBIOS** aparecía desactivada sola si usabas una VPN como Tailscale, que vuelve a crear su conexión cada vez. Ahora vale para todas las conexiones. Si ya la tenías aplicada, sale Desactualizada.

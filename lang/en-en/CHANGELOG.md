@@ -33,6 +33,7 @@ English changelog of **Brío** (the app shows the section of your version when t
 - **Focus mode lets you use Win + Shift + S.**
 - **Recommended apps:** Parsec was replaced with **RustDesk**, and Pulso and Hiber open their page on xuca.app.
 - **Turn off clipboard history** no longer turns off the clipboard across devices too: that's now only in **Turn off cloud settings sync**.
+- **Fastest DNS now also measures your provider's DNS** (the one your router hands out over DHCP), next to Cloudflare, Google and OpenDNS. If it's the fastest, the adapter is left on automatic DNS (the two your router gives) and the task keeps watching it like the others: if it goes down, it switches to another one in the list. If you already had it applied, it shows as **Outdated** until you apply it again.
 
 ### Fixed
 - **Turn off LLMNR and NetBIOS** showed as off on its own if you used a VPN such as Tailscale, which recreates its connection every time. It now covers every connection. If you already had it applied, it shows as Outdated.
