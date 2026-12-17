@@ -44,6 +44,7 @@ Todo lo que cambió en cada versión de **Brío**. La más nueva va arriba.
 - **Procesos viejos de XucaTimer y XucaRAM.** Si venías de una versión muy vieja quedaban andando junto con los nuevos. Al abrir Brío se cierran, se borran y los reemplaza el programa de ahora.
 - **Copiar al portapapeles no andaba** (Recortes, Win + V) si habías aplicado **Apagar servicios de usuario** con una versión vieja: ese servicio vuelve a prenderse.
 - **Velocidad del puntero fija** preguntaba si querías "la versión nueva o la que tenías" cuando chocaba con otra opción. Ahora dice el nombre de cada opción.
+- **Quitar anuncios y sugerencias** podía terminar con "fallaron 1 de 8 cambios" (tarea SoftLanding). Windows crea esa tarea para cada usuario y no deja que el administrador la cambie. Ahora Brío la apaga con los permisos del sistema, y hace lo mismo con cualquier otra tarea protegida.
 
 ## v1.0.16
 
