@@ -44,6 +44,7 @@ English changelog of **Brío** (the app shows the section of your version when t
 - **Old XucaTimer and XucaRAM processes.** If you came from a very old version they kept running along with the new ones. When Brío opens, they're closed, removed and replaced by the current program.
 - **Copying to the clipboard didn't work** (Snipping Tool, Win + V) if you had applied **Turn off per-user services** with an old version: that service is turned back on.
 - **Fixed pointer speed** asked whether you wanted "the new version or the one you had" when it clashed with another option. It now shows the name of each option.
+- **Remove ads and suggestions** could end with "1 of 8 changes failed" (SoftLanding task). Windows creates that task for each user and doesn't let the administrator change it. Now Brío turns it off with system permissions, and does the same with any other protected task.
 
 ## v1.0.16
 

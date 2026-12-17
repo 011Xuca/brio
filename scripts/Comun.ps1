@@ -342,7 +342,7 @@ function Como-Sistema([string]$cmd) {
         Register-ScheduledTask -TaskName $tn -Action $a -User 'NT AUTHORITY\SYSTEM' -RunLevel Highest -Force -ErrorAction Stop | Out-Null
         Start-ScheduledTask -TaskName $tn -ErrorAction Stop
         $sw = [Diagnostics.Stopwatch]::StartNew()
-        do { Start-Sleep -Milliseconds 150 } while (((Get-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue).State -eq 'Running') -and ($sw.ElapsedMilliseconds -lt 15000))
+        do { Start-Sleep -Milliseconds 150 } while ((@('Running', 'Queued') -contains [string](Get-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue).State) -and ($sw.ElapsedMilliseconds -lt 15000))
         return $true
     } catch { Log 'INFO' ('no se pudo correr como SYSTEM: ' + $_.Exception.Message); return $false }
     finally { Unregister-ScheduledTask -TaskName $tn -Confirm:$false -ErrorAction SilentlyContinue }
@@ -452,7 +452,16 @@ function Tarea([string]$tn, [string]$modo) {
     $apagada = ($xml -match '(?i)<Enabled>false</Enabled>')
     if ((($modo -eq 'disable') -and $apagada) -or (($modo -eq 'enable') -and (-not $apagada))) { $script:OptS++; Log 'OK' ('la tarea ya estaba en ' + $modo + ': ' + $tn); return }
     & schtasks.exe /change /tn $tn ('/' + $modo) 2>&1 | Out-Null
-    Res ($LASTEXITCODE -eq 0) ('tarea ' + $tn + ' - ' + $modo)
+    $ok = ($LASTEXITCODE -eq 0)
+    # Hay tareas que el administrador puede ver pero no cambiar: las del Orquestador y las que Windows crea para cada usuario
+    # (\SoftLanding\<SID>), que solo dejan a ese usuario y a SYSTEM. Con esas se prueba como SYSTEM y se mira como quedo.
+    if ((-not $ok) -and ($tn -notmatch '["%]')) {
+        Log 'INFO' ('el administrador no tiene permiso sobre la tarea, se prueba como SYSTEM: ' + $tn)
+        if (Como-Sistema ('schtasks /change /tn "' + $tn + '" /' + $modo)) {
+            try { $ok = ([bool](Sched-Tarea $tn).Enabled -eq ($modo -eq 'enable')) } catch { }
+        }
+    }
+    Res $ok ('tarea ' + $tn + ' - ' + $modo)
 }
 
 # Esperas cortas: en vez de dormir un tiempo fijo, se mira cada 100 ms y se sigue apenas esta listo
