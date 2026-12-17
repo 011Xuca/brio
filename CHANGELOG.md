@@ -45,6 +45,7 @@ Todo lo que cambió en cada versión de **Brío**. La más nueva va arriba.
 - **Copiar al portapapeles no andaba** (Recortes, Win + V) si habías aplicado **Apagar servicios de usuario** con una versión vieja: ese servicio vuelve a prenderse.
 - **Velocidad del puntero fija** preguntaba si querías "la versión nueva o la que tenías" cuando chocaba con otra opción. Ahora dice el nombre de cada opción.
 - **Quitar anuncios y sugerencias** podía terminar con "fallaron 1 de 8 cambios" (tarea SoftLanding). Windows crea esa tarea para cada usuario y no deja que el administrador la cambie. Ahora Brío la apaga con los permisos del sistema, y hace lo mismo con cualquier otra tarea protegida.
+- **Suite Optimizada: foobar2000 no se instalaba** ("la huella de la descarga no coincide"). Su autor cambió el instalador sin cambiar el número de versión y el catálogo de winget quedó con la huella anterior. Ahora, si pasa con cualquier programa, Brío instala la versión anterior que sí coincide. Nunca instala una descarga que no coincide.
 
 ## v1.0.16
 

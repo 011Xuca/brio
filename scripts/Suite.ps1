@@ -213,13 +213,16 @@ function Suite-Instalar($a, [string]$arq, [string]$winget) {
         if (-not $winget) { return 'falta winget: instala o actualiza el "Instalador de aplicacion" desde la Microsoft Store' }
         $id = $(if ($a.Id -eq 'thorium') { Suite-IdThorium $arq } else { $a.Winget })
         $r = Suite-Correr $winget (Suite-Orden $id '') 1500
-        # A veces la ultima version figura en el catalogo antes de que suban su instalador: se prueba con las dos anteriores
-        if ($r.Codigo -eq -1978335224) {
+        # A veces la ultima version figura en el catalogo antes de que suban su instalador: se prueba con las dos anteriores.
+        # Lo mismo si la huella no coincide: el autor cambio el instalador sin cambiar el numero (foobar2000 2.26.4) y el catalogo
+        # todavia tiene la huella vieja. La que no coincide nunca se instala, y a las anteriores winget tambien les compara la huella.
+        $otra = -1978335224, -1978335215
+        if ($otra -contains $r.Codigo) {
             $vs = @(([string](Suite-Correr $winget ('show -e --id ' + $id + ' --versions --source winget --accept-source-agreements --disable-interactivity') 90).Texto) -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ -match '^\d[\w.\-]*$' })
             foreach ($v in @($vs | Select-Object -Skip 1 -First 2)) {
-                Log 'INFO' ($a.Nombre + ': la ultima version no se pudo bajar, se prueba con la ' + $v)
+                Log 'INFO' ($a.Nombre + $(if ($r.Codigo -eq -1978335215) { ': la huella de la descarga no coincide' } else { ': no se pudo bajar' }) + ', se prueba con la version ' + $v)
                 $r = Suite-Correr $winget (Suite-Orden $id $v) 1500
-                if ($r.Codigo -ne -1978335224) { break }
+                if ($otra -notcontains $r.Codigo) { break }
             }
         }
         foreach ($l in @(([string]$r.Texto) -split "`r?`n" | Where-Object { ($_ -match '[A-Za-z]{3}') -and ($_ -notmatch '[^\x20-\x7E\xA0-\xFF]{3}') } | Select-Object -Last 6)) { Log 'INFO' ('winget: ' + $l.Trim()) }
