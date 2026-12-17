@@ -3300,105 +3300,6 @@ function Gaming-Act([string]$XAct, [string]$XDato) {
         }
     }
 
-    'DNS_ISP_ON' {
-        # Pasa las placas al DNS automatico: el que da el router o el proveedor por DHCP. Antes anota el DNS fijo que tenian (dnsp_*.txt)
-        # para poder volver. Una placa sin DHCP (IP fija) o a la que el router no le da DNS no se toca: se quedaria sin DNS.
-        $dir = Join-Path $env:ProgramData 'Brio'
-        $rk0 = 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\'
-        $adaps = @(Get-NetAdapter -Physical | Where-Object { $_.Status -eq 'Up' })
-        if ($adaps.Count -eq 0) {
-            Log 'OMITIDO' 'no hay ninguna placa de red conectada'
-            Say '  No hay una placa de red conectada, no se cambio nada.' 'Yellow'
-            $code = 2
-        } else {
-            if (-not (Test-Path $dir)) { New-Item -Path $dir -ItemType Directory -Force | Out-Null }
-            Proteger-Carpeta $dir
-            # Primero se saca la tarea del DNS mas rapido, asi no vuelve a poner otro DNS
-            if ((Dns-Auto-Off) -ne 0) { $code = 1 }
-            $cambio = $false
-            $omitio = 0
-            foreach ($a in $adaps) {
-                $pp = Get-ItemProperty -Path ($rk0 + $a.InterfaceGuid) -ErrorAction SilentlyContinue
-                $ns = [string]$pp.NameServer
-                $prov = ([string]$pp.DhcpNameServer).Trim()
-                $bak = Join-Path $dir ('dnsp_' + $a.InterfaceGuid + '.txt')
-                $bakBrio = Join-Path $dir ('dns_' + $a.InterfaceGuid + '.txt')
-                if (-not $ns) {
-                    Log 'OK' ('ya estaba: ' + $a.Name + ' usa el DNS automatico')
-                    Remove-Item -Path $bakBrio -Force -ErrorAction SilentlyContinue
-                    continue
-                }
-                if (($pp.EnableDHCP -ne 1) -or (-not $prov)) {
-                    Log 'OMITIDO' ($a.Name + ': no tiene DHCP o el router no le da DNS, no se toco')
-                    Say ('  ' + $a.Name + ': no recibe DNS del router, se deja como esta.') 'Yellow'
-                    $omitio++
-                    continue
-                }
-                Set-Content -Path $bak -Value ('STATIC=' + $ns)
-                if (-not (Test-Path $bak)) {
-                    Log 'FALLO' ('no se pudo guardar la copia del DNS de ' + $a.Name + ', no se cambio')
-                    $code = 1
-                    continue
-                }
-                try { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ResetServerAddresses -ErrorAction Stop }
-                catch { Log 'INFO' ('ResetServerAddresses ' + $a.Name + ': ' + $_.Exception.Message) }
-                $ns2 = [string](Get-ItemProperty -Path ($rk0 + $a.InterfaceGuid) -ErrorAction SilentlyContinue).NameServer
-                if (-not $ns2) {
-                    Log 'OK' ('verificado: ' + $a.Name + ' usa el DNS del proveedor (' + ($prov -replace '\s+', ', ') + ')')
-                    Remove-Item -Path $bakBrio -Force -ErrorAction SilentlyContinue
-                    $cambio = $true
-                } else {
-                    Log 'FALLO' ('el DNS de ' + $a.Name + ' sigue fijo en ' + $ns2)
-                    Remove-Item -Path $bak -Force -ErrorAction SilentlyContinue
-                    $code = 1
-                }
-            }
-            if ($cambio) { Clear-DnsClientCache; & ipconfig /flushdns | Out-Null }
-            elseif ($code -eq 0) {
-                if ($omitio -gt 0) { $code = 2 } else { $code = 5 }
-            }
-        }
-    }
-
-    'DNS_ISP_OFF' {
-        # Vuelve al DNS fijo que tenia cada placa antes de pasar al del proveedor
-        $dir = Join-Path $env:ProgramData 'Brio'
-        $rk0 = 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\'
-        $adaps = @(Get-NetAdapter -Physical | Where-Object { $_.Status -eq 'Up' })
-        if ($adaps.Count -eq 0) {
-            Log 'OMITIDO' 'no hay ninguna placa de red conectada'
-            Say '  No hay una placa de red conectada, no se cambio nada.' 'Yellow'
-            $code = 2
-        } else {
-            $cambio = $false
-            $sinCopia = $false
-            foreach ($a in $adaps) {
-                $bak = Join-Path $dir ('dnsp_' + $a.InterfaceGuid + '.txt')
-                if (-not (Test-Path $bak)) { $sinCopia = $true; continue }
-                $l = [string](Get-Content $bak | Select-Object -First 1)
-                $dest = @()
-                if ($l -like 'STATIC=*') { $dest = @(($l.Substring(7) -split '[,\s]+') | Where-Object { $ip = $null; $_ -and [ipaddress]::TryParse($_, [ref]$ip) -and $ip.AddressFamily -eq 'InterNetwork' }) }
-                if ($dest.Count -eq 0) { Remove-Item -Path $bak -Force -ErrorAction SilentlyContinue; continue }
-                try { Set-DnsClientServerAddress -InterfaceIndex $a.ifIndex -ServerAddresses $dest -ErrorAction Stop }
-                catch { Log 'INFO' ('Set-DnsClientServerAddress ' + $a.Name + ': ' + $_.Exception.Message) }
-                $nuevo = @((Get-DnsClientServerAddress -InterfaceIndex $a.ifIndex -AddressFamily IPv4).ServerAddresses)
-                if (($nuevo -join ',') -eq ($dest -join ',')) {
-                    Log 'OK' ('verificado: ' + $a.Name + ' vuelve a ' + ($dest -join ', '))
-                    Remove-Item -Path $bak -Force -ErrorAction SilentlyContinue
-                    $cambio = $true
-                } else {
-                    Log 'FALLO' ('no se pudo volver al DNS anterior de ' + $a.Name)
-                    $code = 1
-                }
-            }
-            if ($cambio) { Clear-DnsClientCache; & ipconfig /flushdns | Out-Null }
-            elseif ($code -eq 0) {
-                if ($sinCopia) { Say '  No hay copia de un DNS anterior (tu DNS ya era el del proveedor), no se cambio nada.' 'Yellow'; $code = 2 }
-                else { $code = 5 }
-            }
-        }
-    }
-
     'TIMER_ON' {
         # En Windows 11 el temporizador es por programa: sin esta clave, el pedido de BrioFondo no llega a los juegos.
         $kk = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\kernel'
@@ -5182,23 +5083,6 @@ $ListaOpciones = @(
             Opt-Ini 'DNS (restaurar)'
             Resps (Act 'DNS_OFF')
             Opt-Fin 'DNS restaurado al que tenias antes'
-        }
-    },
-    @{
-        Id = 'dnsp'; Seccion = 'DNS'
-        Q = '- Desea usar el DNS de tu proveedor de internet (el automatico que da el router)? (R vuelve al DNS fijo que tenias)'
-        Hace = 'deja las placas de red en "DNS automatico": usan el que te da el router, que es el de tu proveedor de internet (o el que haya puesto el router). Si tenias un DNS fijo (el mas rapido de Brio, uno puesto a mano), anota cual era para poder volver, y saca la tarea de Windows (BrioDNS) que cambiaba el DNS sola. Una placa sin DHCP o a la que el router no le da DNS no se toca, porque se quedaria sin DNS. Es la otra cara de "DNS mas rapido": no se pueden usar las dos juntas.'
-        Favor = 'es el DNS que Windows trae de fabrica: no depende de Cloudflare, Google ni OpenDNS, anda con la red de tu casa o del trabajo y si el proveedor filtra o acelera algo, lo respeta.'
-        Contra = 'suele ser mas lento que los publicos y a veces se cae, y algunos proveedores meten publicidad en las paginas que no existen. Pierde el cambio automatico de Brio si tenias "DNS mas rapido".'
-        S = {
-            Opt-Ini 'DNS del proveedor'
-            Resps (Act 'DNS_ISP_ON')
-            Opt-Fin 'DNS automatico: las placas usan el DNS que da tu router o proveedor'
-        }
-        R = {
-            Opt-Ini 'DNS del proveedor (restaurar)'
-            Resps (Act 'DNS_ISP_OFF')
-            Opt-Fin 'DNS fijo restaurado al que tenias antes'
         }
     },
     @{

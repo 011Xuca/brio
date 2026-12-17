@@ -17,7 +17,6 @@ English changelog of **Brío** (the app shows the section of your version when t
 - **Faster File Explorer.** Opens in This PC, doesn't ask the cloud for anything and doesn't go through every file: big folders, like Downloads, stop getting stuck loading.
 - **PC that doesn't wake up by itself.** Windows Update and maintenance no longer turn on a sleeping PC at night.
 - **Virtual memory sized for your PC.** Reserves 16000 to 32000 MB up front (less if the disk is short on space), so heavy games don't close because they ran out of memory.
-- **ISP DNS.** New option in Internet and network: sets your adapters back to automatic DNS, the one your router or provider hands out, and saves the fixed DNS you had so Restore can go back to it. It leaves alone an adapter without DHCP or one the router gives no DNS to. It can't go together with **Fastest DNS**: if you check both, it asks which one to keep.
 
 ### Changes
 - **Brío uses far less RAM when you're not using it.** One second after it finishes what it's doing, or 5 seconds after you switch to another window, it gives Windows back the memory it doesn't need: it goes from about 230 MB to about 10 MB in Task Manager. Pages open just as fast.

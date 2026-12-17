@@ -650,7 +650,7 @@ $TitulosCortos = @{
     'Gaming|pj' = 'Prioridad para juegos (efecto chico)'; 'Gaming|afi' = 'Afinidad de CPU'
     'Gaming|idle' = 'Nucleos siempre despiertos (Disable Idle)'; 'Gaming|fso' = 'Juegos en pantalla completa y en ventana'; 'Gaming|msi' = 'Modo MSI'
     'Gaming|pca' = 'Apagar el Asistente de compatibilidad'; 'Gaming|ram' = 'Limpieza automatica de RAM (Standby List)'; 'Gaming|dsk' = 'Discos siempre encendidos'
-    'Gaming|nag' = 'Desactivar el algoritmo de Nagle'; 'Gaming|dns' = 'DNS mas rapido'; 'Gaming|dnsp' = 'DNS del proveedor'
+    'Gaming|nag' = 'Desactivar el algoritmo de Nagle'; 'Gaming|dns' = 'DNS mas rapido'
     'Gaming|spc' = 'Desactivar Spectre y Meltdown'; 'Gaming|wsr' = 'Apagar el indice de busqueda (Windows Search)'; 'Gaming|sm' = 'Apagar la precarga de programas (SysMain)'; 'Gaming|stg' = 'Apagar el Sensor de almacenamiento'; 'Gaming|du' = 'Volumen fijo en llamadas'; 'Gaming|mae' = 'Mejoras de audio del microfono'; 'Gaming|tk' = 'Sin atajos de accesibilidad'
     'Gaming|md' = 'Submenus sin retraso'; 'Gaming|dtk' = 'Destrabar teclado'; 'Gaming|foc' = 'Modo foco'; 'Gaming|vpf' = 'Velocidad del puntero fija'
     'Gaming|kbr' = 'Teclas que se repiten sin demora'; 'Gaming|bcd' = 'Quitar HPET y relojes forzados (BCD)'
@@ -1467,13 +1467,6 @@ $Chequeos = @{
         $l = [string](Get-Content -LiteralPath (Join-Path $d 'autodns.ps1') -TotalCount 1 -ErrorAction SilentlyContinue)
         if ($l -notlike '# BrioDNS v7*') { return 'vieja' }
         return $true
-    }
-    # Aplicado = todas las placas conectadas usan el DNS automatico (el del router o proveedor) y no queda la tarea que cambia el DNS sola
-    'Gaming|dnsp'   = {
-        $ads = @(Get-NetAdapter -Physical -ErrorAction SilentlyContinue | Where-Object { $_.Status -eq 'Up' })
-        if ($ads.Count -eq 0) { return $null }
-        foreach ($ad in $ads) { if ([string](Get-ItemProperty -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\' + $ad.InterfaceGuid) -ErrorAction SilentlyContinue).NameServer) { return $false } }
-        -not (Hay-Tarea 'BrioDNS')
     }
     # Ademas del registro se mira lo que Windows tiene corriendo: si ya se reinicio y sigue activo, no esta aplicado
     'Gaming|mi'     = { ((Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity' 'Enabled') -eq 0) -and (-not (Dg-Reencendido $false)) }
@@ -4192,7 +4185,7 @@ $OrdenOpc = @{
         # Seguridad: VBS e integridad de memoria son las que mas FPS dan; Spectre solo en procesadores viejos y es la mas peligrosa
         'vbs', 'mi', 'spc', 'avl', 'avx',
         # Latencia, red, mouse y DNS (los ajustes forzados del reloj primero: con HPET forzado se pierden FPS)
-        'bcd', 'tr', 'nic', 'nim', 'dup', 'wf', 'qos', 'wub', 'nag', 'wps', 'wro', 'w5g', 'ms', 'vpf', 'dns', 'dnsp',
+        'bcd', 'tr', 'nic', 'nim', 'dup', 'wf', 'qos', 'wub', 'nag', 'wps', 'wro', 'w5g', 'ms', 'vpf', 'dns',
         # Comodidad
         'tk', 'kbr', 'dtk', 'foc', 'du', 'mae', 'wsr', 'exl', 'stg', 'ext', 'hid', 'md'
     )
@@ -4257,7 +4250,6 @@ if ($Casillas.Debloat.ContainsKey('dold') -and $Casillas.Debloat.ContainsKey('db
 $Conflictos = @(
     @('Debloat|mc',  'Gaming|sm',   'La compresion de memoria necesita SysMain prendido, y "Apagar la precarga de programas" lo apaga.', 'C', 'Con menos de 16 GB de RAM conviene la compresion de memoria. Con 16 GB o mas y un SSD la diferencia es chica: cualquiera de las dos esta bien.'),
     @('Gaming|xb', 'Gaming|dvr', 'Borrar la Game Bar ya apaga las grabaciones en segundo plano.'),
-    @('Gaming|dns', 'Gaming|dnsp', 'Una pone un DNS fijo, el mas rapido, y la otra deja el DNS automatico del router: se pisan.'),
     @('Gaming|ms', 'Gaming|vpf', 'Mouse competitivo deja la velocidad fija en 10 y la otra la ajusta sola segun la resolucion: se pisan.', 'C'),
     @('Gaming|nb', 'Gaming|idle', 'Una prioriza la bateria y la otra impide que los nucleos duerman, tambien a bateria.', 'C'),
     @('Gaming|nb', 'Gaming|tr', 'Una prioriza la bateria y la otra deja el reloj de Windows en 0.5 ms, lo que gasta mas bateria.', 'C'),
