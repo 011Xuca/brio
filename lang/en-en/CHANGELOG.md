@@ -17,7 +17,6 @@ English changelog of **Brío** (the app shows the section of your version when t
 - **Faster File Explorer.** Opens in This PC, doesn't ask the cloud for anything and doesn't go through every file: big folders, like Downloads, stop getting stuck loading.
 - **PC that doesn't wake up by itself.** Windows Update and maintenance no longer turn on a sleeping PC at night.
 - **Virtual memory sized for your PC.** Reserves 16000 to 32000 MB up front (less if the disk is short on space), so heavy games don't close because they ran out of memory.
-- **ISP DNS.** New option in Internet and network: sets your adapters back to automatic DNS, the one your router or provider hands out, and saves the fixed DNS you had so Restore can go back to it. It leaves alone an adapter without DHCP or one the router gives no DNS to. It can't go together with **Fastest DNS**: if you check both, it asks which one to keep.
 
 ### Changes
 - **Brío uses far less RAM when you're not using it.** One second after it finishes what it's doing, or 5 seconds after you switch to another window, it gives Windows back the memory it doesn't need: it goes from about 230 MB to about 10 MB in Task Manager. Pages open just as fast.
@@ -34,6 +33,7 @@ English changelog of **Brío** (the app shows the section of your version when t
 - **Focus mode lets you use Win + Shift + S.**
 - **Recommended apps:** Parsec was replaced with **RustDesk**, and Pulso and Hiber open their page on xuca.app.
 - **Turn off clipboard history** no longer turns off the clipboard across devices too: that's now only in **Turn off cloud settings sync**.
+- **Fastest DNS now also measures your provider's DNS** (the one your router hands out over DHCP), next to Cloudflare, Google and OpenDNS. If it's the fastest, the adapter is left on automatic DNS (the two your router gives) and the task keeps watching it like the others: if it goes down, it switches to another one in the list. If you already had it applied, it shows as **Outdated** until you apply it again.
 
 ### Fixed
 - **Turn off LLMNR and NetBIOS** showed as off on its own if you used a VPN such as Tailscale, which recreates its connection every time. It now covers every connection. If you already had it applied, it shows as Outdated.

@@ -17,7 +17,6 @@ Todo lo que cambió en cada versión de **Brío**. La más nueva va arriba.
 - **Explorador de archivos más rápido.** Abre en Este equipo, no le pide nada a la nube y no revisa archivo por archivo: las carpetas grandes, como Descargas, dejan de quedarse cargando.
 - **PC sin despertarse sola.** Windows Update y el mantenimiento ya no prenden de noche una PC suspendida.
 - **Memoria virtual a medida.** Reserva de entrada de 16000 a 32000 MB (menos si el disco no da), para que los juegos pesados no se cierren por falta de memoria.
-- **DNS del proveedor.** Opción nueva en Internet y red: deja las placas en el DNS automático, el que da tu router o proveedor, y anota el DNS fijo que tenías para poder volver con Restablecer. No toca una placa sin DHCP o a la que el router no le da DNS. No va junto con **DNS más rápido**: si marcás las dos, te pregunta cuál dejar.
 
 ### Cambios
 - **Brío usa mucha menos RAM cuando no lo estás usando.** Al segundo de terminar lo que hace, o a los 5 segundos de pasar a otra ventana, le devuelve a Windows la memoria que no necesita: baja de unos 230 MB a unos 10 MB en el Administrador de tareas. Las páginas abren igual de rápido.
@@ -34,6 +33,7 @@ Todo lo que cambió en cada versión de **Brío**. La más nueva va arriba.
 - **El Modo Foco deja usar Win + Shift + S.**
 - **Apps recomendadas:** Parsec se cambió por **RustDesk**, y Pulso y Hiber abren su página en xuca.app.
 - **Apagar el historial del portapapeles** ya no apaga también el portapapeles entre dispositivos: eso queda solo en **Apagar la sincronización de ajustes en la nube**.
+- **DNS más rápido ahora también mide el DNS de tu proveedor** (el que te da el router por DHCP), junto a Cloudflare, Google y OpenDNS. Si es el más rápido, la placa queda en DNS automático (los dos que da el router) y la tarea lo sigue vigilando como a los demás: si se cae, pasa a otro de la lista. Si ya la tenías aplicada, sale **Desactualizada** hasta que la apliques de nuevo.
 
 ### Arreglado
 - **Apagar LLMNR y NetBIOS** aparecía desactivada sola si usabas una VPN como Tailscale, que vuelve a crear su conexión cada vez. Ahora vale para todas las conexiones. Si ya la tenías aplicada, sale Desactualizada.
