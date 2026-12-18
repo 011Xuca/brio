@@ -123,7 +123,7 @@ Contra: some apps don't notify you of anything until you open them.
 
 [Debloat ini]
 Titulo: Clean up startup
-Hace: turns off the programs that open by themselves when the PC starts (Discord, Spotify, Steam, Epic, Teams, OneDrive, Edge and similar). It also turns off the Windows Security tray icon (the antivirus keeps protecting you as usual). It doesn't touch Windows stuff, drivers, mouse, keyboard, headset and RGB software (Logitech, Razer, SteelSeries Sonar, Corsair...), Wallpaper Engine, other antivirus, VPN or anti-cheats.
+Hace: turns off the programs that open by themselves when the PC starts (Discord, Spotify, Steam, Epic, Teams, OneDrive, Edge and similar). It also turns off the Windows Security tray icon (the antivirus keeps protecting you as usual). It doesn't touch Windows stuff, drivers, mouse, keyboard, headset and RGB software (Logitech, Razer, SteelSeries Sonar, Corsair...), Wallpaper Engine, other antivirus, VPN, anti-cheats or the Optimized Suite programs.
 Favor: the PC boots faster and more RAM stays free.
 Contra: those programs no longer open by themselves: you open them when you need them.
 
@@ -198,6 +198,12 @@ Titulo: Turn off the Xbox services
 Hace: turns off the Xbox Live services: sign-in, cloud saves, Xbox networking and Xbox accessories. It doesn't touch Gaming Services.
 Favor: a few MB less: these services are almost always stopped if you don't use Xbox.
 Contra: Game Pass, Minecraft (Bedrock and the Launcher), Store games with cloud saves, Xbox chat and Xbox controller settings stop working until you reset it.
+
+[Debloat trz]
+Titulo: Turn off background recordings
+Hace: turns off diagnostic recordings Windows starts on its own every time you turn on the PC and that keep data in RAM: the telemetry ones (they keep recording even with the telemetry service off) and the network, WiFi, Bluetooth and Remote Desktop ones. It also turns off the counter of data used by each program (Ndu). It doesn't touch the antivirus ones or the Event Viewer.
+Favor: frees kernel RAM, which Windows can't move to the disk: about 55 MB measured on a Windows 11 PC (yours may be more or less).
+Contra: Settings and Task Manager stop counting the data each program used, and if the WiFi fails, Windows reports have less detail. Applies on restart.
 
 [Debloat svh]
 Titulo: Group service processes
