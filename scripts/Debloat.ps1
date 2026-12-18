@@ -11,7 +11,7 @@
 
 # Opciones que necesitan reiniciar para aplicarse. Solo se pide reiniciar si alguna de estas cambio algo de verdad.
 # Las opciones que salieron de dividir una que pedia reiniciar (ad -> bng, pv -> pvu...pvm) lo siguen pidiendo igual.
-$ReinDebloat = @('av', 'rc', 'ad', 'bng', 'sv', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'ms_acc', 'al', 'cta', 'llm', 'dvm', 'svh', 'mvf', 'fab')
+$ReinDebloat = @('av', 'rc', 'ad', 'bng', 'sv', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'ms_acc', 'al', 'cta', 'llm', 'dvm', 'svh', 'mvf', 'fab', 'trz')
 
 # Tareas de telemetria (opcion "Reducir la telemetria")
 $TareasTelemetria = @(
@@ -99,6 +99,34 @@ $Directivas = @(
     @('HKLM\SOFTWARE\Policies\Microsoft\Windows\WDI\{2698178D-FDAD-40AE-9D3C-1371703ADC5B}', 'ScenarioExecutionEnabled', '0')
 )
 
+# Grabaciones (trazas ETW) que Windows arranca solo en cada inicio (opcion "trz"). Cada una reserva RAM del nucleo que no se puede paginar.
+# Lista BLANCA, con comodines: las del antivirus (Defender*), el Visor de eventos (EventLog-*) y ReadyBoot no se tocan nunca.
+# Las WPR_initiated_DiagTrack* llevan fecha en el nombre y siguen arrancando aunque el servicio DiagTrack este deshabilitado.
+$TrazasFondo = @(
+    'WPR_initiated_DiagTrack*', 'Diagtrack-Listener', 'AutoLogger-Diagtrack-Listener', 'SQMLogger',   # telemetria
+    'RadioMgr', 'NetCore', 'LwtNetLog', 'WiFiSession', 'WiFiDriverIHVSession', 'Cellcore',            # Bluetooth, red, WiFi y datos del celular
+    'Microsoft-Windows-Rdp-Graphics-RdpIdd-Trace',                                                    # Escritorio remoto
+    'CloudExperienceHostOobe', 'SetupPlatform', 'SetupPlatformTel', 'TileStore'                       # instalacion de Windows y mosaicos del Inicio
+)
+function Trazas-Fondo {
+    foreach ($k in @(Get-ChildItem -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Control\WMI\Autologger' -ErrorAction SilentlyContinue)) {
+        $n = [string]$k.PSChildName
+        if (@($TrazasFondo | Where-Object { $n -like $_ }).Count -gt 0) { [pscustomobject]@{ Nombre = $n; Start = $k.GetValue('Start') } }
+    }
+}
+# Prende (1) o apaga (0) una. Si el administrador no puede cambiarla, se cambia como SYSTEM.
+function Traza-Poner([string]$n, [int]$v) {
+    $rk = 'HKLM\SYSTEM\CurrentControlSet\Control\WMI\Autologger\' + $n
+    if (Reg-Igual (Reg-Leer $rk 'Start') ([string]$v) 'REG_DWORD') { Ya-Estaba; Log 'OK' ('ya estaba ' + $n + ' = ' + $v); return }
+    try { Set-ItemProperty -LiteralPath ($rk -replace '^HKLM', 'HKLM:') -Name 'Start' -Value $v -Type DWord -ErrorAction Stop } catch { }
+    if ((-not (Reg-Igual (Reg-Leer $rk 'Start') ([string]$v) 'REG_DWORD')) -and ($n -match '^[\w .\-]+$')) {
+        Log 'INFO' ($n + ' esta protegida: se cambia como SYSTEM')
+        Como-Sistema ('reg add "' + $rk + '" /v Start /t REG_DWORD /d ' + $v + ' /f') | Out-Null
+    }
+    $script:OptT++
+    Reg-Verif $rk 'Start' ([string]$v)
+}
+
 # Sugerencias y apps que Windows instala solo (opcion "Quitar anuncios")
 $ClavesAnuncios = @(
     'SystemPaneSuggestionsEnabled', 'SoftLandingEnabled', 'RotatingLockScreenOverlayEnabled',
@@ -152,6 +180,8 @@ $Elegibles = @{
         'SystemUsageReportSvc_QUEENCREEK', 'ESRV_SVC_QUEENCREEK', 'LMS', 'jhi_service', 'WMIRegistrationService',   # Intel: telemetria y administracion a distancia
         'AUEPLauncher', 'HpTouchpointAnalyticsService', 'SupportAssistAgent', 'DDVDataCollector', 'DDVRulesProcessor', 'DDVCollectorSvcApi'   # telemetria y asistentes de AMD, HP y Dell
     )
+    # Grabaciones de fondo (opcion trz): la app arma con esto el chequeo de estado
+    trz = $TrazasFondo
     # Seguros: marcados de entrada. Extremos: desmarcados de entrada, se pierde una funcion. Ninguno es de Windows Hello ni del PIN
     # (WbioSrvc, NgcSvc, NgcCtnrSvc, KeyIso, VaultSvc, TokenBroker, bthserv no estan en esta lista a proposito).
     rsv = @(
@@ -200,7 +230,7 @@ $Elegibles = @{
         (Elegible 'spectrum' 'Percepcion de Windows' 'Los visores de Realidad Mixta de Windows, que Microsoft ya abandono. Si lo apagas: no andan esos visores.' $false $false $false $true -uso 'viejo'),
         (Elegible 'SharedRealitySvc' 'Datos espaciales' 'Datos de ubicacion para la Realidad Mixta de Windows, que Microsoft ya abandono. Si lo apagas: no andan esos visores.' $false $false $false $true -uso 'viejo'),
         # Antes eran opciones sueltas (De): se apagan y se restablecen igual que antes (Restablecer las devuelve a su inicio original o al de Windows, ver $SvcIniDef)
-        (Elegible 'NVDisplay.ContainerLocalSystem' 'Contenedor de NVIDIA' 'Deja listo el Panel de control de NVIDIA. Si lo apagas: algo menos de RAM, pero ese panel no abre. Puede volver con el driver.' $false $false $false $true '' 'nvd' -uso 'muchos'),
+        (Elegible 'NVDisplay.ContainerLocalSystem' 'Contenedor de NVIDIA' 'Deja listo el Panel de control de NVIDIA. Si lo apagas: unos 150 MB menos de RAM, pero ese panel no abre. Puede volver con el driver.' $false $false $false $true '' 'nvd' -uso 'muchos'),
         (Elegible 'InventorySvc' 'Inventario de compatibilidad' 'Revisa si tu PC puede pasar a una version nueva de Windows. Si lo apagas: menos CPU de fondo, pero puede frenar la 26H2.' $false $false $false $true '' 'inv' -uso 'auto'),
         (Elegible 'whesvc' 'Salud de Windows' 'Ayuda a Windows Update a revisar tu PC. Si lo apagas: puede frenar la actualizacion a 26H2. Antes de actualizar, prendelo.' $false $false $false $true '' 'inv' -uso 'auto'),
         (Elegible 'SSDPSRV' 'Descubrimiento SSDP' 'Encuentra teles y aparatos para transmitir en tu red. Si lo apagas: no podes transmitir a la tele desde Windows.' $false $false $false $true '' 'rnet' -uso 'poco'),
@@ -653,10 +683,11 @@ $InicioDejar = @(
     'Vanguard', 'vgtray', 'FACEIT', 'EasyAntiCheat', 'BattlEye',
     'Malwarebytes', 'Bitdefender', 'Kaspersky', 'ESET', 'Avast', 'AVG', 'Norton', 'McAfee', 'Avira', 'Sophos', 'Webroot',
     'NordVPN', 'ProtonVPN', 'Mullvad', 'WireGuard', 'OpenVPN', 'ExpressVPN', 'Surfshark', 'Cloudflare WARP', 'Tailscale',
-    'Bitwarden', '1Password', 'KeePass', 'Dashlane', 'PowerToys', 'AutoHotkey',
-    # Reemplazos de partes de Windows: Flameshot solo copia al portapapeles si queda abierto en la bandeja
-    'Flameshot', 'ArgusTask', 'RustyFiles'
+    'Bitwarden', '1Password', 'KeePass', 'Dashlane', 'PowerToys', 'AutoHotkey'
 )
+# Los programas de la Suite Optimizada: los pusiste vos, asi que nunca se apagan ni salen en la lista de "Limpiar arranque".
+# Por el nombre o el .exe. Argus va con su .exe: hay otros programas que se llaman parecido (Argus Monitor).
+$InicioSuite = '(?i)(?<![a-z0-9])(thorium|spotube|irfanview|i_view(32|64)|notepad3|argustask|argus(-launcher|-admin)?\.exe|dev\.argus\.taskmanager|rustyfiles|flameshot|sumatrapdf|vlc(?![a-z])|artcraft|craftlauncher|betterbird|onlyoffice|foobar2000)'
 $InicioArchivo = Join-Path $env:ProgramData 'Brio\inicio_apagado.txt'
 
 # 'HKCU:\...' o 'HKLM:\...' -> clave del registro (se crea si falta y $crear)
@@ -673,7 +704,7 @@ function Inicio-Leer([string]$p, [string]$n) {
     try { $v = $k.GetValue($n); if ($v -is [array]) { return , $v } else { return $v } } finally { $k.Close() }
 }
 
-# Todo lo que arranca solo, con Activo (si hoy arranca) y Dejar (si es de lo que nunca se apaga)
+# Todo lo que arranca solo, con Activo (si hoy arranca), Dejar (si es de lo que nunca se apaga) y Suite (si es de la Suite Optimizada)
 function Inicio-Lista {
     $rx = '(?i)(?<![a-z0-9])(' + (($InicioDejar | ForEach-Object { [regex]::Escape($_) }) -join '|') + ')'
     $aprob = 'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\'
@@ -756,6 +787,9 @@ function Inicio-Lista {
         if ($env:USERPROFILE) { $txt = $txt.Replace($env:USERPROFILE, '') }
         # El icono de Seguridad de Windows (SecurityHealth) si se apaga: es solo el icono de la bandeja, el antivirus sigue
         $e.Dejar = (($txt -match $rx) -or ($e.Nombre -match '(?i)xuca|\bpulso\b|\bbrio\b') -or ($e.Ruta -match '(?i)(xuca|pulso|brio)[^\\/"]*\.(exe|lnk|bat|cmd)') -or ($win -and ($e.Ruta -like ('*' + $win + '\*')))) -and ($e.Texto -notmatch '(?i)SecurityHealth')
+        $su = ($txt -match $InicioSuite)
+        $e | Add-Member -NotePropertyName Suite -NotePropertyValue $su
+        if ($su) { $e.Dejar = $true }
     }
     return $r
 }
@@ -1449,7 +1483,7 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
         # XINI_EXTRA (perfiles de rendimiento): ademas apaga estas aunque esten en la lista para dejar (ej. el icono de Defender).
         $selIni = Elegidos 'ini'
         $extra = [string]$env:XINI_EXTRA
-        $lista = $(if ($null -ne $selIni) { @(Inicio-Lista | Where-Object { $_.Activo -and ($selIni -contains ($_.Aprob + '>' + $_.Clave)) }) } else { @(Inicio-Basura) })
+        $lista = $(if ($null -ne $selIni) { @(Inicio-Lista | Where-Object { $_.Activo -and (-not $_.Suite) -and ($selIni -contains ($_.Aprob + '>' + $_.Clave)) }) } else { @(Inicio-Basura) })
         if ($extra) { $lista = @(@($lista) + @(Inicio-Lista | Where-Object { $_.Activo -and $_.Dejar -and ($_.Texto -match $extra) })) }
         if ($lista.Count -eq 0) {
             Log 'OK' 'ya estaba: no hay apps basura que arranquen solas'
@@ -3278,7 +3312,7 @@ $ListaOpciones = @(
     @{
         Id = 'ini'; Seccion = 'APPS Y PROCESOS EN SEGUNDO PLANO'
         Q = '- Desea apagar las apps basura de inicio? (Las que se abren solas al prender la PC; no toca drivers, perifericos ni Wallpaper Engine)'
-        Hace = 'apaga los programas que se abren solos al prender la PC (Discord, Spotify, Steam, Epic, Teams, OneDrive, Edge y parecidos). Apaga tambien el icono de Seguridad de Windows de la bandeja (el antivirus sigue protegiendo igual). No toca lo de Windows, drivers, paneles de mouse, teclado, auriculares y RGB (Logitech, Razer, SteelSeries Sonar, Corsair...), Wallpaper Engine, otros antivirus, VPN ni antitrampas.'
+        Hace = 'apaga los programas que se abren solos al prender la PC (Discord, Spotify, Steam, Epic, Teams, OneDrive, Edge y parecidos). Apaga tambien el icono de Seguridad de Windows de la bandeja (el antivirus sigue protegiendo igual). No toca lo de Windows, drivers, paneles de mouse, teclado, auriculares y RGB (Logitech, Razer, SteelSeries Sonar, Corsair...), Wallpaper Engine, otros antivirus, VPN, antitrampas ni los programas de la Suite Optimizada.'
         Favor = 'la PC prende mas rapido y queda mas RAM libre.'
         Contra = 'esos programas ya no se abren solos: los abris vos cuando los necesitas.'
         S = {
@@ -4504,6 +4538,37 @@ $ListaOpciones = @(
             Opt-Ini 'Directivas que sacan trabajo de fondo (restaurar)'
             foreach ($x in $Directivas) { Reg-Del $x[0] $x[1] }
             Opt-Fin 'Directivas quitadas: todo vuelve a como viene en Windows'
+        }
+    },
+    @{
+        Id = 'trz'; Seccion = 'APPS Y PROCESOS EN SEGUNDO PLANO'
+        Q = '- Desea apagar las grabaciones de fondo de Windows? (Libera RAM del nucleo que Windows reserva en cada arranque; pide reiniciar)'
+        Hace = 'apaga grabaciones de diagnostico que Windows arranca solo cada vez que prendes la PC y que guardan datos en la RAM: las de telemetria (siguen grabando aunque el servicio de telemetria este apagado), las de red, WiFi, Bluetooth y Escritorio remoto. Tambien apaga el contador de datos usados por cada programa (Ndu). No toca las del antivirus ni el Visor de eventos.'
+        Favor = 'libera RAM del nucleo, que Windows no puede mandar al disco: unos 55 MB medidos en una PC con Windows 11 (en la tuya puede ser mas o menos).'
+        Contra = 'Configuracion y el Administrador de tareas dejan de contar los datos que uso cada programa, y si falla el WiFi los informes de Windows traen menos detalle. Se aplica al reiniciar.'
+        S = {
+            Opt-Ini 'Grabaciones de fondo'
+            $f = Join-Path $env:ProgramData 'Brio\trazas.txt'
+            $ya = @(Get-Content -LiteralPath $f -ErrorAction SilentlyContinue)
+            # Solo las que hoy arrancan. Se anotan para que Restablecer prenda esas y ninguna otra
+            foreach ($n in @(Trazas-Fondo | Where-Object { $_.Start -eq 1 } | ForEach-Object { $_.Nombre })) {
+                if ($ya -notcontains $n) {
+                    New-Item -ItemType Directory -Path (Split-Path -Parent $f) -Force -ErrorAction SilentlyContinue | Out-Null
+                    Add-Content -LiteralPath $f -Value $n
+                }
+                Traza-Poner $n 0
+            }
+            Svc 'Ndu' 'disabled' '4'
+            Opt-Fin 'Grabaciones de fondo apagadas (se aplica al reiniciar)'
+        }
+        R = {
+            Opt-Ini 'Grabaciones de fondo (restaurar)'
+            $f = Join-Path $env:ProgramData 'Brio\trazas.txt'
+            $hay = @(Trazas-Fondo | ForEach-Object { $_.Nombre })
+            foreach ($n in @(Get-Content -LiteralPath $f -ErrorAction SilentlyContinue)) { if ($hay -contains $n) { Traza-Poner $n 1 } }
+            Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue
+            Svc 'Ndu' 'auto' '2'
+            Opt-Fin 'Grabaciones de fondo restauradas (se aplica al reiniciar)'
         }
     },
     @{

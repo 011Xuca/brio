@@ -17,8 +17,11 @@ English changelog of **Brío** (the app shows the section of your version when t
 - **Faster File Explorer.** Opens in This PC, doesn't ask the cloud for anything and doesn't go through every file: big folders, like Downloads, stop getting stuck loading.
 - **PC that doesn't wake up by itself.** Windows Update and maintenance no longer turn on a sleeping PC at night.
 - **Virtual memory sized for your PC.** Reserves 16000 to 32000 MB up front (less if the disk is short on space), so heavy games don't close because they ran out of memory.
+- **Turn off background recordings.** Windows starts several diagnostic recordings on its own that keep data in kernel RAM, the kind it can't move to the disk. The telemetry ones keep recording even with their service off. Turning them off frees about 55 MB (measured on a Windows 11 PC). It's in Debloat and in the Light RAM, Minimum RAM and Full Optimized profiles. It doesn't touch the antivirus ones.
 
 ### Changes
+- **Optimized Suite: what you already have installed can't be selected.** It shows as "Already installed" and isn't installed again.
+- **Clean up startup no longer lists the Optimized Suite programs** or turns them off: you installed them to use them.
 - **Brío uses far less RAM when you're not using it.** One second after it finishes what it's doing, or 5 seconds after you switch to another window, it gives Windows back the memory it doesn't need: it goes from about 230 MB to about 10 MB in Task Manager. Pages open just as fast.
 - **Shorter Tools page.** **Measure polling**, **Measure lag from downloads**, **RAM meter** and **Before and after** were removed.
 - **Outdated options no longer update on their own.** Before, opening Brío re-applied everything without asking. Now it doesn't touch anything until you say yes.

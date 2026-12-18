@@ -643,7 +643,7 @@ $TitulosCortos = @{
     'Debloat|tkb' = 'Apagar cuentas web'; 'Debloat|cdps' = 'Apagar Dispositivos conectados'
     'Debloat|dold' = 'Borrar apps antiguas'; 'Debloat|dball' = 'Borrar apps modernas'; 'Debloat|rbs' = 'Borrar respaldos de actualizaciones'
     'Debloat|drs' = 'Borrar drivers viejos'; 'Debloat|wre' = 'Borrar el entorno de recuperacion'; 'Debloat|lang' = 'Borrar idiomas sin usar'
-    'Debloat|acc' = 'Borrar accesibilidad y voz'; 'Debloat|svh' = 'Juntar procesos de servicios'; 'Debloat|mvf' = 'Memoria virtual a medida'; 'Debloat|gpo' = 'Directivas que alivianan Windows'; 'Debloat|fab' = 'Bloquear programas del fabricante'
+    'Debloat|acc' = 'Borrar accesibilidad y voz'; 'Debloat|svh' = 'Juntar procesos de servicios'; 'Debloat|trz' = 'Apagar grabaciones de fondo'; 'Debloat|mvf' = 'Memoria virtual a medida'; 'Debloat|gpo' = 'Directivas que alivianan Windows'; 'Debloat|fab' = 'Bloquear programas del fabricante'
     'Debloat|su' = 'Frenar actualizaciones de la Store'; 'Debloat|cam' = 'Camara compartida'
     'Debloat|et' = 'Finalizar tarea en la barra'; 'Debloat|cmc' = 'Clic derecho clasico'; 'Debloat|ntt' = 'Apagar TODAS las notificaciones'
     'Gaming|pe' = 'Apagar suspension selectiva (USB, PCIe y discos)'; 'Gaming|avl' = 'Antivirus con menos CPU'; 'Gaming|avx' = 'Apagar el antivirus (Defender)'; 'Gaming|cpu' = 'Modo Nitro'; 'Gaming|tr' = 'Resolucion del temporizador'; 'Gaming|mi' = 'Desactivar integridad de memoria'
@@ -1298,6 +1298,7 @@ $Chequeos = @{
         try { $f = $s.GetFolder('\Microsoft\Office') } catch { return $true }
         @($f.GetTasks(1) | Where-Object { ($_.Name -like 'Office Startup Boost*') -and $_.Enabled }).Count -eq 0
     }
+    'Debloat|trz'   = { (Leer-Svc 'Ndu') -eq 4 }                       # se reemplaza mas abajo por la lista entera
     'Debloat|svh'   = { (Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control' 'SvcHostSplitThresholdInKB') -eq 67108864 }
     'Debloat|pv'    = { (Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' 'EnableActivityFeed') -eq 0 }
     'Debloat|pvu'   = { (Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\LocationAndSensors' 'DisableLocation') -eq 1 }
@@ -1520,6 +1521,11 @@ $idsX = @($script:Elegibles.rsv | Where-Object { $_.Ext } | ForEach-Object { "'"
 # Servicios a pedido: hecho si ninguno de la lista quedo en automatico
 $idsP = @($script:Elegibles.sma | Where-Object { $_ } | ForEach-Object { "'" + $_ + "'" })
 if ($idsP.Count -gt 0) { $Chequeos['Debloat|sma'] = [scriptblock]::Create('foreach ($n in ' + ($idsP -join ',') + ') { if ((Leer-Svc $n) -eq 2) { return $false } }; return $true') }
+# Grabaciones de fondo: hecho si Ndu esta apagado y ninguna de la lista arranca con Windows. Si Windows sumo una despues, sale "Desactualizada"
+$idsT = @($script:Elegibles.trz | Where-Object { $_ } | ForEach-Object { "'" + $_ + "'" })
+if ($idsT.Count -gt 0) {
+    $Chequeos['Debloat|trz'] = [scriptblock]::Create('$nd = Leer-Svc ''Ndu''; if (($null -ne $nd) -and ($nd -ne 4)) { return $false }; $pt = @(' + ($idsT -join ',') + '); foreach ($k in @(Get-ChildItem -LiteralPath ''HKLM:\SYSTEM\CurrentControlSet\Control\WMI\Autologger'' -ErrorAction SilentlyContinue)) { if ($k.GetValue(''Start'') -ne 1) { continue }; foreach ($x in $pt) { if ($k.PSChildName -like $x) { if (Test-Path -LiteralPath (Join-Path $env:ProgramData ''Brio\trazas.txt'')) { return ''vieja'' }; return $false } } }; return $true')
+}
 if ($ids.Count -gt 0) { $Chequeos['Debloat|rsv'] = [scriptblock]::Create('Svc-Conteo @(' + ($ids -join ',') + ') @(' + ($idsX -join ',') + ')') }
 
 # Lo que corre en el hilo de fondo: carga las apps y el plan de energia, y despues hace cada chequeo
@@ -4151,7 +4157,7 @@ $OrdenSec = @{
 $OrdenOpc = @{
     Debloat = @(
         # Apps y procesos en segundo plano: primero lo que se abre solo y mas RAM ocupa
-        'ini', 'apps', 'svh', 'ofb', 'nvx', 'upd', 'tsk', 'gpo', 'fab', 'nvt',
+        'ini', 'apps', 'svh', 'trz', 'ofb', 'nvx', 'upd', 'tsk', 'gpo', 'fab', 'nvt',
         # Efectos visuales y fluidez
         'fx', 'trn', 'thm', 'rap', 'sud',
         # Almacenamiento y memoria
@@ -6102,7 +6108,8 @@ $arbolS = $null
 $script:SuiteCard = @{}
 $script:SuiteTengo = @{}
 
-function Suite-Marcadas { return @($SuiteApps | Where-Object { $Casillas.Suite[$_.Id] -and $Casillas.Suite[$_.Id].IsChecked }) }
+# Lo que ya tenes instalado no cuenta, aunque su casilla hubiera quedado marcada
+function Suite-Marcadas { return @($SuiteApps | Where-Object { $Casillas.Suite[$_.Id] -and $Casillas.Suite[$_.Id].IsChecked -and (-not $script:SuiteTengo[$_.Id]) }) }
 function Texto-Suite {
     $m = @(Suite-Marcadas).Count
     if ($m -eq 0) { return (Con-Enie 'No hay programas marcados.') }
@@ -6172,7 +6179,7 @@ function Nueva-TarjetaSuite($a) {
     return $card
 }
 
-# Marca en cada tarjeta si ya lo tenes o si no va en esta PC. La primera vez deja marcado todo lo que falta.
+# Marca en cada tarjeta si ya lo tenes o si no va en esta PC (en los dos casos no se puede marcar). La primera vez deja marcado todo lo que falta.
 function Actualizar-Suite {
     $ins = @(Suite-Instalados)
     $arq = Suite-Arq
@@ -6185,7 +6192,9 @@ function Actualizar-Suite {
         $esta = (@($ins | Where-Object { $_.Nombre -match $a.Rx }).Count -gt 0)
         $no = $(if ($esta) { '' } else { Suite-NoVa $a $arq $bl })
         $script:SuiteTengo[$a.Id] = $esta
-        $cb.IsEnabled = (-not $no); $t.Card.Opacity = $(if ($no) { 0.55 } else { 1 })
+        $cb.IsEnabled = ((-not $no) -and (-not $esta)); $t.Card.Cursor = $(if ($cb.IsEnabled) { 'Hand' } else { 'Arrow' })
+        if ($esta) { $cb.IsChecked = $false }
+        $t.Card.Opacity = $(if ($no) { 0.55 } else { 1 })
         $pl.ToolTip = $null
         if ($esta) { $pl.Visibility = 'Visible'; $pl.Background = (Pincel '#1E3A2B'); $pl.Child.Foreground = (Pincel (Tema-Letra '#81C995')); $pl.Child.Text = (Con-Enie 'Ya instalado') }
         elseif ($no) { $pl.Visibility = 'Visible'; $pl.Background = (Pincel '#35353C'); $pl.Child.Foreground = (Pincel '#9AA0A6'); $pl.Child.Text = (Con-Enie 'No va en esta PC'); $pl.ToolTip = (Con-Enie $no); $cb.IsChecked = $false }
@@ -6337,8 +6346,10 @@ function Suite-NombreDe([string]$id) {
 }
 
 function Instalar-Suite {
+    # Se vuelve a leer: pudiste instalar alguno por tu cuenta con la pagina abierta
+    try { Actualizar-Suite } catch { }
     $mar = @(Suite-Marcadas)
-    if ($mar.Count -eq 0) { return }
+    if ($mar.Count -eq 0) { Actualizar-Contador; return }
     $r = Preguntar-Suite $mar
     if (-not $r) { return }
     if ($r.Quitar.Count -gt 0) {
@@ -7122,12 +7133,12 @@ $Perfiles = @(
     },
     [pscustomobject]@{
         Id = 'ramlow'; Nombre = 'RAM liviana'; Color = '#60A5FA'
-        Hace = 'baja el uso de RAM de Windows sin tocar la seguridad: saca publicidad, telemetria, rastreo, Widgets y la IA de Windows, borra las apps basura, apaga las apps basura de inicio, las apps en segundo plano, los efectos visuales, la grabacion de juegos en segundo plano, el inicio rapido de Office y servicios que casi nadie usa (Billetera, NFC, zona wifi movil, control parental, diagnostico y mas), deja prendida la compresion de memoria, pone la memoria virtual a medida de tu PC (si el disco tiene lugar), no deja que la placa ni los aparatos instalen programas solos, pone las directivas que sacan trabajo de fondo, hace que el Explorador abra mas rapido y que la PC suspendida no se despierte sola, pasa a inicio manual los servicios que no hace falta tener abiertos todo el dia y junta los servicios de Windows en menos procesos.'
+        Hace = 'baja el uso de RAM de Windows sin tocar la seguridad: saca publicidad, telemetria, rastreo, Widgets y la IA de Windows, borra las apps basura, apaga las apps basura de inicio, las apps en segundo plano, los efectos visuales, la grabacion de juegos en segundo plano, el inicio rapido de Office y servicios que casi nadie usa (Billetera, NFC, zona wifi movil, control parental, diagnostico y mas), deja prendida la compresion de memoria, pone la memoria virtual a medida de tu PC (si el disco tiene lugar), no deja que la placa ni los aparatos instalen programas solos, pone las directivas que sacan trabajo de fondo, hace que el Explorador abra mas rapido y que la PC suspendida no se despierte sola, pasa a inicio manual los servicios que no hace falta tener abiertos todo el dia, apaga las grabaciones de fondo de Windows y junta los servicios de Windows en menos procesos.'
         Ideal = 'una PC con poca RAM (4 a 8 GB) que queres que arranque con el menor consumo posible, sin perder el antivirus.'
         NoToca = 'el antivirus, BitLocker, la integridad de memoria ni VBS, ni los ajustes de juego competitivo. Tampoco apaga los servicios de Xbox ni Gaming Services: Game Pass y Minecraft siguen andando.'
         Adv = 'la zona wifi movil deja de andar y Windows deja de buscar problemas solo. Borrar las apps basura no tiene restablecimiento. Juntar los servicios y la memoria virtual se aplican al reiniciar. En reposo ronda los 2,5 a 3 GB: bajar de ahi solo se logra con una imagen de Windows recortada.'
         Estima = '2,5 a 3,5 GB de RAM y 0 a 2 % de CPU, sin nada abierto en Windows 11 (estimado, no medido; depende del hardware y los drivers).'
-        D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'tp', 'eb', 'ia', 'iap', 'iao', 'sv', 'sma', 'rsv', 'svh', 'mc', 'mvf', 'ofb', 'db', 'fx', 'trn', 'sch', 'ini', 'tsk', 'gpo', 'fab', 'cdp', 'clh', 'fsb', 'rap', 'sud', 'upd')
+        D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'tp', 'eb', 'ia', 'iap', 'iao', 'sv', 'sma', 'rsv', 'svh', 'trz', 'mc', 'mvf', 'ofb', 'db', 'fx', 'trn', 'sch', 'ini', 'tsk', 'gpo', 'fab', 'cdp', 'clh', 'fsb', 'rap', 'sud', 'upd')
         G = @('tk', 'du', 'gm', 'exl', 'ext', 'md', 'pca', 'stg', 'dvr', 'wak')
         # "Diagnostico en manual" (dia) paso a ser un servicio de "Servicios del Sistema": el perfil lo sigue apagando
         Rsv = @('dia')
@@ -7139,7 +7150,7 @@ $Perfiles = @(
         NoToca = 'Windows Update, BitLocker, el antivirus ni los ajustes de juego competitivo. Tampoco borra Edge ni Chrome. Crea un punto de restauracion antes de empezar.'
         Adv = 'quedas sin Store, sin Game Pass ni Minecraft, sin impresion y, si no lo usas, sin Bluetooth, y dejan de andar WSL, Docker y las maquinas virtuales. Si tenes Riot Vanguard, se borra: reinicia la PC antes de volver a instalarlo. Para pasar de ahi hace falta una ISO recortada (tiny11 o NTLite): desde una Windows instalada no se llega a 0,5 GB. Las caracteristicas, las copias de las actualizaciones y los drivers viejos no se pueden recuperar: si decis que no a los 3 carteles, se aplica todo lo demas sin eso.'
         Estima = 'alrededor de 3 GB de RAM en uso, sin nada abierto en Windows 11 (medido en una PC real; varia con el hardware y los drivers). Para bajar de ahi hace falta una ISO recortada (tiny11 o NTLite).'
-        D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'tp', 'eb', 'ia', 'iap', 'iao', 'sv', 'sma', 'rsv', 'svh', 'mc', 'ofb', 'db', 'hib', 'fx', 'trn', 'sch', 'ini', 'tsk', 'gpo', 'fab', 'cdp', 'clh', 'fsb', 'rap', 'sud', 'upd', 'rmin', 'nvx', 'nvt', 'thm', 'leg', 'apl', 'wer', 'bt', 'msx', 'old', 'usv', 'llm', 'xbs', 'dfe', 'rbs', 'drs')
+        D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'tp', 'eb', 'ia', 'iap', 'iao', 'sv', 'sma', 'rsv', 'svh', 'trz', 'mc', 'ofb', 'db', 'hib', 'fx', 'trn', 'sch', 'ini', 'tsk', 'gpo', 'fab', 'cdp', 'clh', 'fsb', 'rap', 'sud', 'upd', 'rmin', 'nvx', 'nvt', 'thm', 'leg', 'apl', 'wer', 'bt', 'msx', 'old', 'usv', 'llm', 'xbs', 'dfe', 'rbs', 'drs')
         G = @('tk', 'du', 'gm', 'exl', 'ext', 'hid', 'md', 'pca', 'stg', 'mi', 'vbs', 'wsr', 'dvr', 'wak')
         # Opciones sueltas que pasaron a ser servicios de "Servicios del Sistema" (De en $Elegibles.rsv): el perfil los sigue apagando
         Rsv = @('rnet', 'rdp', 'dia')
@@ -7164,11 +7175,11 @@ $Perfiles = @(
     },
     [pscustomobject]@{
         Id = 'full'; Nombre = 'Full Optimizado'; Color = '#F28B82'
-        Hace = 'Windows lo mas liviano posible: todo el debloat y la optimizacion del sistema, y ademas apaga BitLocker (antes te pregunta si lo queres mantener), Teredo, el indice de busqueda (Windows Search), la integridad de memoria y VBS, la proteccion contra Spectre y Meltdown, servicios que casi nadie usa, los extras de NVIDIA, LLMNR y NetBIOS y el reporte de errores, junta los servicios de Windows en menos procesos, no deja que la placa ni los aparatos instalen programas solos, hace que el Explorador abra mas rapido y que la PC suspendida no se despierte sola, deja el antivirus usando menos CPU y Windows Update deja de instalar drivers. Tambien borra las copias de seguridad de las actualizaciones y los drivers viejos (sin vuelta atras: antes te pregunta).'
+        Hace = 'Windows lo mas liviano posible: todo el debloat y la optimizacion del sistema, y ademas apaga BitLocker (antes te pregunta si lo queres mantener), Teredo, el indice de busqueda (Windows Search), la integridad de memoria y VBS, la proteccion contra Spectre y Meltdown, servicios que casi nadie usa, los extras de NVIDIA, LLMNR y NetBIOS y el reporte de errores, junta los servicios de Windows en menos procesos, apaga las grabaciones de fondo de Windows, no deja que la placa ni los aparatos instalen programas solos, hace que el Explorador abra mas rapido y que la PC suspendida no se despierte sola, deja el antivirus usando menos CPU y Windows Update deja de instalar drivers. Tambien borra las copias de seguridad de las actualizaciones y los drivers viejos (sin vuelta atras: antes te pregunta).'
         Ideal = 'una PC justa o vieja que necesita todo el rendimiento del sistema, sabiendo lo que haces.'
         NoToca = 'los ajustes de juego competitivo (mouse, prioridad, afinidad, plan de energia, temporizador y red). Tampoco borra Edge ni Chrome. Crea un punto de restauracion antes de empezar.'
         Adv = 'si apagas BitLocker, la integridad de memoria o VBS, se borra Riot Vanguard y se cierra Riot (lo reinstalas abriendo el cliente de Riot): REINICIA LA PC SIN FALTA antes de volver a instalarlo (o abrir VALORANT o LoL), o pueden salir errores y bucles de instalacion. Sin la proteccion contra Spectre y Meltdown, un programa o una pagina maliciosa podria leer datos de la memoria: si usas la PC para el banco o el trabajo, decilo en las preguntas. Los drivers los actualizas vos, salvo que en las preguntas elijas que Windows Update los siga instalando. Las copias de las actualizaciones y los drivers viejos no se pueden recuperar: si decis que no a los 3 carteles, se aplica todo lo demas sin eso.'
-        D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'tp', 'eb', 'su', 'ia', 'iap', 'iao', 'hib', 'fx', 'trn', 'sch', 'sv', 'sma', 'wud', 'db', 'bl', 'ter', 'ini', 'tsk', 'gpo', 'fab', 'cdp', 'clh', 'fsb', 'rap', 'sud', 'upd', 'old', 'rsv', 'svh', 'mvf', 'ofb', 'nvx', 'nvt', 'llm', 'wer', 'rbs', 'drs')
+        D = @('rc', 'et', 'apps', 'tel', 'wg', 'tvb', 'do', 'ad', 'bng', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'tp', 'eb', 'su', 'ia', 'iap', 'iao', 'hib', 'fx', 'trn', 'sch', 'sv', 'sma', 'wud', 'db', 'bl', 'ter', 'ini', 'tsk', 'gpo', 'fab', 'cdp', 'clh', 'fsb', 'rap', 'sud', 'upd', 'old', 'rsv', 'svh', 'trz', 'mvf', 'ofb', 'nvx', 'nvt', 'llm', 'wer', 'rbs', 'drs')
         G = @('tk', 'du', 'gm', 'exl', 'ext', 'hid', 'md', 'wak', 'pj', 'xb', 'gf', 'pca', 'ram', 'sm', 'stg', 'wsr', 'bcd', 'mi', 'vbs', 'avl', 'spc')
         Rsv = @('dia')
     }
@@ -7672,6 +7683,7 @@ $NovedadOpc = @{
     'Debloat|dball' = 'Ahora si borra Fotos, si la marcas.'
     'Debloat|nvx'   = 'Junta en una sola opcion los extras y la telemetria de NVIDIA.'
     'Debloat|tsk'   = 'Suma 15 tareas que agrego Windows 11, como la prueba de rendimiento y los avisos para opinar.'
+    'Debloat|trz'   = 'Windows volvio a prender o sumo alguna grabacion de fondo: la apaga de nuevo.'
     'Debloat|cdp'   = 'Suma Reanudar, los avisos para seguir en la PC lo que abriste en el celular.'
     'Debloat|clh'   = 'Ya no apaga tambien el portapapeles entre dispositivos.'
     'Debloat|llm'   = 'Ya no aparece desactivada sola cuando se vuelve a conectar una VPN, como Tailscale.'
@@ -9513,7 +9525,8 @@ function Items-Submenu([string]$id) {
     switch ($id) {
         'ini' {
             . ([scriptblock]::Create($script:FuncInicio))
-            foreach ($e in @(Inicio-Lista | Where-Object { $_.Activo } | Sort-Object Nombre)) {
+            # Los de la Suite Optimizada no se muestran: los instalaste para usarlos
+            foreach ($e in @(Inicio-Lista | Where-Object { $_.Activo -and (-not $_.Suite) } | Sort-Object Nombre)) {
                 $defender = ($e.Texto -match '(?i)SecurityHealth')
                 $eti = $(if ($defender) { 'Seguro de quitar: es solo el icono, el antivirus sigue' } elseif ($e.Dejar) { 'Driver o periferico: mejor dejarlo' } else { 'Seguro de quitar' })
                 $col = $(if ($e.Dejar -and -not $defender) { '#E5B567' } else { '#81C995' })

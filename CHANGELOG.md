@@ -17,8 +17,11 @@ Todo lo que cambió en cada versión de **Brío**. La más nueva va arriba.
 - **Explorador de archivos más rápido.** Abre en Este equipo, no le pide nada a la nube y no revisa archivo por archivo: las carpetas grandes, como Descargas, dejan de quedarse cargando.
 - **PC sin despertarse sola.** Windows Update y el mantenimiento ya no prenden de noche una PC suspendida.
 - **Memoria virtual a medida.** Reserva de entrada de 16000 a 32000 MB (menos si el disco no da), para que los juegos pesados no se cierren por falta de memoria.
+- **Apagar grabaciones de fondo.** Windows arranca solo varias grabaciones de diagnóstico que guardan datos en la RAM del núcleo, la que no puede mandar al disco. Las de telemetría siguen grabando aunque su servicio esté apagado. Apagarlas libera unos 55 MB (medido en una PC con Windows 11). Está en Debloat y en los perfiles RAM liviana, RAM mínima y Full Optimizado. No toca las del antivirus.
 
 ### Cambios
+- **Suite Optimizada: lo que ya tenés instalado no se puede marcar.** Sale como "Ya instalado" y no se vuelve a instalar.
+- **Limpiar arranque ya no muestra los programas de la Suite Optimizada** ni los apaga: los instalaste para usarlos.
 - **Brío usa mucha menos RAM cuando no lo estás usando.** Al segundo de terminar lo que hace, o a los 5 segundos de pasar a otra ventana, le devuelve a Windows la memoria que no necesita: baja de unos 230 MB a unos 10 MB en el Administrador de tareas. Las páginas abren igual de rápido.
 - **Herramientas, más corta.** Se sacaron **Medir el polling**, **Medir el lag por descargas**, **Medidor de RAM** y **Antes y después**.
 - **Lo Desactualizado ya no se actualiza solo.** Antes, al abrir Brío, se volvía a aplicar todo sin preguntarte. Ahora no toca nada hasta que le digas que sí.
