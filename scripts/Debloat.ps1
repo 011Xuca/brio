@@ -74,37 +74,39 @@ $TareasExtra = @(
 
 # Directivas (las mismas de gpedit.msc, sirven tambien en Windows Home) que sacan trabajo de fondo: opcion "gpo".
 # Nombres y valores revisados contra las plantillas de Windows (C:\Windows\PolicyDefinitions).
+# El cuarto dato es el grupo: lo que se elige en la lista de la app ($Elegibles.gpo). Un grupo puede poner varias directivas.
 $Directivas = @(
-    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat', 'AITEnable', '0'),                                  # telemetria de los programas que abris
-    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat', 'DisableUAR', '1'),                                 # Grabacion de acciones de usuario
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat', 'AITEnable', '0', 'ait'),                                  # telemetria de los programas que abris
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat', 'DisableUAR', '1', 'uar'),                                 # Grabacion de acciones de usuario
     # Windows 11 24H2 o mas nuevo: anota que funciones, archivos y claves usa cada programa y lo que cambia cada instalador
-    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat', 'DisableAPISampling', '1'),
-    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat', 'DisableApplicationFootprint', '1'),
-    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat', 'DisableInstallTracing', '1'),
-    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat', 'DisableApplicationInboxDependencyData', '1'),
-    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer', 'DisableFileExplorerPrelaunch', '1'),                       # la ventana del Explorador que Windows 11 deja abierta de antemano en la RAM
-    @('HKLM\SOFTWARE\Policies\Microsoft\SQMClient\Windows', 'CEIPEnable', '0'),                                 # Programa de mejora de la experiencia
-    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy', 'LetAppsActivateWithVoice', '2'),                  # apps escuchando el microfono por una palabra clave
-    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy', 'LetAppsActivateWithVoiceAboveLock', '2'),         # lo mismo con la PC bloqueada
-    @('HKLM\SOFTWARE\Policies\Microsoft\Speech', 'AllowSpeechModelUpdate', '0'),                                # bajar modelos de voz
-    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\System', 'EnableFontProviders', '0'),                           # bajar fuentes de internet
-    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search', 'PreventIndexOnBattery', '1'),                 # indexar archivos a bateria
-    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\ScheduledDiagnostics', 'EnabledExecution', '0'),                # mantenimiento programado del Solucionador de problemas
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat', 'DisableAPISampling', '1', 'api'),
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat', 'DisableApplicationFootprint', '1', 'api'),
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat', 'DisableInstallTracing', '1', 'api'),
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\AppCompat', 'DisableApplicationInboxDependencyData', '1', 'api'),
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer', 'DisableFileExplorerPrelaunch', '1', 'exp'),                       # la ventana del Explorador que Windows 11 deja abierta de antemano en la RAM
+    @('HKLM\SOFTWARE\Policies\Microsoft\SQMClient\Windows', 'CEIPEnable', '0', 'cei'),                                 # Programa de mejora de la experiencia
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy', 'LetAppsActivateWithVoice', '2', 'voz'),                  # apps escuchando el microfono por una palabra clave
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy', 'LetAppsActivateWithVoiceAboveLock', '2', 'voz'),         # lo mismo con la PC bloqueada
+    @('HKLM\SOFTWARE\Policies\Microsoft\Speech', 'AllowSpeechModelUpdate', '0', 'mvz'),                                # bajar modelos de voz
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\System', 'EnableFontProviders', '0', 'fue'),                           # bajar fuentes de internet
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\Windows Search', 'PreventIndexOnBattery', '1', 'bat'),                 # indexar archivos a bateria
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\ScheduledDiagnostics', 'EnabledExecution', '0', 'dia'),                # mantenimiento programado del Solucionador de problemas
     # Diagnostico de fugas de memoria (RADAR): analiza la memoria de los juegos y programas que usan mucha y arma un informe
-    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\WDI\{eb73b633-3f4e-4ba0-8f60-8f3c6f53168f}', 'ScenarioExecutionEnabled', '0'),
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\WDI\{eb73b633-3f4e-4ba0-8f60-8f3c6f53168f}', 'ScenarioExecutionEnabled', '0', 'ram'),
     # Diagnostico de rendimiento: graba trazas en cada arranque, apagado, suspension y cuando algo tarda
-    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\WDI\{a7a5847a-7511-4e4e-90b1-45ad2a002f51}', 'ScenarioExecutionEnabled', '0'),
-    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\WDI\{67144949-5132-4859-8036-a737b43825d8}', 'ScenarioExecutionEnabled', '0'),
-    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\WDI\{ffc42108-4920-4acf-a4fc-8abdcc68ada4}', 'ScenarioExecutionEnabled', '0'),
-    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\WDI\{2698178D-FDAD-40AE-9D3C-1371703ADC5B}', 'ScenarioExecutionEnabled', '0')
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\WDI\{a7a5847a-7511-4e4e-90b1-45ad2a002f51}', 'ScenarioExecutionEnabled', '0', 'trz'),
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\WDI\{67144949-5132-4859-8036-a737b43825d8}', 'ScenarioExecutionEnabled', '0', 'trz'),
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\WDI\{ffc42108-4920-4acf-a4fc-8abdcc68ada4}', 'ScenarioExecutionEnabled', '0', 'trz'),
+    @('HKLM\SOFTWARE\Policies\Microsoft\Windows\WDI\{2698178D-FDAD-40AE-9D3C-1371703ADC5B}', 'ScenarioExecutionEnabled', '0', 'trz')
 )
 
 # Grabaciones (trazas ETW) que Windows arranca solo en cada inicio (opcion "trz"). Cada una reserva RAM del nucleo que no se puede paginar.
 # Lista BLANCA, con comodines: las del antivirus (Defender*), el Visor de eventos (EventLog-*) y ReadyBoot no se tocan nunca.
 # Las WPR_initiated_DiagTrack* llevan fecha en el nombre y siguen arrancando aunque el servicio DiagTrack este deshabilitado.
+# RadioMgr (Bluetooth) y NetCore (red) quedan afuera a proposito: son de TrustedInstaller y ni SYSTEM las puede cambiar. Ocupan 1 MB cada una.
 $TrazasFondo = @(
     'WPR_initiated_DiagTrack*', 'Diagtrack-Listener', 'AutoLogger-Diagtrack-Listener', 'SQMLogger',   # telemetria
-    'RadioMgr', 'NetCore', 'LwtNetLog', 'WiFiSession', 'WiFiDriverIHVSession', 'Cellcore',            # Bluetooth, red, WiFi y datos del celular
+    'LwtNetLog', 'WiFiSession', 'WiFiDriverIHVSession', 'Cellcore',                                   # red, WiFi y datos del celular
     'Microsoft-Windows-Rdp-Graphics-RdpIdd-Trace',                                                    # Escritorio remoto
     'CloudExperienceHostOobe', 'SetupPlatform', 'SetupPlatformTel', 'TileStore'                       # instalacion de Windows y mosaicos del Inicio
 )
@@ -174,12 +176,43 @@ function Elegible([string]$id, [string]$nombre, [string]$desc, [bool]$def = $tru
 $Elegibles = @{
     # Servicios a pedido (opcion sma): arrancan con la PC y quedan abiertos aunque no los uses, pero Windows o su programa los prende solo cuando
     # los necesita. Nunca va aca nada de seguridad, antitrampas, red, audio, drivers, licencias ni lo que ya maneja otra opcion (rsv, sv, sm, wsr, upd...).
+    # BITS (descargas de fondo) tampoco: Windows lo pasa solo a automatico mientras baja algo y despues lo devuelve a manual, varias veces por dia.
     sma = @(
-        'DusmSvc', 'StorSvc', 'ShellHWDetection', 'RasMan', 'BITS',                          # Windows: uso de datos, almacenamiento, reproduccion automatica, VPN y descargas de fondo
-        'AdobeARMservice', 'AdobeUpdateService', 'Origin Web Helper Service',                # actualizadores de Adobe y Origin
-        'SystemUsageReportSvc_QUEENCREEK', 'ESRV_SVC_QUEENCREEK', 'LMS', 'jhi_service', 'WMIRegistrationService',   # Intel: telemetria y administracion a distancia
-        'AUEPLauncher', 'HpTouchpointAnalyticsService', 'SupportAssistAgent', 'DDVDataCollector', 'DDVRulesProcessor', 'DDVCollectorSvcApi'   # telemetria y asistentes de AMD, HP y Dell
+        (Elegible 'DusmSvc' 'Uso de datos' 'Cuenta cuantos datos usa cada red. En manual: Configuracion los cuenta solo mientras este servicio esta abierto.'),
+        (Elegible 'StorSvc' 'Almacenamiento' 'Maneja los discos externos y el espacio desde Configuracion. En manual: Windows lo abre cuando lo necesita.'),
+        (Elegible 'ShellHWDetection' 'Reproduccion automatica' 'El cartel que pregunta que hacer al enchufar un pendrive. En manual: puede no salir, y lo abris desde el Explorador.'),
+        (Elegible 'RasMan' 'VPN de Windows' 'Las conexiones VPN que creas desde Configuracion. En manual: se abre cuando te conectas.'),
+        (Elegible 'AdobeARMservice' 'Actualizador de Adobe Reader' 'Busca versiones nuevas de Adobe Reader. En manual: las buscas vos desde el programa.'),
+        (Elegible 'AdobeUpdateService' 'Actualizador de Adobe' 'Busca versiones nuevas de los programas de Adobe. En manual: se actualizan al abrir Creative Cloud.'),
+        (Elegible 'Origin Web Helper Service' 'Ayudante web de Origin' 'Une las paginas web con Origin, el programa viejo de EA. En manual: no queda abierto todo el dia.'),
+        (Elegible 'SystemUsageReportSvc_QUEENCREEK' 'Informe de uso de Intel' 'Le manda a Intel como usas la PC. En manual: no queda abierto todo el dia.'),
+        (Elegible 'ESRV_SVC_QUEENCREEK' 'Medicion de energia de Intel' 'Parte del informe de uso de Intel. En manual: no queda abierto todo el dia.'),
+        (Elegible 'LMS' 'Administracion remota de Intel' 'La usan empresas para manejar la PC a distancia (Intel ME). En manual: no queda abierta todo el dia.'),
+        (Elegible 'jhi_service' 'Cargador de apps de Intel' 'Carga funciones del chip Intel ME que usan pocos programas. En manual: se abre cuando uno lo pide.'),
+        (Elegible 'WMIRegistrationService' 'Registro de Intel ME' 'Publica datos del chip Intel ME para empresas. En manual: no queda abierto todo el dia.'),
+        (Elegible 'AUEPLauncher' 'Programa de experiencia de AMD' 'Le manda a AMD como usas la PC. En manual: no queda abierto todo el dia.'),
+        (Elegible 'HpTouchpointAnalyticsService' 'Analisis de HP' 'Le manda a HP como usas la PC. En manual: no queda abierto todo el dia.'),
+        (Elegible 'SupportAssistAgent' 'SupportAssist de Dell' 'Revisa la PC y busca drivers de Dell. En manual: lo hace cuando abris SupportAssist.'),
+        (Elegible 'DDVDataCollector' 'Recolector de datos de Dell' 'Junta datos de la PC para Dell. En manual: no queda abierto todo el dia.'),
+        (Elegible 'DDVRulesProcessor' 'Reglas de Dell' 'Analiza los datos que junta Dell. En manual: no queda abierto todo el dia.'),
+        (Elegible 'DDVCollectorSvcApi' 'Conexion de datos de Dell' 'Pasa los datos entre los programas de Dell. En manual: no queda abierto todo el dia.')
     )
+    # Directivas (opcion gpo): cada una es un grupo de $Directivas (cuarto dato)
+    gpo = @(
+        (Elegible 'exp' 'Explorador precargado' 'Windows 11 deja una ventana del Explorador cargada en la RAM. Sin eso, la primera que abras puede tardar un instante mas.'),
+        (Elegible 'ram' 'Analisis de memoria de los juegos' 'Windows revisa la memoria de los juegos y programas que usan mucha y arma un informe. Sin eso, no lo hace.'),
+        (Elegible 'trz' 'Trazas de arranque y apagado' 'Windows graba que pasa en cada arranque, apagado y suspension. Sin eso, no avisa que programa los hace lentos.'),
+        (Elegible 'ait' 'Telemetria de programas' 'Windows anota que programas abris y como los usas. Sin eso, no lo anota.'),
+        (Elegible 'api' 'Seguimiento de instaladores' 'Windows 11 anota que funciones y archivos usa cada programa y que cambia cada instalador. Sin eso, no lo anota.'),
+        (Elegible 'uar' 'Grabacion de acciones' 'La herramienta que graba tus pasos con capturas para mostrarle un problema a otro. Sin eso, no se puede usar.'),
+        (Elegible 'cei' 'Programa de mejora de Windows' 'Le manda a Microsoft datos de como usas Windows. Sin eso, no los manda.'),
+        (Elegible 'dia' 'Diagnostico programado' 'Windows busca problemas solo cada tanto. Sin eso, los solucionadores los abris vos.'),
+        (Elegible 'voz' 'Despertar por voz' 'Apps que escuchan el microfono esperando una palabra. Sin eso, no podes despertar un asistente hablandole.'),
+        (Elegible 'mvz' 'Modelos de voz' 'Windows baja solo modelos para entender y leer voz. Sin eso, quedan los que ya tenes.'),
+        (Elegible 'fue' 'Fuentes de internet' 'Windows baja letras cuando un documento las pide. Sin eso, algun documento puede verse con otra letra.'),
+        (Elegible 'bat' 'Indexar a bateria' 'La notebook ordena tus archivos para buscarlos aunque no este enchufada. Sin eso, lo hace recien al enchufarla.')
+    )
+    gpodir = $Directivas
     # Grabaciones de fondo (opcion trz): la app arma con esto el chequeo de estado
     trz = $TrazasFondo
     # Seguros: marcados de entrada. Extremos: desmarcados de entrada, se pierde una funcion. Ninguno es de Windows Hello ni del PIN
@@ -416,6 +449,19 @@ function Svc-Devolver([string]$n) {
     Svc $n $modo $ini
     if ($modo -ne 'demand') { Svc-Arrancar $n }
     if ($reg) { Set-Content -LiteralPath $f -Value @(Get-Content -LiteralPath $f | Where-Object { $_ -notlike ($n + '|*') }) }
+}
+
+# Servicios a pedido (opcion sma): como arrancaba cada uno antes de pasarlo a manual (nombre|auto o delayed-auto)
+function Pedido-Archivo { return (Join-Path $env:ProgramData 'Brio\svc_pedido.txt') }
+# Devuelve uno a como arrancaba. Si no lo paso Brio, o despues lo cambiaste vos (apagado o automatico), no se toca
+function Pedido-Devolver([string]$n) {
+    $f = Pedido-Archivo
+    $l = @(Get-Content -LiteralPath $f -ErrorAction SilentlyContinue)
+    $reg = @($l | Where-Object { $_ -like ($n + '|*') })[0]
+    if (-not $reg) { return }
+    $p = Svc-Inicio $n
+    if ($p -and ([int]$p.Start -eq 3)) { Svc $n $(if (($reg -split '\|')[1] -eq 'delayed-auto') { 'delayed-auto' } else { 'auto' }) '2' }
+    Set-Content -LiteralPath $f -Value @($l | Where-Object { $_ -notlike ($n + '|*') })
 }
 
 # Lista de servicios para una opcion: lo elegido en el submenu o, sin submenu, los de siempre (en notebook sin wifi, sensores ni biometria)
@@ -3606,14 +3652,14 @@ $ListaOpciones = @(
     @{
         Id = 'sma'; Seccion = 'SERVICIOS Y FUNCIONES QUE CASI NADIE USA'
         Q = '- Desea que los servicios arranquen solo cuando hacen falta? (Inicio manual en vez de quedar abiertos todo el dia; no toca seguridad, antitrampas, red ni audio)'
-        Hace = 'pasa de inicio automatico a manual los servicios que no hace falta tener abiertos todo el dia: el contador de uso de datos, el de almacenamiento, la reproduccion automatica, la VPN de Windows, las descargas de fondo y, si los tenes, los actualizadores y la telemetria de Adobe, Origin, Intel, AMD, HP y Dell. Windows o el programa los prende solo cuando los necesita. No apaga ninguno y no toca la seguridad, los antitrampas, la red, el audio ni los drivers.'
+        Hace = 'pasa de inicio automatico a manual los servicios que elijas en una lista, de los que no hace falta tener abiertos todo el dia: el contador de uso de datos, el de almacenamiento, la reproduccion automatica, la VPN de Windows y, si los tenes, los actualizadores y la telemetria de Adobe, Origin, Intel, AMD, HP y Dell. Windows o el programa los prende solo cuando los necesita. En la misma lista podes devolver uno solo. No apaga ninguno y no toca la seguridad, los antitrampas, la red, el audio ni los drivers.'
         Favor = 'menos procesos y menos RAM desde que prendes la PC, sin perder ninguna funcion.'
         Contra = 'al enchufar un pendrive puede no salir el cartel que pregunta que hacer (lo abris desde el Explorador), y Configuracion cuenta los datos usados solo mientras ese servicio esta abierto.'
         S = {
             Opt-Ini 'Servicios a pedido'
-            $f = Join-Path $env:ProgramData 'Brio\svc_pedido.txt'
+            $f = Pedido-Archivo
             $ya = @(Get-Content -LiteralPath $f -ErrorAction SilentlyContinue)
-            foreach ($n in $Elegibles.sma) {
+            foreach ($n in (Svc-Lista 'sma')) {
                 $p = Svc-Inicio $n
                 # Solo los que hoy son automaticos: uno apagado o manual queda como esta
                 if ((-not $p) -or ([int]$p.Start -ne 2)) { continue }
@@ -3622,22 +3668,18 @@ $ListaOpciones = @(
                     Add-Content -LiteralPath $f -Value ($n + '|' + $(if ($p.PSObject.Properties['DelayedAutostart'] -and ([int]$p.DelayedAutostart -eq 1)) { 'delayed-auto' } else { 'auto' }))
                 }
                 Svc $n 'demand' '3'
-                # La VPN y las descargas no se cortan ahora: quedan para el proximo arranque
-                if ($n -notin 'RasMan', 'BITS') { Svc-Parar $n }
+                # La VPN no se corta ahora: queda para el proximo arranque
+                if ($n -ne 'RasMan') { Svc-Parar $n }
             }
+            # Los que se marcaron en la lista para que vuelvan a arrancar con la PC
+            $on = Elegidos 'smaon'
+            if ($null -ne $on) { foreach ($n in @($on)) { Pedido-Devolver $n } }
             Opt-Fin 'Servicios a pedido: arrancan solo cuando hacen falta'
         }
         R = {
             Opt-Ini 'Servicios a pedido (restaurar)'
-            $f = Join-Path $env:ProgramData 'Brio\svc_pedido.txt'
-            foreach ($l in @(Get-Content -LiteralPath $f -ErrorAction SilentlyContinue)) {
-                $q = ([string]$l) -split '\|'; if ($Elegibles.sma -notcontains $q[0]) { continue }
-                $p = Svc-Inicio $q[0]
-                # Si despues lo cambiaste vos (apagado o automatico), no se toca
-                if ((-not $p) -or ([int]$p.Start -ne 3)) { continue }
-                Svc $q[0] $(if ($q[1] -eq 'delayed-auto') { 'delayed-auto' } else { 'auto' }) '2'
-            }
-            Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue
+            foreach ($e in @($Elegibles.sma)) { Pedido-Devolver $e.Id }
+            Remove-Item -LiteralPath (Pedido-Archivo) -Force -ErrorAction SilentlyContinue
             Opt-Fin 'Los servicios vuelven a arrancar con la PC'
         }
     },
@@ -4526,13 +4568,18 @@ $ListaOpciones = @(
     @{
         Id = 'gpo'; Seccion = 'APPS Y PROCESOS EN SEGUNDO PLANO'
         Q = '- Desea sacar trabajo de fondo con las directivas de Windows? (Las de gpedit.msc; anda tambien en Windows Home)'
-        Hace = 'pone las directivas de gpedit.msc (andan tambien en Windows Home) que apagan trabajo de fondo: la telemetria y el seguimiento de los programas que instalas y abris, la ventana del Explorador que Windows 11 deja cargada de antemano en la RAM, el analisis de la memoria de los juegos que usan mucha, las trazas que Windows graba en cada arranque, apagado y suspension, el mantenimiento programado de diagnosticos, las apps que escuchan el microfono esperando una palabra clave, la descarga de modelos de voz y de fuentes, y el indexado de archivos cuando la notebook esta a bateria.'
+        Hace = 'pone o quita las directivas de gpedit.msc (andan tambien en Windows Home) que elijas en una lista, todas de las que apagan trabajo de fondo: la telemetria y el seguimiento de los programas que instalas y abris, la ventana del Explorador que Windows 11 deja cargada de antemano en la RAM, el analisis de la memoria de los juegos que usan mucha, las trazas que Windows graba en cada arranque, apagado y suspension, el mantenimiento programado de diagnosticos, las apps que escuchan el microfono esperando una palabra clave, la descarga de modelos de voz y de fuentes, y el indexado de archivos cuando la notebook esta a bateria.'
         Favor = 'menos RAM, CPU, disco y red de fondo, sobre todo al prender y apagar la PC. No toca el antivirus, las actualizaciones ni las apps.'
         Contra = 'la primera ventana del Explorador puede tardar un instante mas. No podes despertar un asistente hablandole, algun documento puede no encontrar una fuente de internet y la busqueda de archivos se pone al dia recien al enchufar la notebook.'
         S = {
             Opt-Ini 'Directivas que sacan trabajo de fondo'
-            foreach ($x in $Directivas) { Reg-Set $x[0] $x[1] 'REG_DWORD' $x[2] }
-            Opt-Fin 'Directivas puestas'
+            # Sin lista (perfiles o consola) van todas. gpoon = las que marcaste para quitar
+            $sel = Elegidos 'gpo'; $on = Elegidos 'gpoon'
+            foreach ($x in $Directivas) {
+                if (($null -ne $on) -and ($on -contains $x[3])) { Reg-Del $x[0] $x[1] }
+                elseif (($null -eq $sel) -or ($sel -contains $x[3])) { Reg-Set $x[0] $x[1] 'REG_DWORD' $x[2] }
+            }
+            Opt-Fin 'Directivas de Windows al dia'
         }
         R = {
             Opt-Ini 'Directivas que sacan trabajo de fondo (restaurar)'
@@ -4543,7 +4590,7 @@ $ListaOpciones = @(
     @{
         Id = 'trz'; Seccion = 'APPS Y PROCESOS EN SEGUNDO PLANO'
         Q = '- Desea apagar las grabaciones de fondo de Windows? (Libera RAM del nucleo que Windows reserva en cada arranque; pide reiniciar)'
-        Hace = 'apaga grabaciones de diagnostico que Windows arranca solo cada vez que prendes la PC y que guardan datos en la RAM: las de telemetria (siguen grabando aunque el servicio de telemetria este apagado), las de red, WiFi, Bluetooth y Escritorio remoto. Tambien apaga el contador de datos usados por cada programa (Ndu). No toca las del antivirus ni el Visor de eventos.'
+        Hace = 'apaga grabaciones de diagnostico que Windows arranca solo cada vez que prendes la PC y que guardan datos en la RAM: las de telemetria (siguen grabando aunque el servicio de telemetria este apagado), las de red, WiFi y Escritorio remoto. Tambien apaga el contador de datos usados por cada programa (Ndu). No toca las del antivirus ni el Visor de eventos.'
         Favor = 'libera RAM del nucleo, que Windows no puede mandar al disco: unos 55 MB medidos en una PC con Windows 11 (en la tuya puede ser mas o menos).'
         Contra = 'Configuracion y el Administrador de tareas dejan de contar los datos que uso cada programa, y si falla el WiFi los informes de Windows traen menos detalle. Se aplica al reiniciar.'
         S = {

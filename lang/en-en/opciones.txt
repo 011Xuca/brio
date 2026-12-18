@@ -183,7 +183,7 @@ Contra: you can't send faxes from Windows, offline maps don't update and Windows
 
 [Debloat sma]
 Titulo: Services on demand (manual start)
-Hace: switches from automatic to manual start the services that don't need to stay open all day: the data usage counter, storage, AutoPlay, the Windows VPN, background downloads and, if you have them, the updaters and telemetry from Adobe, Origin, Intel, AMD, HP and Dell. Windows or the program starts them on its own when it needs them. It doesn't turn any of them off and doesn't touch security, anti-cheats, network, audio or drivers.
+Hace: switches from automatic to manual start the services you choose in a list, among those that don't need to stay open all day: the data usage counter, storage, AutoPlay, the Windows VPN and, if you have them, the updaters and telemetry from Adobe, Origin, Intel, AMD, HP and Dell. Windows or the program starts them on its own when it needs them. In the same list you can switch a single one back. It doesn't turn any of them off and doesn't touch security, anti-cheats, network, audio or drivers.
 Favor: fewer processes and less RAM from the moment you turn on the PC, without losing any feature.
 Contra: when you plug in a USB drive, the prompt asking what to do may not appear (open it from File Explorer), and Settings only counts data usage while that service is open.
 
@@ -201,7 +201,7 @@ Contra: Game Pass, Minecraft (Bedrock and the Launcher), Store games with cloud 
 
 [Debloat trz]
 Titulo: Turn off background recordings
-Hace: turns off diagnostic recordings Windows starts on its own every time you turn on the PC and that keep data in RAM: the telemetry ones (they keep recording even with the telemetry service off) and the network, WiFi, Bluetooth and Remote Desktop ones. It also turns off the counter of data used by each program (Ndu). It doesn't touch the antivirus ones or the Event Viewer.
+Hace: turns off diagnostic recordings Windows starts on its own every time you turn on the PC and that keep data in RAM: the telemetry ones (they keep recording even with the telemetry service off) and the network, WiFi and Remote Desktop ones. It also turns off the counter of data used by each program (Ndu). It doesn't touch the antivirus ones or the Event Viewer.
 Favor: frees kernel RAM, which Windows can't move to the disk: about 55 MB measured on a Windows 11 PC (yours may be more or less).
 Contra: Settings and Task Manager stop counting the data each program used, and if the WiFi fails, Windows reports have less detail. Applies on restart.
 
@@ -634,7 +634,7 @@ Contra: Windows stops doing that automatic maintenance. It doesn't touch Windows
 
 [Debloat gpo]
 Titulo: Policies that lighten Windows
-Hace: sets the gpedit.msc policies (they also work on Windows Home) that turn off background work: telemetry and tracking of the programs you install and open, the File Explorer window Windows 11 keeps preloaded in RAM, the memory analysis of games that use a lot of it, the traces Windows records on every startup, shutdown and sleep, scheduled diagnostic maintenance, apps listening to the microphone for a wake word, downloading speech models and fonts, and indexing files while the laptop is on battery.
+Hace: sets or removes the gpedit.msc policies (they also work on Windows Home) you choose in a list, all of them ones that turn off background work: telemetry and tracking of the programs you install and open, the File Explorer window Windows 11 keeps preloaded in RAM, the memory analysis of games that use a lot of it, the traces Windows records on every startup, shutdown and sleep, scheduled diagnostic maintenance, apps listening to the microphone for a wake word, downloading speech models and fonts, and indexing files while the laptop is on battery.
 Favor: less RAM and less background CPU, disk and network use, especially when turning the PC on and off. It doesn't touch the antivirus, updates or apps.
 Contra: the first File Explorer window may take an instant longer. You can't wake an assistant by voice, a document may not find an online font, and on a laptop file search only catches up once it's plugged in.
 

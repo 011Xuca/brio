@@ -5980,3 +5980,169 @@ es: El antivirus sigue encendido: primero apaga la Proteccion contra alteracione
 en: The antivirus is still on: first turn off Tamper Protection in Windows Security and apply again.
 es: Windows volvio a prender o sumo alguna grabacion de fondo: la apaga de nuevo.
 en: Windows turned a background recording back on or added one: this turns it off again.
+
+# Listas de Servicios a pedido y Directivas que alivianan Windows
+es: Uso de datos
+en: Data usage
+es: Cuenta cuantos datos usa cada red. En manual: Configuracion los cuenta solo mientras este servicio esta abierto.
+en: Counts how much data each network uses. On manual: Settings only counts it while this service is open.
+es: Almacenamiento
+en: Storage
+es: Maneja los discos externos y el espacio desde Configuracion. En manual: Windows lo abre cuando lo necesita.
+en: Handles external drives and storage space from Settings. On manual: Windows opens it when needed.
+es: Reproduccion automatica
+en: AutoPlay
+es: El cartel que pregunta que hacer al enchufar un pendrive. En manual: puede no salir, y lo abris desde el Explorador.
+en: The prompt asking what to do when you plug in a USB drive. On manual: it may not appear, and you open the drive from File Explorer.
+es: VPN de Windows
+en: Windows VPN
+es: Las conexiones VPN que creas desde Configuracion. En manual: se abre cuando te conectas.
+en: The VPN connections you create in Settings. On manual: it opens when you connect.
+es: Actualizador de Adobe Reader
+en: Adobe Reader updater
+es: Busca versiones nuevas de Adobe Reader. En manual: las buscas vos desde el programa.
+en: Looks for new versions of Adobe Reader. On manual: you check for them from the program.
+es: Actualizador de Adobe
+en: Adobe updater
+es: Busca versiones nuevas de los programas de Adobe. En manual: se actualizan al abrir Creative Cloud.
+en: Looks for new versions of Adobe programs. On manual: they update when you open Creative Cloud.
+es: Ayudante web de Origin
+en: Origin web helper
+es: Une las paginas web con Origin, el programa viejo de EA. En manual: no queda abierto todo el dia.
+en: Connects web pages with Origin, EA's old program. On manual: it doesn't stay open all day.
+es: Informe de uso de Intel
+en: Intel usage report
+es: Le manda a Intel como usas la PC. En manual: no queda abierto todo el dia.
+en: Sends Intel how you use the PC. On manual: it doesn't stay open all day.
+es: Medicion de energia de Intel
+en: Intel energy measurement
+es: Parte del informe de uso de Intel. En manual: no queda abierto todo el dia.
+en: Part of the Intel usage report. On manual: it doesn't stay open all day.
+es: Administracion remota de Intel
+en: Intel remote management
+es: La usan empresas para manejar la PC a distancia (Intel ME). En manual: no queda abierta todo el dia.
+en: Used by companies to manage the PC remotely (Intel ME). On manual: it doesn't stay open all day.
+es: Cargador de apps de Intel
+en: Intel app loader
+es: Carga funciones del chip Intel ME que usan pocos programas. En manual: se abre cuando uno lo pide.
+en: Loads Intel ME chip features that few programs use. On manual: it opens when one asks for it.
+es: Registro de Intel ME
+en: Intel ME registration
+es: Publica datos del chip Intel ME para empresas. En manual: no queda abierto todo el dia.
+en: Publishes Intel ME chip data for companies. On manual: it doesn't stay open all day.
+es: Programa de experiencia de AMD
+en: AMD experience program
+es: Le manda a AMD como usas la PC. En manual: no queda abierto todo el dia.
+en: Sends AMD how you use the PC. On manual: it doesn't stay open all day.
+es: Analisis de HP
+en: HP analytics
+es: Le manda a HP como usas la PC. En manual: no queda abierto todo el dia.
+en: Sends HP how you use the PC. On manual: it doesn't stay open all day.
+es: SupportAssist de Dell
+en: Dell SupportAssist
+es: Revisa la PC y busca drivers de Dell. En manual: lo hace cuando abris SupportAssist.
+en: Checks the PC and looks for Dell drivers. On manual: it does so when you open SupportAssist.
+es: Recolector de datos de Dell
+en: Dell data collector
+es: Junta datos de la PC para Dell. En manual: no queda abierto todo el dia.
+en: Collects PC data for Dell. On manual: it doesn't stay open all day.
+es: Reglas de Dell
+en: Dell rules
+es: Analiza los datos que junta Dell. En manual: no queda abierto todo el dia.
+en: Analyzes the data Dell collects. On manual: it doesn't stay open all day.
+es: Conexion de datos de Dell
+en: Dell data connection
+es: Pasa los datos entre los programas de Dell. En manual: no queda abierto todo el dia.
+en: Passes data between Dell programs. On manual: it doesn't stay open all day.
+es: Explorador precargado
+en: Preloaded File Explorer
+es: Windows 11 deja una ventana del Explorador cargada en la RAM. Sin eso, la primera que abras puede tardar un instante mas.
+en: Windows 11 keeps a File Explorer window loaded in RAM. Without it, the first one you open may take an instant longer.
+es: Analisis de memoria de los juegos
+en: Game memory analysis
+es: Windows revisa la memoria de los juegos y programas que usan mucha y arma un informe. Sin eso, no lo hace.
+en: Windows checks the memory of games and programs that use a lot and writes a report. Without it, it doesn't.
+es: Trazas de arranque y apagado
+en: Startup and shutdown traces
+es: Windows graba que pasa en cada arranque, apagado y suspension. Sin eso, no avisa que programa los hace lentos.
+en: Windows records what happens on every startup, shutdown and sleep. Without it, it doesn't tell you which program slows them down.
+es: Telemetria de programas
+en: Program telemetry
+es: Windows anota que programas abris y como los usas. Sin eso, no lo anota.
+en: Windows records which programs you open and how you use them. Without it, it doesn't.
+es: Seguimiento de instaladores
+en: Installer tracking
+es: Windows 11 anota que funciones y archivos usa cada programa y que cambia cada instalador. Sin eso, no lo anota.
+en: Windows 11 records which functions and files each program uses and what each installer changes. Without it, it doesn't.
+es: Grabacion de acciones
+en: Steps Recorder
+es: La herramienta que graba tus pasos con capturas para mostrarle un problema a otro. Sin eso, no se puede usar.
+en: The tool that records your steps with screenshots to show someone a problem. Without it, you can't use it.
+es: Programa de mejora de Windows
+en: Windows improvement program
+es: Le manda a Microsoft datos de como usas Windows. Sin eso, no los manda.
+en: Sends Microsoft data on how you use Windows. Without it, it doesn't.
+es: Diagnostico programado
+en: Scheduled diagnostics
+es: Windows busca problemas solo cada tanto. Sin eso, los solucionadores los abris vos.
+en: Windows looks for problems on its own every so often. Without it, you open the troubleshooters yourself.
+es: Despertar por voz
+en: Voice activation
+es: Apps que escuchan el microfono esperando una palabra. Sin eso, no podes despertar un asistente hablandole.
+en: Apps that listen to the microphone for a wake word. Without it, you can't wake an assistant by voice.
+es: Modelos de voz
+en: Speech models
+es: Windows baja solo modelos para entender y leer voz. Sin eso, quedan los que ya tenes.
+en: Windows downloads models to understand and read speech on its own. Without it, you keep the ones you have.
+es: Fuentes de internet
+en: Online fonts
+es: Windows baja letras cuando un documento las pide. Sin eso, algun documento puede verse con otra letra.
+en: Windows downloads fonts when a document asks for them. Without it, a document may show a different font.
+es: Indexar a bateria
+en: Indexing on battery
+es: La notebook ordena tus archivos para buscarlos aunque no este enchufada. Sin eso, lo hace recien al enchufarla.
+en: The laptop indexes your files for search even when unplugged. Without it, it only does so once plugged in.
+es: a pedido
+en: on demand
+es: Ninguno de la lista arranca con la PC.
+en: None of the ones in the list start with the PC.
+es: Todo lo de la lista ya esta apagado.
+en: Everything in the list is already off.
+es: Arrancan con la PC (marca para pasarlos a manual)
+en: Start with the PC (check to switch them to manual)
+es: Ya a pedido (marca para que vuelvan a arrancar con la PC)
+en: Already on demand (check to make them start with the PC again)
+es: Ya no arrancan con la PC
+en: No longer start with the PC
+es: Prendidos (marca para apagarlos)
+en: On (check to turn them off)
+es: Arranca con la PC
+en: Starts with the PC
+es: A pedido
+en: On demand
+es: Vuelve a arrancar con la PC
+en: Starts with the PC again
+es: Ya estaba en manual
+en: Was already on manual
+es: Prendido
+en: On
+es: Servicios a pedido (inicio manual)
+en: Services on demand (manual start)
+es: Directivas que alivianan Windows
+en: Policies that lighten Windows
+es: Marca los servicios que NO queres que arranquen con la PC: pasan a manual y Windows o su programa los abre cuando hacen falta. Los que ya pasaste salen en gris: marcalos para que vuelvan a arrancar con la PC. No se apaga ninguno.
+en: Check the services you do NOT want to start with the PC: they switch to manual and Windows or their program opens them when needed. The ones you already switched show in gray: check them to make them start with the PC again. None is turned off.
+es: Cosas que Windows hace de fondo y se apagan con una directiva, las mismas de gpedit.msc (andan tambien en Windows Home). Marca las que queres apagar: cada una dice que hace y que perdes. Las que ya estan apagadas salen en gris: marcalas para volver a prenderlas una por una. Ninguna toca el antivirus ni Windows Update.
+en: Things Windows does in the background that a policy turns off, the same ones as in gpedit.msc (they also work on Windows Home). Check the ones you want to turn off: each one says what it does and what you lose. The ones already off show in gray: check them to turn them back on one by one. None touches the antivirus or Windows Update.
+es: Servicios que vuelven a arrancar con la PC
+en: Services that start with the PC again
+es: Servicios que pasan a manual
+en: Services switching to manual
+es: Cada uno vuelve a arrancar como antes de pasarlo a manual.
+en: Each one starts the way it did before switching it to manual.
+es: Se vuelven a prender
+en: Turning back on
+es: Se apagan
+en: Turning off
+es: Lo que se vuelve a prender queda como viene en Windows.
+en: What you turn back on goes back to how Windows ships it.

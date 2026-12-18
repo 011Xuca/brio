@@ -1005,6 +1005,32 @@ function Svc-Conteo([string[]]$seg, [string[]]$ext) {
     if ($total -eq 0) { return $null }
     return @{ Hechas = $hechas; Total = $total; Que = 'apagados'; Celeste = $true; Quedan = $nom.Count; Nombres = $nom; Tip = 'Todos los Seguros ya estan apagados.' }
 }
+# "Servicios a pedido": cuenta los de la lista que existen en esta PC y ya no arrancan con Windows (manual o deshabilitado)
+function Pedido-Conteo([string[]]$ids) {
+    $nom = @(); $total = 0
+    foreach ($s in $ids) {
+        $e = Svc-Estado $s
+        if ($null -eq $e) { continue }
+        $total++
+        if ($e -eq 'act') { $nom += $s }
+    }
+    if ($total -eq 0) { return $null }
+    return @{ Hechas = ($total - $nom.Count); Total = $total; Que = 'a pedido'; Celeste = $true; Quedan = $nom.Count; Nombres = $nom; Tip = 'Ninguno de la lista arranca con la PC.' }
+}
+# Directivas: $dir = 'grupo>clave>valor>dato'. Un grupo esta puesto si estan todas las suyas. Devuelve los grupos que faltan.
+function Directivas-Faltan([string[]]$dir) {
+    $f = @()
+    foreach ($l in $dir) {
+        $q = $l -split '>'
+        if ($f -contains $q[0]) { continue }
+        if ([string](Leer-Reg ($q[1] -replace '^HKLM', 'HKLM:') $q[2]) -ne $q[3]) { $f += $q[0] }
+    }
+    return $f
+}
+function Directivas-Conteo([string[]]$dir, $nombres) {
+    $f = @(Directivas-Faltan $dir)
+    return @{ Hechas = ($nombres.Count - $f.Count); Total = $nombres.Count; Que = 'apagados'; Celeste = $true; Quedan = $f.Count; Nombres = @($f | ForEach-Object { $nombres[$_] }); Tip = 'Todo lo de la lista ya esta apagado.' }
+}
 '@
 . ([scriptblock]::Create($FuncLectura))
 
@@ -1261,7 +1287,7 @@ $Chequeos = @{
         }
         $true
     }
-    'Debloat|gpo'   = { ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppCompat' 'AITEnable') -eq 0) -and ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\ScheduledDiagnostics' 'EnabledExecution') -eq 0) -and ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WDI\{a7a5847a-7511-4e4e-90b1-45ad2a002f51}' 'ScenarioExecutionEnabled') -eq 0) -and ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer' 'DisableFileExplorerPrelaunch') -eq 1) }
+    'Debloat|gpo'   = { (Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\AppCompat' 'AITEnable') -eq 0 }   # se reemplaza mas abajo por el contador de la lista
     'Debloat|fab'   = { ((Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' 'DisableWpbtExecution') -eq 1) -and ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Device Metadata' 'PreventDeviceMetadataFromNetwork') -eq 1) }
     'Debloat|cdp'   = {
         if ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' 'EnableCdp') -ne 0) { return $false }
@@ -1518,9 +1544,14 @@ if ($ex.Count -gt 0) { $Chequeos['Debloat|db'] = [scriptblock]::Create('Apps-Con
 # Contador de "Servicios del Sistema": apagados / todos los que ofrece la lista; "Ya aplicada" (verde) = todos los Seguros apagados
 $ids = @($script:Elegibles.rsv | Where-Object { -not $_.Ext } | ForEach-Object { "'" + $_.Id + "'" })
 $idsX = @($script:Elegibles.rsv | Where-Object { $_.Ext } | ForEach-Object { "'" + $_.Id + "'" })
-# Servicios a pedido: hecho si ninguno de la lista quedo en automatico
-$idsP = @($script:Elegibles.sma | Where-Object { $_ } | ForEach-Object { "'" + $_ + "'" })
-if ($idsP.Count -gt 0) { $Chequeos['Debloat|sma'] = [scriptblock]::Create('foreach ($n in ' + ($idsP -join ',') + ') { if ((Leer-Svc $n) -eq 2) { return $false } }; return $true') }
+# Servicios a pedido: "N/M a pedido". Hecho si ninguno de la lista quedo en automatico
+$idsP = @($script:Elegibles.sma | Where-Object { $_ } | ForEach-Object { "'" + $_.Id + "'" })
+if ($idsP.Count -gt 0) { $Chequeos['Debloat|sma'] = [scriptblock]::Create('Pedido-Conteo @(' + ($idsP -join ',') + ')') }
+# Directivas: "N/M apagados", por grupo
+$script:DirLista = @($script:Elegibles.gpodir | Where-Object { $_ } | ForEach-Object { $_[3] + '>' + $_[0] + '>' + $_[1] + '>' + $_[2] })
+if ($script:DirLista.Count -gt 0) {
+    $Chequeos['Debloat|gpo'] = [scriptblock]::Create('Directivas-Conteo @(' + ((@($script:DirLista | ForEach-Object { "'" + $_ + "'" })) -join ',') + ') @{' + ((@($script:Elegibles.gpo | ForEach-Object { "'" + $_.Id + "'='" + $_.Nombre + "'" })) -join ';') + '}')
+}
 # Grabaciones de fondo: hecho si Ndu esta apagado y ninguna de la lista arranca con Windows. Si Windows sumo una despues, sale "Desactualizada"
 $idsT = @($script:Elegibles.trz | Where-Object { $_ } | ForEach-Object { "'" + $_ + "'" })
 if ($idsT.Count -gt 0) {
@@ -3035,7 +3066,7 @@ function Elegir-Lista([string]$titulo, [string]$mensaje, $items, [string]$ayudaE
     $script:IconosPend = New-Object System.Collections.Queue
     if ($columnas) {
         # Secciones con titulo (fila completa); dentro de cada una, columnas que se llenan de arriba hacia abajo
-        $secs = @(@('pend', 'Pendientes (se pueden borrar)', '#81C995'), @('opc', 'Opcionales (borralas solo si usas otra cosa)', '#60A5FA'), @('prot', 'Protegidas por Windows (se pueden borrar con cuidado)', '#E5B567'), @('hecha', 'Ya borradas', '#9AA0A6'), @('noinst', 'Ya no estan en tu PC (cuentan en el contador)', '#9AA0A6'), @('seg', 'Seguros de apagar', '#81C995'), @('ext', 'Extremos (se pierde una funcion)', '#E5B567'), @('apag', 'Apagados (marca para volver a prender)', '#9AA0A6'))
+        $secs = @(@('pend', 'Pendientes (se pueden borrar)', '#81C995'), @('opc', 'Opcionales (borralas solo si usas otra cosa)', '#60A5FA'), @('prot', 'Protegidas por Windows (se pueden borrar con cuidado)', '#E5B567'), @('hecha', 'Ya borradas', '#9AA0A6'), @('noinst', 'Ya no estan en tu PC (cuentan en el contador)', '#9AA0A6'), @('seg', 'Seguros de apagar', '#81C995'), @('ext', 'Extremos (se pierde una funcion)', '#E5B567'), @('sin', 'Prendidos (marca para apagarlos)', '#81C995'), @('apag', 'Apagados (marca para volver a prender)', '#9AA0A6'), @('aut', 'Arrancan con la PC (marca para pasarlos a manual)', '#81C995'), @('ped', 'Ya a pedido (marca para que vuelvan a arrancar con la PC)', '#9AA0A6'), @('otro', 'Ya no arrancan con la PC', '#9AA0A6'))
         foreach ($sc in $secs) {
             $grp = @($items | Where-Object { $_.Seccion -eq $sc[0] })
             if ($grp.Count -eq 0) { continue }
@@ -3110,7 +3141,7 @@ function Lista-Agregar([string]$nombre, $procs, [bool]$marcado, $it = $null) {
         if ($it.PSObject.Properties['Enc'] -and $it.Enc) {
             # Ya apagado, se puede marcar para volver a prenderlo: tenue hasta marcarlo, y la etiqueta cambia
             $cb.Uid = 'enc'; $cb.Opacity = 0.6
-            $reEnc = $re; $txtOff = (Con-Enie $it.Etiqueta); $colOff = $it.EtiColor; $txtOn = (Con-Enie 'Volver a prender')
+            $reEnc = $re; $txtOff = (Con-Enie $it.Etiqueta); $colOff = $it.EtiColor; $txtOn = (Con-Enie $(if ($it.PSObject.Properties['EncOn'] -and $it.EncOn) { $it.EncOn } else { 'Volver a prender' }))
             $cb.Add_Checked({ $cb.Opacity = 1; $reEnc.Text = '  ' + $txtOn; $reEnc.Foreground = (Pincel (Tema-Letra '#81C995')) }.GetNewClosure())
             $cb.Add_Unchecked({ $cb.Opacity = 0.6; $reEnc.Text = '  ' + $txtOff; $reEnc.Foreground = (Pincel (Tema-Letra $colOff)) }.GetNewClosure())
         }
@@ -8489,7 +8520,7 @@ $ModFondo = @{ 'Gaming|tr' = 'timer'; 'Gaming|ram' = 'ram'; 'Gaming|afi' = 'afin
 function Viejas-Solas($viejas) {
     return @($viejas | Where-Object {
         ($_ -like 'Debloat|*' -or $_ -like 'Gaming|*') -and (-not $script:DrvFalta.ContainsKey($_)) -and (-not $script:NoDisp.ContainsKey($_)) -and
-        (-not $SinVuelta.Contains($_)) -and ($_ -notin 'Debloat|ini', 'Debloat|db', 'Debloat|rsv', 'Debloat|dold', 'Debloat|dball')
+        (-not $SinVuelta.Contains($_)) -and ($_ -notin 'Debloat|ini', 'Debloat|db', 'Debloat|gpo', 'Debloat|sma', 'Debloat|rsv', 'Debloat|dold', 'Debloat|dball')
     })
 }
 
@@ -9510,7 +9541,7 @@ function Items-Submenu([string]$id) {
     $its = New-Object System.Collections.Generic.List[object]
     $nb = [bool]$script:EsNotebook
     function Item($idx, $nombre, $desc, $marcado, $icono, $img, $eti, $col, $prot) {
-        [pscustomobject]@{ Nombre = $nombre; Procs = @([string]$idx); Marcado = [bool]$marcado; Desc = $desc; Icono = $icono; Img = $img; Etiqueta = $eti; EtiColor = $col; Prot = [bool]$prot; Clave = ''; Loc = ''; Exe = ''; Hecha = $false; Seccion = 'pend'; Tip = ''; Aviso = ''; Cel = ''; Enc = $false; Uso = ''; UsoColor = '' }
+        [pscustomobject]@{ Nombre = $nombre; Procs = @([string]$idx); Marcado = [bool]$marcado; Desc = $desc; Icono = $icono; Img = $img; Etiqueta = $eti; EtiColor = $col; Prot = [bool]$prot; Clave = ''; Loc = ''; Exe = ''; Hecha = $false; Seccion = 'pend'; Tip = ''; Aviso = ''; Cel = ''; Enc = $false; EncOn = ''; Uso = ''; UsoColor = '' }
     }
     # Cuanto se usa hoy (Servicios del Sistema y Apps del Sistema), en palabras simples. Verde: casi nadie lo extrana;
     # azul: depende de vos; amarillo: lo usa mucha gente o Windows mismo. Sale como una linea de color arriba de la explicacion.
@@ -9631,6 +9662,30 @@ function Items-Submenu([string]$id) {
             }
             foreach ($x in $dis) { $its.Add($x) }
         }
+        'sma' {
+            # Automatico: se puede pasar a manual. Los que paso Brio: se pueden devolver. Los demas (manual o apagados por otro): solo se muestran
+            $ped = @(Get-Content -LiteralPath (Join-Path $env:ProgramData 'Brio\svc_pedido.txt') -ErrorAction SilentlyContinue | ForEach-Object { ([string]$_ -split '\|')[0] })
+            foreach ($e in @($script:Elegibles.sma)) {
+                $est = Svc-Estado $e.Id
+                if ($null -eq $est) { continue }
+                if ($est -eq 'act') { $x = Item $its.Count $e.Nombre $e.Desc $true 0xE713 $null 'Arranca con la PC' '#81C995' $false; $x.Seccion = 'aut' }
+                elseif (($est -eq 'man') -and ($ped -contains $e.Id)) { $x = Item $its.Count $e.Nombre $e.Desc $false 0xE713 $null 'A pedido' '#9AA0A6' $false; $x.Seccion = 'ped'; $x.Enc = $true; $x.EncOn = 'Vuelve a arrancar con la PC' }
+                else { $x = Item $its.Count $e.Nombre $e.Desc $false 0xE713 $null $(if ($est -eq 'dis') { 'Apagado' } else { 'Ya estaba en manual' }) '#9AA0A6' $false; $x.Seccion = 'otro'; $x.Hecha = $true }
+                $x.Tip = '(' + $e.Id + ')'; $x.Clave = $e.Id
+                $its.Add($x)
+            }
+        }
+        'gpo' {
+            $falta = @(Directivas-Faltan $script:DirLista)
+            foreach ($e in @($script:Elegibles.gpo)) {
+                if ($falta -contains $e.Id) { $x = Item $its.Count $e.Nombre $e.Desc $true 0xE713 $null 'Prendido' '#81C995' $false; $x.Seccion = 'sin' }
+                else { $x = Item $its.Count $e.Nombre $e.Desc $false 0xE713 $null 'Apagado' '#9AA0A6' $false; $x.Seccion = 'apag'; $x.Enc = $true }
+                # Nombre de cada directiva en el registro, para el que la quiera buscar
+                $x.Tip = '(' + (@($script:Elegibles.gpodir | Where-Object { $_[3] -eq $e.Id } | ForEach-Object { $_[1] } | Select-Object -Unique) -join ', ') + ')'
+                $x.Clave = $e.Id
+                $its.Add($x)
+            }
+        }
         'dold' {
             foreach ($e in @($script:Elegibles.dold)) { $x = Item $its.Count $e.Nombre $e.Desc $true 0xE74D $null '' '' $false; $x.Clave = $e.Id; $its.Add($x) }
         }
@@ -9649,8 +9704,16 @@ $TextosSubmenu = @{
     ini   = @('Limpiar arranque', 'Marca los programas que NO queres que se abran solos al prender la PC. Se apagan igual que desde el Administrador de tareas: se vuelven a prender con Restablecer. Los de drivers y perifericos (audio, mouse, RGB) mejor dejalos.')
     db    = @('Apps del Sistema', 'Marca las apps del sistema que queres borrar. Las opcionales (Bloc de notas, Fotos, el reproductor y otras) vienen sin marcar. Las protegidas por Windows (Edge, Bing, Cross-device, Widgets, Copilot y otras opcionales) llevan un icono de alerta: se borran a la fuerza y no se revierten facil, y la app te avisa antes de aplicar. Las que ya se borraron salen en gris, las que ya no estan en tu PC (las borraste antes, con Brio o sin el) van aparte en "Ya no estan en tu PC" y SI cuentan en el contador, y las que Windows termina de quitar al reiniciar dicen "Se quita al reiniciar".')
     rsv   = @('Servicios del Sistema', 'Cada servicio muestra su estado: Activo, Manual (Windows lo inicia si hace falta) o Apagado. Marca los que queres apagar: los Seguros vienen marcados; los Extremos (con alerta) los marcas vos y cada uno dice que se pierde. Un servicio en Manual o Activo NO esta apagado hasta que lo apagues aca. Los Apagados salen en gris: marcalos para volver a prenderlos uno por uno. Ninguno toca Windows Hello ni el PIN.')
+    sma   = @('Servicios a pedido (inicio manual)', 'Marca los servicios que NO queres que arranquen con la PC: pasan a manual y Windows o su programa los abre cuando hacen falta. Los que ya pasaste salen en gris: marcalos para que vuelvan a arrancar con la PC. No se apaga ninguno.')
+    gpo   = @('Directivas que alivianan Windows', 'Cosas que Windows hace de fondo y se apagan con una directiva, las mismas de gpedit.msc (andan tambien en Windows Home). Marca las que queres apagar: cada una dice que hace y que perdes. Las que ya estan apagadas salen en gris: marcalas para volver a prenderlas una por una. Ninguna toca el antivirus ni Windows Update.')
     dold  = @('Borrar apps antiguas', 'Marca las apps antiguas que queres BORRAR. Lo que dejes sin marcar se queda.')
     dball = @('Borrar apps modernas', 'Marca las apps modernas que queres BORRAR. Lo que dejes sin marcar se queda.')
+}
+# Lo que se marca para deshacer desde la lista: titulo, que vuelve, que se aplica y que pasa al confirmar
+$TextosVolver = @{
+    rsv = @('Servicios del Sistema', 'Servicios a prender', 'Servicios a apagar', 'Cada uno vuelve a como estaba antes de apagarlo (o a como lo deja Windows).')
+    sma = @('Servicios a pedido (inicio manual)', 'Servicios que vuelven a arrancar con la PC', 'Servicios que pasan a manual', 'Cada uno vuelve a arrancar como antes de pasarlo a manual.')
+    gpo = @('Directivas que alivianan Windows', 'Se vuelven a prender', 'Se apagan', 'Lo que se vuelve a prender queda como viene en Windows.')
 }
 # Devuelve @{ Valor = ids elegidos separados con tab; Prot = nombres protegidos elegidos } o $null si cancelaste.
 function Submenu-Opcion([string]$id) {
@@ -9660,11 +9723,11 @@ function Submenu-Opcion([string]$id) {
     $txd = $tx[1]
     # Avisa si una version vieja de Brio dejo apagado el servicio de biometria (Windows Hello huella/cara)
     if (($id -eq 'rsv') -and ((Leer-Svc 'WbioSrvc') -eq 4)) { $txd += "`n`n" + 'Atencion: Windows Hello (huella y cara) esta apagado por una version anterior de Brio. Restablecer esta opcion lo devuelve.' }
-    $r = Elegir-Lista (Con-Enie $tx[0]) (Con-Enie $txd) $its '' $null $true (@('db', 'rsv') -contains $id)
+    $r = Elegir-Lista (Con-Enie $tx[0]) (Con-Enie $txd) $its '' $null $true (@('db', 'rsv', 'sma', 'gpo') -contains $id)
     if ($null -eq $r) { return $null }
     $idx = @(([string]$r -split ',') | Where-Object { $_ -match '^\d+$' } | ForEach-Object { [int]$_ })
     $sel = @($idx | ForEach-Object { $its[$_] })
-    return @{ Valor = (@($sel | Where-Object { -not $_.Enc } | ForEach-Object { $_.Clave }) -join "`t"); On = @($sel | Where-Object { $_.Enc } | ForEach-Object { $_.Clave }); Prot = @($sel | Where-Object { $_.Prot } | ForEach-Object { $_.Nombre }); ProtIds = @($sel | Where-Object { $_.Prot } | ForEach-Object { $_.Clave }); Av = @($sel | Where-Object { $_.Aviso }); Cel = @($sel | Where-Object { $_.Cel -and (-not $_.Enc) }) }
+    return @{ Valor = (@($sel | Where-Object { -not $_.Enc } | ForEach-Object { $_.Clave }) -join "`t"); On = @($sel | Where-Object { $_.Enc } | ForEach-Object { $_.Clave }); OnNom = @($sel | Where-Object { $_.Enc } | ForEach-Object { Con-Enie $_.Nombre }); Prot = @($sel | Where-Object { $_.Prot } | ForEach-Object { $_.Nombre }); ProtIds = @($sel | Where-Object { $_.Prot } | ForEach-Object { $_.Clave }); Av = @($sel | Where-Object { $_.Aviso }); Cel = @($sel | Where-Object { $_.Cel -and (-not $_.Enc) }) }
 }
 
 # ------------------------------------------------------------
@@ -9934,7 +9997,7 @@ function Aplicar-Seleccion([string]$perfil = '') {
     if (-not $perfil) {
         # Submenus en cadena: uno por cada opcion con lista. Cancelar uno solo desmarca esa opcion y sigue con el resto.
         $prot = @(); $protIds = @(); $avSvc = @(); $celSub = @()
-        foreach ($sid in 'ini', 'db', 'rsv', 'dold', 'dball') {
+        foreach ($sid in 'ini', 'db', 'gpo', 'sma', 'rsv', 'dold', 'dball') {
             if ($selD -notcontains $sid) { continue }
             $r = Submenu-Opcion $sid
             if (($null -eq $r) -or ((-not $r.Valor) -and (-not $r.On))) {
@@ -9942,10 +10005,11 @@ function Aplicar-Seleccion([string]$perfil = '') {
                 continue
             }
             if ($r.On) {
-                # Servicios que se vuelven a prender: resumen y confirmacion (no hace falta el cartel de 3 botones)
+                # Lo que se deshace desde la lista (prender servicios, quitar directivas): resumen y confirmacion (no hace falta el cartel de 3 botones)
+                $tv = $TextosVolver[$sid]
                 $nOff = @(([string]$r.Valor) -split "`t" | Where-Object { $_ }).Count
-                if (-not (Confirmar 'Servicios del Sistema' ((Con-Enie 'Servicios a prender') + ' (' + @($r.On).Count + '): ' + (@($r.On) -join ', ') + '. ' + (Con-Enie 'Servicios a apagar') + ': ' + $nOff + '.' + "`n`n" + (Con-Enie 'Cada uno vuelve a como estaba antes de apagarlo (o a como lo deja Windows).')) 'Aplicar' '#60A5FA' 'Cancelar')) { $Casillas.Debloat[$sid].IsChecked = $false; continue }
-                $vD['XSEL_rsvon'] = (@($r.On) -join "`t")
+                if (-not (Confirmar $tv[0] ((Con-Enie $tv[1]) + ' (' + @($r.On).Count + '): ' + (@($r.OnNom) -join ', ') + '. ' + (Con-Enie $tv[2]) + ': ' + $nOff + '.' + "`n`n" + (Con-Enie $tv[3])) 'Aplicar' '#60A5FA' 'Cancelar')) { $Casillas.Debloat[$sid].IsChecked = $false; continue }
+                $vD['XSEL_' + $sid + 'on'] = (@($r.On) -join "`t")
             }
             $vD['XSEL_' + $sid] = $(if ($r.Valor) { $r.Valor } else { '-' })
             $prot += $r.Prot; $protIds += $r.ProtIds
