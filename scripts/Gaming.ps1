@@ -3816,31 +3816,47 @@ public static class SpiNative {
         }
     }
 
-    # Antivirus con menos CPU: analisis con tope de 5 % de CPU y prioridad baja (Defender sigue encendido)
+    # Antivirus con menos CPU: analisis con tope de 5 % de CPU y prioridad baja (Defender sigue encendido).
+    # 5 es el minimo que acepta Microsoft (de 5 a 100): 0 no es "nada", es SIN tope, y 1 no es un valor valido.
+    # Los otros dos hacen que el tope valga tambien para los analisis que pedis vos y para los que corren con la PC quieta
+    # (los Defender viejos no los tienen: ahi se ponen los que haya).
     'AV_LIGHT' {
-        $m = Get-MpPreference
-        if ($m.ScanAvgCPULoadFactor -eq 5 -and $m.EnableLowCpuPriority -eq $true) {
-            Log 'OK' 'ya estaba: analisis con tope de CPU de 5 por ciento y prioridad baja'
+        $marca = Join-Path $env:ProgramData 'Brio\antivirus_liviano.txt'
+        $quiero = @{ ScanAvgCPULoadFactor = 5; EnableLowCpuPriority = $true }
+        $hay = (Get-Command Set-MpPreference).Parameters
+        foreach ($n in 'ThrottleForScheduledScanOnly', 'DisableCpuThrottleOnIdleScans') { if ($hay.ContainsKey($n)) { $quiero[$n] = $false } }
+        $faltan = { $m = Get-MpPreference; @($quiero.Keys | Where-Object { $m.$_ -ne $quiero[$_] }) }
+        if (@(& $faltan).Count -eq 0) {
+            Log 'OK' 'ya estaba: todos los analisis con tope de CPU de 5 por ciento y prioridad baja'
             $code = 5
         } else {
-            try { Set-MpPreference -ScanAvgCPULoadFactor 5 -EnableLowCpuPriority $true -ErrorAction Stop }
+            try { Set-MpPreference @quiero -ErrorAction Stop }
             catch { Log 'FALLO' ('Set-MpPreference: ' + $_.Exception.Message); $code = 1 }
-            $m = Get-MpPreference
-            if ($m.ScanAvgCPULoadFactor -eq 5 -and $m.EnableLowCpuPriority -eq $true) { Log 'OK' 'verificado: analisis con tope de CPU de 5 por ciento y prioridad baja' }
-            else { Log 'FALLO' 'no se pudo verificar el limite de CPU del antivirus'; $code = 1 }
+            $f = @(& $faltan)
+            if ($f.Count -eq 0) { Log 'OK' 'verificado: todos los analisis con tope de CPU de 5 por ciento y prioridad baja' }
+            else { Log 'FALLO' ('no se pudo verificar el limite de CPU del antivirus: ' + ($f -join ', ')); $code = 1 }
+        }
+        # Con esta marca la app sabe que es la version nueva (sin ella sale "Desactualizada")
+        if ($code -ne 1) {
+            $dir = Split-Path -Parent $marca
+            if (-not (Test-Path $dir)) { New-Item -Path $dir -ItemType Directory -Force | Out-Null; Proteger-Carpeta $dir }
+            Set-Content -LiteralPath $marca -Value '2'
         }
     }
 
     'AV_LIGHT_R' {
-        $m = Get-MpPreference
-        if ($m.ScanAvgCPULoadFactor -eq 50 -and $m.EnableLowCpuPriority -eq $false) {
+        $quiero = @{ ScanAvgCPULoadFactor = 50; EnableLowCpuPriority = $false }
+        $hay = (Get-Command Set-MpPreference).Parameters
+        foreach ($n in 'ThrottleForScheduledScanOnly', 'DisableCpuThrottleOnIdleScans') { if ($hay.ContainsKey($n)) { $quiero[$n] = $true } }
+        $faltan = { $m = Get-MpPreference; @($quiero.Keys | Where-Object { $m.$_ -ne $quiero[$_] }) }
+        Remove-Item -LiteralPath (Join-Path $env:ProgramData 'Brio\antivirus_liviano.txt') -Force -ErrorAction SilentlyContinue
+        if (@(& $faltan).Count -eq 0) {
             Log 'OK' 'ya estaba: limite de CPU del antivirus original'
             $code = 5
         } else {
-            try { Set-MpPreference -ScanAvgCPULoadFactor 50 -EnableLowCpuPriority $false -ErrorAction Stop }
+            try { Set-MpPreference @quiero -ErrorAction Stop }
             catch { Log 'FALLO' ('Set-MpPreference: ' + $_.Exception.Message); $code = 1 }
-            $m = Get-MpPreference
-            if ($m.ScanAvgCPULoadFactor -eq 50 -and $m.EnableLowCpuPriority -eq $false) { Log 'OK' 'verificado: limite de CPU del antivirus restaurado' }
+            if (@(& $faltan).Count -eq 0) { Log 'OK' 'verificado: limite de CPU del antivirus restaurado' }
             else { Log 'FALLO' 'no se pudo verificar el limite de CPU del antivirus'; $code = 1 }
         }
     }
@@ -4106,34 +4122,36 @@ $ListaOpciones = @(
     @{
         Id = 'ms'; Seccion = 'MOUSE'
         Q = '- Desea mouse competitivo? (Sin aceleracion ni rastro, velocidad media)'
-        Hace = 'saca la aceleracion del mouse y el rastro, y deja la velocidad en el punto medio.'
+        Hace = 'saca la aceleracion del mouse y el rastro, deja la velocidad en el punto medio y hace que Windows reaccione al instante cuando dejas el puntero quieto sobre algo (MouseHoverTime en 10).'
         Favor = 'el mismo movimiento de mano siempre mueve lo mismo: mejor punteria.'
-        Contra = 'en el escritorio el mouse puede sentirse distinto hasta que te acostumbras.'
+        Contra = 'en el escritorio el mouse puede sentirse distinto hasta que te acostumbras, y algunos cartelitos saltan apenas pasas por encima. Eso ultimo no cambia nada en los juegos.'
         S = {
             Opt-Ini 'Mouse competitivo'
             $m = 'HKCU\Control Panel\Mouse'
-            $dif = (Reg-Dif $m 'MouseSensitivity' '10' 'REG_SZ') -or (Reg-Dif $m 'MouseSpeed' '0' 'REG_SZ') -or (Reg-Dif $m 'MouseThreshold1' '0' 'REG_SZ') -or (Reg-Dif $m 'MouseThreshold2' '0' 'REG_SZ')
+            $dif = (Reg-Dif $m 'MouseSensitivity' '10' 'REG_SZ') -or (Reg-Dif $m 'MouseSpeed' '0' 'REG_SZ') -or (Reg-Dif $m 'MouseThreshold1' '0' 'REG_SZ') -or (Reg-Dif $m 'MouseThreshold2' '0' 'REG_SZ') -or (Reg-Dif $m 'MouseHoverTime' '10' 'REG_SZ')
             if (-not $dif) { Ya-Estaba }
             else {
-                Resps (Act 'SPI' 'P:0x0071:10;M:0:0:0;U:0x0060:0;U:0x005D:0;P:0x1021:0;')
+                Resps (Act 'SPI' 'P:0x0071:10;M:0:0:0;U:0x0060:0;U:0x005D:0;P:0x1021:0;U:0x0067:10;')
                 Reg-Chk $m 'MouseSensitivity' '10'
                 Reg-Chk $m 'MouseSpeed' '0'
                 Reg-Chk $m 'MouseThreshold1' '0'
                 Reg-Chk $m 'MouseThreshold2' '0'
+                Reg-Chk $m 'MouseHoverTime' '10'
             }
             Opt-Fin 'Mouse en modo competitivo'
         }
         R = {
             Opt-Ini 'Mouse competitivo (restaurar)'
             $m = 'HKCU\Control Panel\Mouse'
-            $dif = (Reg-Dif $m 'MouseSensitivity' '10' 'REG_SZ') -or (Reg-Dif $m 'MouseSpeed' '1' 'REG_SZ') -or (Reg-Dif $m 'MouseThreshold1' '6' 'REG_SZ') -or (Reg-Dif $m 'MouseThreshold2' '10' 'REG_SZ')
+            $dif = (Reg-Dif $m 'MouseSensitivity' '10' 'REG_SZ') -or (Reg-Dif $m 'MouseSpeed' '1' 'REG_SZ') -or (Reg-Dif $m 'MouseThreshold1' '6' 'REG_SZ') -or (Reg-Dif $m 'MouseThreshold2' '10' 'REG_SZ') -or (Reg-Dif $m 'MouseHoverTime' '400' 'REG_SZ')
             if (-not $dif) { Ya-Estaba }
             else {
-                Resps (Act 'SPI' 'P:0x0071:10;M:6:10:1;U:0x0060:0;U:0x005D:0;P:0x1021:1;')
+                Resps (Act 'SPI' 'P:0x0071:10;M:6:10:1;U:0x0060:0;U:0x005D:0;P:0x1021:1;U:0x0067:400;')
                 Reg-Chk $m 'MouseSensitivity' '10'
                 Reg-Chk $m 'MouseSpeed' '1'
                 Reg-Chk $m 'MouseThreshold1' '6'
                 Reg-Chk $m 'MouseThreshold2' '10'
+                Reg-Chk $m 'MouseHoverTime' '400'
             }
             Opt-Fin 'Mouse restaurado a los valores de Windows'
         }
@@ -4466,7 +4484,7 @@ $ListaOpciones = @(
         Q = '- Desea activar el Modo Nitro del procesador (aka. QuickCPU)? (El procesador siempre a maxima velocidad con la PC enchufada)'
         Hace = 'mantiene el procesador a maxima velocidad cuando la PC esta enchufada: ningun nucleo se duerme, el turbo queda en agresivo y Windows no frena los programas de fondo. Antes guarda tus valores para poder volver atras.'
         Favor = 'el juego responde mas parejo y con menos tirones cuando de golpe necesita mucho procesador.'
-        Contra = 'el procesador gasta y se calienta mas, y los ventiladores suenan mas, aunque no estes jugando: en procesadores que ya rinden bien puede subir muchos grados, incluso en reposo. Con undervolt u overclock puede volver inestable la PC. Activalo solo si lo necesitas y mira las temperaturas.'
+        Contra = 'el procesador gasta y se calienta mas, y los ventiladores suenan mas, aunque no estes jugando: en procesadores que ya rinden bien puede subir muchos grados, incluso en reposo. Con undervolt, overclock o una fuente justa la PC puede colgarse o apagarse de golpe en los juegos. Activalo solo si lo necesitas y mira las temperaturas.'
         S = {
             Opt-Ini 'Modo Nitro del procesador'
             Resps (Act 'CPU_ON')
@@ -5187,9 +5205,9 @@ $ListaOpciones = @(
         # v1.0.15: vuelve como opcion (en v1.0.13 y v1.0.14 solo se podia restaurar)
         Id = 'avl'; Seccion = 'SEGURIDAD (MAS RENDIMIENTO)'
         Q = '- Desea que el antivirus use menos CPU? (Limita los analisis y sigue encendido)'
-        Hace = 'limita los analisis de Defender al 5 por ciento de CPU, con prioridad baja. El antivirus sigue encendido y protegiendo igual.'
+        Hace = 'limita todos los analisis de Defender al 5 por ciento de CPU, lo minimo que deja Microsoft, y con prioridad baja: los programados, los que pedis vos y los que corren con la PC quieta. El antivirus sigue encendido y protegiendo igual.'
         Favor = 'si un analisis arranca mientras jugas, usa menos procesador y no te baja los FPS.'
-        Contra = 'los analisis tardan mas en terminar.'
+        Contra = 'los analisis tardan bastante mas en terminar, tambien los que pedis vos.'
         Saltar = {
             if ((Respuesta 'avl') -eq 'N') { return $true }
             if ((Act 'AV_STATUS') -ge 10) {
@@ -5360,6 +5378,40 @@ $ListaOpciones = @(
             Reg-Del 'HKCU\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\Bags\AllFolders\Shell' 'FolderType'
             Refrescar-Explorer
             Opt-Fin 'Explorador como viene en Windows'
+        }
+    },
+    @{
+        # v1.0.17. explorer.exe tambien dibuja la barra de tareas, el Inicio y el escritorio: no se puede cerrar, solo dejarlo con menos trabajo.
+        # La directiva de la ventana cargada de antemano es la misma de Directivas que alivianan Windows ('exp'): si ya estaba, al restablecer se deja.
+        Id = 'exf'; Seccion = 'BUSQUEDA, ALMACENAMIENTO Y EXPLORADOR'
+        Q = '- Desea que el Explorador de Windows gaste lo minimo? (Para los que usan otro explorador, como RustyFiles)'
+        Hace = 'Windows no deja una ventana del Explorador cargada de antemano, y el Explorador no arma las listas de archivos recientes, de carpetas frecuentes ni de archivos de la nube. No lo apaga: sigue dibujando la barra de tareas, el Inicio y el escritorio.'
+        Favor = 'menos RAM y menos trabajo de fondo de un programa que ya no abris.'
+        Contra = 'si volves a usar el Explorador, la primera ventana tarda un poco mas y su pagina de Inicio sale casi vacia.'
+        S = {
+            Opt-Ini 'Explorador de Windows al minimo'
+            $pol = 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer'
+            $exp = 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer'
+            if (Reg-Dif $pol 'DisableFileExplorerPrelaunch' '1' 'REG_DWORD') {
+                $dir = Join-Path $env:ProgramData 'Brio'
+                if (-not (Test-Path $dir)) { New-Item -Path $dir -ItemType Directory -Force | Out-Null; Proteger-Carpeta $dir }
+                Set-Content -LiteralPath (Join-Path $dir 'explorador_minimo.txt') -Value 'DisableFileExplorerPrelaunch'
+            }
+            Reg-Set $pol 'DisableFileExplorerPrelaunch' 'REG_DWORD' '1'
+            foreach ($n in 'ShowRecent', 'ShowFrequent', 'ShowCloudFilesInQuickAccess') { Reg-Set $exp $n 'REG_DWORD' '0' }
+            Refrescar-Explorer
+            Opt-Fin 'Explorador de Windows al minimo'
+        }
+        R = {
+            Opt-Ini 'Explorador de Windows al minimo (restaurar)'
+            $marca = Join-Path $env:ProgramData 'Brio\explorador_minimo.txt'
+            if (Test-Path -LiteralPath $marca) {
+                Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer' 'DisableFileExplorerPrelaunch'
+                Remove-Item -LiteralPath $marca -Force -ErrorAction SilentlyContinue
+            }
+            foreach ($n in 'ShowRecent', 'ShowFrequent', 'ShowCloudFilesInQuickAccess') { Reg-Del 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer' $n }
+            Refrescar-Explorer
+            Opt-Fin 'Explorador de Windows como viene'
         }
     },
     @{

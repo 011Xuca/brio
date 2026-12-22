@@ -263,7 +263,7 @@ $Elegibles = @{
         (Elegible 'spectrum' 'Percepcion de Windows' 'Los visores de Realidad Mixta de Windows, que Microsoft ya abandono. Si lo apagas: no andan esos visores.' $false $false $false $true -uso 'viejo'),
         (Elegible 'SharedRealitySvc' 'Datos espaciales' 'Datos de ubicacion para la Realidad Mixta de Windows, que Microsoft ya abandono. Si lo apagas: no andan esos visores.' $false $false $false $true -uso 'viejo'),
         # Antes eran opciones sueltas (De): se apagan y se restablecen igual que antes (Restablecer las devuelve a su inicio original o al de Windows, ver $SvcIniDef)
-        (Elegible 'NVDisplay.ContainerLocalSystem' 'Contenedor de NVIDIA' 'Deja listo el Panel de control de NVIDIA. Si lo apagas: unos 150 MB menos de RAM, pero ese panel no abre. Puede volver con el driver.' $false $false $false $true '' 'nvd' -uso 'muchos'),
+        (Elegible 'NVDisplay.ContainerLocalSystem' 'Contenedor de NVIDIA' 'NVDisplay.Container.exe: si lo cerras a mano, se abre solo. Si lo apagas aca, no se abre mas: unos 150 MB menos de RAM, pero no abre el Panel de control de NVIDIA. Puede volver con un driver nuevo.' $false $false $false $true '' 'nvd' -uso 'muchos'),
         (Elegible 'InventorySvc' 'Inventario de compatibilidad' 'Revisa si tu PC puede pasar a una version nueva de Windows. Si lo apagas: menos CPU de fondo, pero puede frenar la 26H2.' $false $false $false $true '' 'inv' -uso 'auto'),
         (Elegible 'whesvc' 'Salud de Windows' 'Ayuda a Windows Update a revisar tu PC. Si lo apagas: puede frenar la actualizacion a 26H2. Antes de actualizar, prendelo.' $false $false $false $true '' 'inv' -uso 'auto'),
         (Elegible 'SSDPSRV' 'Descubrimiento SSDP' 'Encuentra teles y aparatos para transmitir en tu red. Si lo apagas: no podes transmitir a la tele desde Windows.' $false $false $false $true '' 'rnet' -uso 'poco'),
@@ -733,7 +733,7 @@ $InicioDejar = @(
 )
 # Los programas de la Suite Optimizada: los pusiste vos, asi que nunca se apagan ni salen en la lista de "Limpiar arranque".
 # Por el nombre o el .exe. Argus va con su .exe: hay otros programas que se llaman parecido (Argus Monitor).
-$InicioSuite = '(?i)(?<![a-z0-9])(thorium|spotube|irfanview|i_view(32|64)|notepad3|argustask|argus(-launcher|-admin)?\.exe|dev\.argus\.taskmanager|rustyfiles|flameshot|sumatrapdf|vlc(?![a-z])|artcraft|craftlauncher|betterbird|onlyoffice|foobar2000)'
+$InicioSuite = '(?i)(?<![a-z0-9])(thorium|spotube|shadetube|spotifast|aeri|ytm-rs|rustcord|everything|flow\.?launcher|irfanview|i_view(32|64)|notepad3|argustask|argus(-launcher|-admin)?\.exe|dev\.argus\.taskmanager|rustyfiles|flameshot|sumatrapdf|vlc(?![a-z])|artcraft|craftlauncher|betterbird|onlyoffice|foobar2000)'
 $InicioArchivo = Join-Path $env:ProgramData 'Brio\inicio_apagado.txt'
 
 # 'HKCU:\...' o 'HKLM:\...' -> clave del registro (se crea si falta y $crear)

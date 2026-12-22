@@ -44,7 +44,9 @@ function Archivos-Seguro([string]$raiz) {
     }
 }
 
-function Clear-Group([string]$Name, [string[]]$Paths) {
+# $Dias: si es mayor que 0, deja los archivos de esos ultimos dias
+function Clear-Group([string]$Name, [string[]]$Paths, [int]$Dias = 0) {
+    $corte = (Get-Date).AddDays(-$Dias)
     $found = 0
     $deleted = 0
     $bytes = [int64]0
@@ -56,6 +58,7 @@ function Clear-Group([string]$Name, [string[]]$Paths) {
             $files = @(Archivos-Seguro $p)
         }
         foreach ($f in $files) {
+            if (($Dias -gt 0) -and ($f.LastWriteTime -gt $corte)) { continue }
             $found++
             $len = $f.Length
             try {
@@ -122,9 +125,6 @@ function Correr-Limpieza([string]$salida, [string]$carpeta) {
         $totalBytes += $r.Bytes
 
         $errPaths = @(
-            ($sysRoot + '\MEMORY.DMP'),
-            ($sysRoot + '\Minidump'),
-            ($sysRoot + '\LiveKernelReports'),
             ($sysRoot + '\Logs\CBS'),
             ($sysRoot + '\Logs\DISM'),
             ($env:ProgramData + '\Microsoft\Windows\WER\ReportArchive'),
@@ -138,6 +138,15 @@ function Correr-Limpieza([string]$salida, [string]$carpeta) {
           + (Per-User 'AppData\Local\Microsoft\Windows\Explorer\thumbcache_*.db') `
           + (Per-User 'AppData\Local\Microsoft\Terminal Server Client\Cache')
         $r = Clear-Group 'Errores, volcados y logs' $errPaths
+        $totalFiles += $r.Deleted
+        $totalBytes += $r.Bytes
+
+        # Los volcados de pantallazos de los ultimos 30 dias se dejan: son lo unico que dice por que fallo la PC
+        $r = Clear-Group 'Volcados de hace mas de 30 dias' @(
+            ($sysRoot + '\MEMORY.DMP'),
+            ($sysRoot + '\Minidump'),
+            ($sysRoot + '\LiveKernelReports')
+        ) 30
         $totalFiles += $r.Deleted
         $totalBytes += $r.Bytes
 
@@ -502,7 +511,9 @@ function Correr-Limpieza([string]$salida, [string]$carpeta) {
 
         if ($env:CLEAN_EVT -eq '1') {
             Say "Vaciando Visor de Eventos..." 'Cyan'
-            wevtutil.exe el | ForEach-Object { wevtutil.exe cl $_ 2>$null | Out-Null }
+            # Sistema y Aplicacion se dejan: ahi queda anotado si la PC se apago de golpe (Kernel-Power 41), los errores de hardware (WHEA)
+            # y los programas que se cerraron. Sin eso no hay forma de saber despues que paso.
+            wevtutil.exe el | Where-Object { $_ -notin 'System', 'Application' } | ForEach-Object { wevtutil.exe cl $_ 2>$null | Out-Null }
         } else { Say 'Visor de Eventos: no se toco.' 'Yellow' }
 
         if (@(Get-AppxPackage -AllUsers -Name 'Microsoft.WindowsStore' -ErrorAction SilentlyContinue).Count -gt 0) {
