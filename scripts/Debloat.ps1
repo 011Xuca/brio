@@ -3513,7 +3513,7 @@ $ListaOpciones = @(
         # v1.0.13: "Anuncios, sugerencias y Bing" se dividio en ad (anuncios y sugerencias) y bng (Bing y busqueda web)
         Id = 'ad'; Seccion = 'INTERFAZ Y COMODIDAD'
         Q = '- Desea quitar anuncios y sugerencias? (Inicio, pantalla de bloqueo y Configuracion; sin apps que se instalan solas)'
-        Hace = 'quita anuncios, el ID de publicidad, apps sugeridas y las que instalan solas Microsoft y el fabricante, las recomendaciones del Inicio (tambien las paginas web), las apps que ofrece el menu Compartir, la bienvenida de Windows y la de Copilot al entrar, los consejos de Windows, los avisos de tu cuenta de Microsoft y las ofertas personalizadas. Tambien bloquea que te instalen apps de la Store en esta PC desde la web y, si tu PC no cumple los requisitos de Windows 11, saca el aviso de requisitos no cumplidos.'
+        Hace = 'quita anuncios, el ID de publicidad, apps sugeridas y las que instalan solas Microsoft y el fabricante, las recomendaciones del Inicio (tambien las paginas web), las apps que ofrece el menu Compartir, la bienvenida de Windows y la de Copilot al entrar, los consejos de Windows, los avisos de tu cuenta de Microsoft, la pantalla para terminar de configurar la PC, los avisos de OneDrive en el Explorador y las ofertas personalizadas. Tambien bloquea que te instalen apps de la Store en esta PC desde la web y, si tu PC no cumple los requisitos de Windows 11, saca el aviso de requisitos no cumplidos.'
         Favor = 'Inicio mas limpio y ya no aparecen apps nuevas por su cuenta.'
         Contra = 'el Inicio ya no muestra recomendaciones ni las apps que mas usas. Tampoco podes mandar apps de la Store a esta PC desde la web o desde otro dispositivo.'
         S = {
@@ -3538,6 +3538,9 @@ $ListaOpciones = @(
             Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent' 'DisableCopilotPinScreen' 'REG_DWORD' '1'
             Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer' 'HideRecommendedPersonalizedSites' 'REG_DWORD' '1'
             Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\ShareSheet' 'DisableShareAppPromotions' 'REG_DWORD' '1'
+            # La pantalla "Terminemos de configurar tu PC" (vuelve sola cada tanto) y los avisos de OneDrive adentro del Explorador
+            Reg-Set 'HKCU\Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement' 'ScoobeSystemSettingEnabled' 'REG_DWORD' '0'
+            Reg-Set 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'ShowSyncProviderNotifications' 'REG_DWORD' '0'
             foreach ($tn in (Tareas-Consejos)) { Tarea $tn 'disable' }   # la que baja los consejos y promociones que muestra Windows
             $sugK = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager\SuggestedApps'
             if (Test-Path -LiteralPath $sugK) { Remove-Item -LiteralPath $sugK -Recurse -Force -ErrorAction SilentlyContinue; Res (-not (Test-Path -LiteralPath $sugK)) 'borrada la lista guardada de apps sugeridas' }
@@ -3564,6 +3567,8 @@ $ListaOpciones = @(
             Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows\CloudContent' 'DisableCopilotPinScreen'
             Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer' 'HideRecommendedPersonalizedSites'
             Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Windows\ShareSheet' 'DisableShareAppPromotions'
+            Reg-Del 'HKCU\Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement' 'ScoobeSystemSettingEnabled'
+            Reg-Set 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'ShowSyncProviderNotifications' 'REG_DWORD' '1'
             foreach ($tn in (Tareas-Consejos)) { Tarea $tn 'enable' }
             # Sin el valor, Windows usa el suyo (no siempre es 1, por eso no se escribe)
             Reg-Del 'HKCU\Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager' 'FeatureManagementEnabled'
@@ -3923,11 +3928,14 @@ $ListaOpciones = @(
         S = {
             Opt-Ini 'Espera de los programas de inicio'
             Reg-Set 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize' 'StartupDelayInMSec' 'REG_DWORD' '0'
+            # v1.0.17: Windows 11 ademas espera a que la PC este quieta; sin esto la demora seguia
+            Reg-Set 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize' 'WaitForIdleState' 'REG_DWORD' '0'
             Opt-Fin 'Espera de los programas de inicio quitada'
         }
         R = {
             Opt-Ini 'Espera de los programas de inicio (restaurar)'
             Reg-Del 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize' 'StartupDelayInMSec'
+            Reg-Del 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize' 'WaitForIdleState'
             Opt-Fin 'Espera de los programas de inicio como la deja Windows'
         }
     },

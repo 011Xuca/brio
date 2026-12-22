@@ -1830,6 +1830,15 @@ en: Turn off ALL notifications already includes this.
 es: Solo para placas NVIDIA: tu PC no tiene un driver de NVIDIA instalado.
 en: Only for NVIDIA cards: your PC has no NVIDIA driver installed.
 
+es: No hace falta: tu PC no tiene suspension moderna, asi que suspendida ya no usa internet.
+en: Not needed: your PC doesn't have Modern Standby, so it already doesn't use the internet while asleep.
+
+es: No conviene en notebooks: la placa de video quedaria al maximo todo el tiempo, con mas calor y menos bateria.
+en: Not a good idea on laptops: the graphics card would stay at full speed all the time, with more heat and less battery life.
+
+es: La placa de video consume y calienta mas todo el tiempo, aunque no juegues. Con overclock, undervolt o una fuente justa puede colgarse. Si no notas mejora, restablecela.
+en: The graphics card uses more power and runs hotter all the time, even when you aren't playing. With an overclock, an undervolt or a weak power supply it may crash. If you don't notice an improvement, reset it.
+
 es: No hace falta: es para notebooks y tu PC no tiene bateria.
 en: Not needed: it's for laptops and your PC has no battery.
 
@@ -5873,8 +5882,11 @@ es: Vuelve a andar en Windows 11 26H2, que trajo otro menu.
 en: Works again on Windows 11 26H2, which came with a different menu.
 es: Deja afuera a Vincular con el telefono, asi te llegan los mensajes y las llamadas del celular.
 en: Leaves Phone Link out, so you get messages and calls from your phone.
-es: Suma la bienvenida de Windows y la de Copilot, las paginas web sugeridas del Inicio, las apps del menu Compartir y los consejos de Windows.
-en: Adds the Windows and Copilot welcome screens, the websites suggested in Start, the apps in the Share menu and Windows tips.
+es: Suma la bienvenida de Windows y la de Copilot, las paginas web sugeridas del Inicio, las apps del menu Compartir, los consejos de Windows, la pantalla para terminar de configurar la PC y los avisos de OneDrive en el Explorador.
+en: Adds the Windows and Copilot welcome screens, the websites suggested in Start, the apps in the Share menu, Windows tips, the "finish setting up your PC" screen and OneDrive notices in File Explorer.
+
+es: En Windows 11 tambien saca la espera a que la PC este quieta: antes la demora seguia.
+en: On Windows 11 it also removes the wait for the PC to be idle: before, the delay was still there.
 es: Vuelve a prender lo que apagaba de mas: copiar y pegar (Recortes y Win+V), emparejar Bluetooth e imprimir.
 en: Turns back on what it shouldn't have turned off: copy and paste (Snipping Tool and Win+V), Bluetooth pairing and printing.
 es: Ahora si borra Fotos, si la marcas.

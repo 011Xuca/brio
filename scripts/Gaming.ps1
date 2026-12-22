@@ -8,7 +8,7 @@
 # ============================================================
 
 # Opciones que necesitan reiniciar para aplicarse. Solo se pide reiniciar si alguna de estas cambio algo de verdad.
-$ReinGaming = @('tk', 'pj', 'notif', 'gf', 'mpo', 'msi', 'pca', 'tr', 'mi', 'vbs', 'md', 'll', 'nag', 'nic', 'dup', 'spc', 'xbt', 'fsm', 'nim', 'bcd', 'qos', 'w5g', 'wro', 'wps')
+$ReinGaming = @('tk', 'pj', 'notif', 'gf', 'mpo', 'msi', 'gpx', 'pca', 'tr', 'mi', 'vbs', 'md', 'll', 'nag', 'nic', 'dup', 'spc', 'xbt', 'fsm', 'nim', 'bcd', 'qos', 'w5g', 'wro', 'wps', 'msn')
 $GameBarProtocolos = @('ms-gamingoverlay', 'ms-gamebar', 'ms-gamebarservices')
 
 # Ajustes del reloj en el arranque que guias viejas y otros optimizadores fuerzan (opcion bcd). Sin ellos decide Windows.
@@ -4115,6 +4115,22 @@ public static class SpiNative {
 # Corre una accion y devuelve su codigo (si se rompe, queda como PS-ERROR en el log)
 function Act([string]$a, [string]$dato = '') { return (Hacer { Gaming-Act $a $dato } $a) }
 
+# Claves de driver de las placas NVIDIA ("HKLM\SYSTEM\...\{4d36e968-...}\0000"). $true: solo las que estan puestas y andan bien.
+# $false: todas las que quedaron en el registro, para que restaurar limpie tambien si la placa cambio de ranura.
+function Claves-Nvidia([bool]$soloPuestas) {
+    $cls = 'SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11ce-bfc1-08002be10318}'
+    if ($soloPuestas) {
+        foreach ($d in @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | Where-Object { (([string]$_.PNPDeviceID) -like 'PCI\VEN_10DE*') -and ([int]$_.ConfigManagerErrorCode -eq 0) })) {
+            $drv = [string](Get-ItemProperty -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Enum\' + $d.PNPDeviceID) -ErrorAction SilentlyContinue).Driver
+            if ($drv -match '^\{4d36e968-e325-11ce-bfc1-08002be10318\}\\(\d{4})$') { 'HKLM\' + $cls + '\' + $Matches[1] }
+        }
+    } else {
+        foreach ($s in @(Get-ChildItem -LiteralPath ('HKLM:\' + $cls) -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -match '^\d{4}$' })) {
+            if (([string]$s.GetValue('MatchingDeviceId')) -like 'pci\ven_10de*') { 'HKLM\' + $cls + '\' + $s.PSChildName }
+        }
+    }
+}
+
 # ------------------------------------------------------------
 # Las opciones, en el orden en que se aplican. La app arma las casillas con Id, Seccion, Q, Hace, Favor y Contra.
 # ------------------------------------------------------------
@@ -4214,6 +4230,26 @@ $ListaOpciones = @(
                 Reg-Chk $k 'KeyboardSpeed' '31'
             }
             Opt-Fin 'Repeticion del teclado como viene en Windows'
+        }
+    },
+    @{
+        # v1.0.17
+        Id = 'num'; Seccion = 'TECLADO'
+        Q = '- Desea que Bloq Num arranque prendido? (Los numeros del costado andan apenas prendes la PC)'
+        Hace = 'deja prendido Bloq Num al arrancar, tambien en la pantalla donde pones el PIN.'
+        Favor = 'escribis el PIN con los numeros del costado sin tocar Bloq Num antes.'
+        Contra = 'en notebooks chicas sin teclado de numeros aparte, algunas letras pueden escribir numeros hasta que apagues Bloq Num. Con el Inicio rapido prendido, Windows a veces deja Bloq Num como estaba al apagar.'
+        S = {
+            Opt-Ini 'Bloq Num al arrancar'
+            Reg-Set 'HKCU\Control Panel\Keyboard' 'InitialKeyboardIndicators' 'REG_SZ' '2'
+            Reg-Set 'HKU\.DEFAULT\Control Panel\Keyboard' 'InitialKeyboardIndicators' 'REG_SZ' '2147483650'
+            Opt-Fin 'Bloq Num prendido al arrancar (lo ves la proxima vez que prendas la PC)'
+        }
+        R = {
+            Opt-Ini 'Bloq Num al arrancar (restaurar)'
+            Reg-Set 'HKCU\Control Panel\Keyboard' 'InitialKeyboardIndicators' 'REG_SZ' '0'
+            Reg-Set 'HKU\.DEFAULT\Control Panel\Keyboard' 'InitialKeyboardIndicators' 'REG_SZ' '2147483648'
+            Opt-Fin 'Bloq Num como viene en Windows'
         }
     },
     @{
@@ -4477,6 +4513,26 @@ $ListaOpciones = @(
             Resps (Act 'WAK_R')
             Reg-Del 'HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\Maintenance' 'WakeUp'
             Opt-Fin 'Los programas pueden despertar la PC otra vez, como viene en Windows'
+        }
+    },
+    @{
+        # v1.0.17
+        Id = 'msn'; Seccion = 'PLAN Y AHORRO DE ENERGIA'
+        Q = '- Desea que la notebook suspendida no use internet? (Gasta menos bateria con la tapa cerrada; pide reiniciar)'
+        Hace = 'corta la conexion a internet mientras la PC esta suspendida, enchufada y a bateria. Es para las PCs con suspension moderna, las que siguen conectadas con la tapa cerrada.'
+        Favor = 'la bateria dura mas con la notebook cerrada y no se calienta en la mochila bajando cosas.'
+        Contra = 'suspendida no baja nada ni recibe mensajes o llamadas, y al abrirla el WiFi tarda unos segundos en volver.'
+        S = {
+            Opt-Ini 'Sin internet con la PC suspendida'
+            Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Power\PowerSettings\f15576e8-98b7-4186-b944-eafa664402d9' 'ACSettingIndex' 'REG_DWORD' '0'
+            Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Power\PowerSettings\f15576e8-98b7-4186-b944-eafa664402d9' 'DCSettingIndex' 'REG_DWORD' '0'
+            Opt-Fin 'La PC suspendida ya no usa internet (se aplica al reiniciar)'
+        }
+        R = {
+            Opt-Ini 'Sin internet con la PC suspendida (restaurar)'
+            Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Power\PowerSettings\f15576e8-98b7-4186-b944-eafa664402d9' 'ACSettingIndex'
+            Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\Power\PowerSettings\f15576e8-98b7-4186-b944-eafa664402d9' 'DCSettingIndex'
+            Opt-Fin 'La PC suspendida usa internet como viene en Windows (se aplica al reiniciar)'
         }
     },
     @{
@@ -4809,6 +4865,26 @@ $ListaOpciones = @(
             Opt-Ini 'Modo MSI (restaurar)'
             Resps (Act 'MSI_OFF')
             Opt-Fin 'Modo MSI vuelto a como estaba (se aplica al reiniciar)'
+        }
+    },
+    @{
+        # v1.0.17: DisableDynamicPstate no esta documentado por NVIDIA; se comprueba con: nvidia-smi --query-gpu=pstate --format=csv (tiene que decir P0 sin jugar)
+        Id = 'gpx'; Seccion = 'GRAFICOS'
+        Q = '- Desea que la placa NVIDIA no baje la velocidad? (Mas consumo y calor siempre; pide reiniciar)'
+        Hace = 'deja la placa de video NVIDIA siempre en su modo de maximo rendimiento (P0), tambien en el escritorio. Es un ajuste que NVIDIA no documenta.'
+        Favor = 'en juegos livianos o viejos, donde la placa trabaja poco y baja la velocidad a cada rato, puede sacar microtirones. En juegos pesados no cambia nada: ahi ya va al maximo.'
+        Contra = 'consume y calienta mas todo el tiempo, aunque no juegues. No sube los FPS maximos, y al actualizar el driver puede que tengas que aplicarla de nuevo.'
+        S = {
+            Opt-Ini 'Placa NVIDIA siempre al maximo'
+            $ks = @(Claves-Nvidia $true)
+            if ($ks.Count -eq 0) { Resps 2 }
+            foreach ($k in $ks) { Reg-Set $k 'DisableDynamicPstate' 'REG_DWORD' '1' }
+            Opt-Fin 'Placa NVIDIA siempre al maximo (se aplica al reiniciar)'
+        }
+        R = {
+            Opt-Ini 'Placa NVIDIA siempre al maximo (restaurar)'
+            foreach ($k in @(Claves-Nvidia $false)) { Reg-Del $k 'DisableDynamicPstate' }
+            Opt-Fin 'La placa NVIDIA vuelve a bajar la velocidad cuando no hace falta (se aplica al reiniciar)'
         }
     },
     @{
@@ -5451,6 +5527,24 @@ $ListaOpciones = @(
             Reg-Set 'HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'Hidden' 'REG_DWORD' '2'
             Refrescar-Explorer
             Opt-Fin 'Elementos ocultos como los deja Windows'
+        }
+    },
+    @{
+        # v1.0.17
+        Id = 'lng'; Seccion = 'BUSQUEDA, ALMACENAMIENTO Y EXPLORADOR'
+        Q = '- Desea permitir rutas de archivo largas? (Mods y proyectos con muchas carpetas dejan de dar error)'
+        Hace = 'saca el limite de 260 letras que tiene Windows para la ruta de un archivo (la carpeta mas el nombre).'
+        Favor = 'los mods, los proyectos y los archivos comprimidos con muchas carpetas adentro dejan de fallar al copiarse o descomprimirse.'
+        Contra = 'solo anda en los programas preparados para eso. El Explorador de archivos sigue con su limite.'
+        S = {
+            Opt-Ini 'Rutas de archivo largas'
+            Reg-Set 'HKLM\SYSTEM\CurrentControlSet\Control\FileSystem' 'LongPathsEnabled' 'REG_DWORD' '1'
+            Opt-Fin 'Rutas largas permitidas (en los programas que abras desde ahora)'
+        }
+        R = {
+            Opt-Ini 'Rutas de archivo largas (restaurar)'
+            Reg-Set 'HKLM\SYSTEM\CurrentControlSet\Control\FileSystem' 'LongPathsEnabled' 'REG_DWORD' '0'
+            Opt-Fin 'Rutas de archivo como las deja Windows'
         }
     },
     @{

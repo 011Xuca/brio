@@ -21,6 +21,10 @@ English changelog of **Brío** (the app shows the section of your version when t
 - **Faster File Explorer.** Opens in This PC, doesn't ask the cloud for anything and doesn't go through every file: big folders, like Downloads, stop getting stuck loading.
 - **PC that doesn't wake up by itself.** Windows Update and maintenance no longer turn on a sleeping PC at night.
 - **Virtual memory sized for your PC.** Reserves 16000 to 32000 MB up front (less if the disk is short on space), so heavy games don't close because they ran out of memory.
+- **No internet while the PC sleeps.** In Power, for laptops that stay connected with the lid closed: they use less battery and don't heat up in your backpack. If your PC doesn't have Modern Standby, it's greyed out.
+- **NVIDIA card always at full speed.** In Graphics: the card doesn't slow down when a game asks little of it, which can cause micro-stutters in light or old games. In exchange it uses more power and runs hotter all the time, and it doesn't raise maximum FPS. It's not in any profile, and it's greyed out on laptops.
+- **Num Lock on at startup.** In Peripherals: type your PIN on the number pad without pressing anything first.
+- **Long file paths.** In Interface: mods and projects with many folders stop failing because of Windows' 260-character limit.
 - **Turn off background recordings.** Windows starts several diagnostic recordings on its own that keep data in kernel RAM, the kind it can't move to the disk. The telemetry ones keep recording even with their service off. Turning them off frees about 55 MB (measured on a Windows 11 PC). It's in Debloat and in the Light RAM, Minimum RAM and Full Optimized profiles. It doesn't touch the antivirus ones.
 
 ### Changes
@@ -37,6 +41,8 @@ English changelog of **Brío** (the app shows the section of your version when t
 - **Brío looks flatter.** No glows, shadows, gradients or bounces. When idle it uses no CPU at all.
 - **Reduce browser bloat now covers Chrome.** Chrome downloads an AI model on its own (Gemini Nano) that takes about 4 GB: now it deletes it and doesn't download it again. It also doesn't stay open in the background after you close it. If you already had it applied on Edge or Brave, it shows as **Outdated**.
 - **Remove ads and suggestions** adds what Windows 11 brought in: the Windows and Copilot welcome screens at sign-in, the websites suggested in Start and the apps offered in the Share menu. If you already had it applied, it shows as **Outdated**.
+- **Remove ads and suggestions** also removes the "Let's finish setting up your PC" screen, which keeps coming back, and OneDrive notices in File Explorer. If you already had it applied, it shows as **Outdated**.
+- **Startup programs without delay** now works properly on Windows 11, which also waited for the PC to be idle. If you already had it applied, it shows as **Outdated**.
 - **Turn off shared experiences** adds Resume, the prompts to continue on your PC what you opened on your phone. If you already had it applied, it shows as **Outdated**.
 - **Fastest DNS, without Quad9.** It went down often. It now sets two different providers (among Cloudflare, Google and OpenDNS): if one goes down, Windows uses the other right away. It also tests Discord and Steam, because a DNS can work with web pages and fail right there.
 - **NVIDIA options are grayed out if you don't have an NVIDIA card with its driver.**

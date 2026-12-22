@@ -165,7 +165,7 @@ Contra: if you leave it paused for a long time, you miss security patches.
 
 [Debloat ad]
 Titulo: Remove ads and suggestions
-Hace: removes ads, the advertising ID, suggested apps and the ones Microsoft and the manufacturer install on their own, Start recommendations (websites too), the apps offered in the Share menu, the Windows and Copilot welcome screens at sign-in, Windows tips, your Microsoft account notices and personalized offers. It also blocks Store apps from being installed on this PC from the web and, if your PC doesn't meet the Windows 11 requirements, removes the requirements-not-met notice.
+Hace: removes ads, the advertising ID, suggested apps and the ones Microsoft and the manufacturer install on their own, Start recommendations (websites too), the apps offered in the Share menu, the Windows and Copilot welcome screens at sign-in, Windows tips, your Microsoft account notices, the "finish setting up your PC" screen, OneDrive notices in File Explorer and personalized offers. It also blocks Store apps from being installed on this PC from the web and, if your PC doesn't meet the Windows 11 requirements, removes the requirements-not-met notice.
 Favor: a cleaner Start and no more new apps showing up on their own.
 Contra: Start no longer shows recommendations or your most used apps. You also can't send Store apps to this PC from the web or from another device.
 
@@ -929,3 +929,27 @@ Titulo: Delete virtual machines
 Hace: turns off and deletes from disk Hyper-V, Windows Sandbox, the Windows Subsystem for Linux (WSL), Virtual Machine Platform and Windows Hypervisor Platform. It doesn't touch virtualization-based security (VBS) or memory integrity: those have their own options.
 Favor: frees space and removes from Windows the virtual machines a gamer almost never uses.
 Contra: HAS NO RESET: WSL, Docker, Windows Sandbox, virtual machines and Android emulators that use Hyper-V stop working. To get them back you have to turn them on in "Turn Windows features on or off", with internet.
+
+[Gaming msn]
+Titulo: No internet while the PC sleeps
+Hace: cuts the internet connection while the PC is asleep, plugged in and on battery. It's for PCs with Modern Standby, the ones that stay connected with the lid closed.
+Favor: the battery lasts longer with the laptop closed, and it doesn't heat up in your backpack downloading things.
+Contra: while asleep it doesn't download anything or get messages or calls, and WiFi takes a few seconds to come back when you open it.
+
+[Gaming gpx]
+Titulo: NVIDIA card always at full speed
+Hace: keeps the NVIDIA graphics card in its maximum performance mode (P0) all the time, on the desktop too. NVIDIA doesn't document this setting.
+Favor: in light or old games, where the card has little work and keeps slowing down, it can remove micro-stutters. In heavy games nothing changes: the card is already at full speed.
+Contra: it uses more power and runs hotter all the time, even when you aren't playing. It doesn't raise maximum FPS, and after a driver update you may have to apply it again.
+
+[Gaming num]
+Titulo: Num Lock on at startup
+Hace: leaves Num Lock on when the PC starts, also on the screen where you type your PIN.
+Favor: you type your PIN on the number pad without pressing Num Lock first.
+Contra: on small laptops without a separate number pad, some letters may type numbers until you turn Num Lock off. With Fast Startup on, Windows sometimes leaves Num Lock the way it was at shutdown.
+
+[Gaming lng]
+Titulo: Long file paths
+Hace: removes Windows' 260-character limit for a file's path (the folder plus the name).
+Favor: mods, projects and compressed files with many folders inside stop failing when copied or extracted.
+Contra: it only works in programs built for it. File Explorer keeps its own limit.

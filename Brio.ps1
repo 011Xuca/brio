@@ -648,7 +648,7 @@ $TitulosCortos = @{
     'Debloat|et' = 'Finalizar tarea en la barra'; 'Debloat|cmc' = 'Clic derecho clasico'; 'Debloat|ntt' = 'Apagar TODAS las notificaciones'
     'Gaming|pe' = 'Apagar suspension selectiva (USB, PCIe y discos)'; 'Gaming|avl' = 'Antivirus con menos CPU'; 'Gaming|avx' = 'Apagar el antivirus (Defender)'; 'Gaming|cpu' = 'Modo Nitro'; 'Gaming|tr' = 'Resolucion del temporizador'; 'Gaming|mi' = 'Desactivar integridad de memoria'
     'Gaming|pj' = 'Prioridad para juegos (efecto chico)'; 'Gaming|afi' = 'Afinidad de CPU'
-    'Gaming|idle' = 'Nucleos siempre despiertos (Disable Idle)'; 'Gaming|fso' = 'Juegos en pantalla completa y en ventana'; 'Gaming|msi' = 'Modo MSI'
+    'Gaming|idle' = 'Nucleos siempre despiertos (Disable Idle)'; 'Gaming|fso' = 'Juegos en pantalla completa y en ventana'; 'Gaming|msi' = 'Modo MSI'; 'Gaming|gpx' = 'Placa NVIDIA siempre al maximo'
     'Gaming|pca' = 'Apagar el Asistente de compatibilidad'; 'Gaming|ram' = 'Limpieza automatica de RAM (Standby List)'; 'Gaming|dsk' = 'Discos siempre encendidos'
     'Gaming|nag' = 'Desactivar el algoritmo de Nagle'; 'Gaming|dns' = 'DNS mas rapido'
     'Gaming|spc' = 'Desactivar Spectre y Meltdown'; 'Gaming|wsr' = 'Apagar el indice de busqueda (Windows Search)'; 'Gaming|sm' = 'Apagar la precarga de programas (SysMain)'; 'Gaming|stg' = 'Apagar el Sensor de almacenamiento'; 'Gaming|du' = 'Volumen fijo en llamadas'; 'Gaming|mae' = 'Mejoras de audio del microfono'; 'Gaming|tk' = 'Sin atajos de accesibilidad'
@@ -660,6 +660,7 @@ $TitulosCortos = @{
     'Gaming|qos' = 'Prioridad de red para tus juegos (QoS)'; 'Gaming|wub' = 'Tope a las descargas de fondo de Windows Update'; 'Gaming|w5g' = 'WiFi en 5 GHz'; 'Gaming|wro' = 'WiFi sin saltos de antena (roaming)'
     'Gaming|wps' = 'WiFi sin ahorro de energia'; 'Gaming|fst' = 'Apagar el Inicio rapido (Fast Startup)'; 'Gaming|lid' = 'Tapa cerrada sin suspender'
     'Gaming|abr' = 'Apagar el brillo adaptable'; 'Gaming|slp' = 'PC sin suspenderse sola'; 'Gaming|wak' = 'PC sin despertarse sola'; 'Gaming|exl' = 'Explorador de archivos mas rapido'; 'Gaming|exf' = 'Explorador de Windows al minimo'
+    'Gaming|msn' = 'Sin internet con la PC suspendida'; 'Gaming|num' = 'Bloq Num prendido al arrancar'; 'Gaming|lng' = 'Rutas de archivo largas'
     'Debloat|dfe' = 'Borrar caracteristicas apagadas'; 'Debloat|dvm' = 'Borrar maquinas virtuales'
 }
 # Favoritas de la comunidad: llevan una estrella y el nombre con el que se las conoce
@@ -1221,6 +1222,8 @@ $Chequeos = @{
         if (((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\PushToInstall' 'DisablePushToInstall') -ne 1) -or ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent' 'DisableConsumerAccountStateContent') -ne 1)) { return 'vieja' }
         # v1.0.17: bienvenida de Windows y de Copilot, paginas sugeridas del Inicio y apps del menu Compartir
         if ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\CloudContent' 'DisableGetStarted') -ne 1) { return 'vieja' }
+        # v1.0.17: la pantalla para terminar de configurar la PC y los avisos de OneDrive en el Explorador
+        if (((Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement' 'ScoobeSystemSettingEnabled') -ne 0) -or ((Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'ShowSyncProviderNotifications') -ne 0)) { return 'vieja' }
         $true
     }
     'Debloat|bng'   = { ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search' 'DisableWebSearch') -eq 1) -and ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search' 'EnableDynamicContentInWSB') -eq 0) }
@@ -1306,7 +1309,8 @@ $Chequeos = @{
     }
     'Debloat|fsb'   = { $v = Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' 'NtfsDisableLastAccessUpdate'; if ($null -eq $v) { return $false }; (([int64]$v) -band 1) -eq 1 }
     'Debloat|rap'   = { ((Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control' 'WaitToKillServiceTimeout') -eq '2000') }
-    'Debloat|sud'   = { (Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize' 'StartupDelayInMSec') -eq 0 }
+    # WaitForIdleState lo suma la v1.0.17: sin eso, en Windows 11 la demora seguia
+    'Debloat|sud'   = { if ((Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize' 'StartupDelayInMSec') -ne 0) { $false } elseif ((Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Serialize' 'WaitForIdleState') -ne 0) { 'vieja' } else { $true } }
     'Debloat|xbs'   = { ((Leer-Svc 'XblAuthManager') -eq 4) -and ((Leer-Svc 'XblGameSave') -eq 4) }
     'Debloat|mvf'   = {
         $fa = Join-Path $env:ProgramData 'Brio\memoria_virtual.txt'
@@ -1411,6 +1415,7 @@ $Chequeos = @{
     'Gaming|abr'    = { ((Plan-Valor '7516b95f-f776-4464-8c53-06167f40cc99' 'fbd9aa66-9553-4097-ba44-ed6e9d65eab8' 'ACSettingIndex') -eq 0) -and ((Plan-Valor '7516b95f-f776-4464-8c53-06167f40cc99' 'fbd9aa66-9553-4097-ba44-ed6e9d65eab8' 'DCSettingIndex') -eq 0) }
     'Gaming|slp'    = { (Plan-Valor '238c9fa8-0aad-41ed-83f4-97be242c8f20' '29f6c1db-86da-48c5-9fdb-f2b67b1f44da' 'ACSettingIndex') -eq 0 }
     'Gaming|wak'    = { (Plan-Valor '238c9fa8-0aad-41ed-83f4-97be242c8f20' 'bd3b718a-0680-4d9d-8ab2-e1d2b4ac806d' 'ACSettingIndex') -eq 0 }
+    'Gaming|msn'    = { ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Power\PowerSettings\f15576e8-98b7-4186-b944-eafa664402d9' 'ACSettingIndex') -eq 0) -and ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Power\PowerSettings\f15576e8-98b7-4186-b944-eafa664402d9' 'DCSettingIndex') -eq 0) }
     'Gaming|idle'   = { if (-not $global:XPlan) { return $null }; (Leer-Reg ('HKLM:\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes\' + $global:XPlan + '\54533251-82be-4824-96c1-47b60b740d00\5d76a2ca-e8c0-402f-a133-2158492d58ad') 'ACSettingIndex') -eq 1 }
     'Gaming|dvr'    = { ((Leer-Reg 'HKCU:\System\GameConfigStore' 'GameDVR_Enabled') -eq 0) -and ((Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR' 'AppCaptureEnabled') -eq 0) }
     'Gaming|gm'     = { ((Leer-Reg 'HKCU:\Software\Microsoft\GameBar' 'AutoGameModeEnabled') -eq 1) -and ((Leer-Reg 'HKCU:\Software\Microsoft\GameBar' 'AllowAutoGameMode') -eq 1) }
@@ -1435,6 +1440,13 @@ $Chequeos = @{
         if ($ids.Count -eq 0) { $ids = @(Get-PnpDevice -PresentOnly -ErrorAction SilentlyContinue | Where-Object { ($_.Class -in 'Display', 'Net') -and ($_.InstanceId -like 'PCI\*') -and ($_.Status -eq 'OK') } | ForEach-Object { [string]$_.InstanceId }) }
         if ($ids.Count -eq 0) { return $null }
         @($ids | Where-Object { (Leer-Reg ('HKLM:\SYSTEM\CurrentControlSet\Enum\' + $_ + '\Device Parameters\Interrupt Management\MessageSignaledInterruptProperties') 'MSISupported') -ne 1 }).Count -eq 0
+    }
+    'Gaming|gpx'    = {
+        # Todas las placas NVIDIA puestas (si no se pueden leer, $null: sin etiqueta)
+        $drv = @(Get-CimInstance Win32_VideoController -ErrorAction SilentlyContinue | Where-Object { ([string]$_.PNPDeviceID) -like 'PCI\VEN_10DE*' } |
+            ForEach-Object { [string](Leer-Reg ('HKLM:\SYSTEM\CurrentControlSet\Enum\' + $_.PNPDeviceID) 'Driver') } | Where-Object { $_ })
+        if ($drv.Count -eq 0) { return $null }
+        @($drv | Where-Object { (Leer-Reg ('HKLM:\SYSTEM\CurrentControlSet\Control\Class\' + $_) 'DisableDynamicPstate') -ne 1 }).Count -eq 0
     }
     'Gaming|pca'    = { (Leer-Svc 'PcaSvc') -eq 4 }
     'Gaming|tr'     = { if ((Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\kernel' 'GlobalTimerResolutionRequests') -ne 1) { $false } else { Fondo-Estado 'timer' 'BrioTimer' } }
@@ -1514,6 +1526,8 @@ $Chequeos = @{
     'Gaming|exf'    = { ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer' 'DisableFileExplorerPrelaunch') -eq 1) -and ((Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer' 'ShowRecent') -eq 0) -and ((Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer' 'ShowFrequent') -eq 0) }
     'Gaming|ext'    = { (Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'HideFileExt') -eq 0 }
     'Gaming|hid'    = { (Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'Hidden') -eq 1 }
+    'Gaming|lng'    = { (Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem' 'LongPathsEnabled') -eq 1 }
+    'Gaming|num'    = { ([string](Leer-Reg 'HKCU:\Control Panel\Keyboard' 'InitialKeyboardIndicators') -eq '2') -and ([string](Leer-Reg 'Registry::HKEY_USERS\.DEFAULT\Control Panel\Keyboard' 'InitialKeyboardIndicators') -eq '2147483650') }
     'Gaming|md'     = { (Leer-Reg 'HKCU:\Control Panel\Desktop' 'MenuShowDelay') -eq '0' }
     'Gaming|kbr'    = { ((Leer-Reg 'HKCU:\Control Panel\Keyboard' 'KeyboardDelay') -eq '0') -and ((Leer-Reg 'HKCU:\Control Panel\Keyboard' 'KeyboardSpeed') -eq '31') }
     # Aplicado = el arranque no tiene forzado ninguno de los ajustes del reloj (los nombres no se traducen en bcdedit)
@@ -1641,6 +1655,17 @@ $Compat = {
         } catch { }
         try { if (@(Get-CimInstance Win32_SystemEnclosure -ErrorAction Stop | ForEach-Object { $_.ChassisTypes } | Where-Object { $_ -in 8, 9, 10, 11, 12, 14, 18, 21, 30, 31, 32 }).Count -gt 0) { $i.Notebook = $true } } catch { }
         try { $bb0 = @(Get-CimInstance Win32_BaseBoard -ErrorAction Stop)[0]; $i.Placa = ((([string]$bb0.Manufacturer) + ' ' + ([string]$bb0.Product)) -replace '\s+', ' ').Trim() } catch { }
+        # Suspension moderna (S0). powercfg traduce sus textos: se mira el primer grupo de la lista, que es el de los modos que la PC tiene
+        $i.SuspModerna = $null
+        try {
+            $grupo = 0; $s0 = $false
+            foreach ($l in @(& powercfg.exe /a 2>$null)) {
+                if (([string]$l).Trim() -eq '') { continue }
+                if ($l -match '^\S') { $grupo++ } elseif (($grupo -eq 1) -and ($l -match '\bS0\b')) { $s0 = $true }
+            }
+            if ($grupo -gt 0) { $i.SuspModerna = $s0 }
+        } catch { }
+        Lap 'Compat: suspension moderna'
         # Windows ya recortado (Tiny10/Tiny11, AtlasOS, ReviOS, Ghost Spectre, AME...): el debloat de apps seria redundante
         $i.Recortado = ''
         $cv = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'
@@ -3600,6 +3625,7 @@ $Advertencias = @{
     'Gaming|fso'   = 'En algun juego viejo puede cambiar como se ve la imagen. Si un juego elegido pierde el modo sin bordes moderno, sacalo de la lista.'
     'Gaming|ll'    = 'Es una funcion oculta que Microsoft todavia esta probando: si notas algo raro, restablecelo.'
     'Gaming|idle'  = 'Mucho mas consumo y calor todo el tiempo, no solo jugando. En notebooks o con mala refrigeracion el procesador puede bajar el turbo por temperatura y rendir menos. Si no notas mejora, restablecelo. Si tenes un Ryzen X3D de dos bloques (7900X3D, 7950X3D, 9900X3D o 9950X3D), dejala sin marcar: el driver de AMD necesita el plan Equilibrado para estacionar el bloque sin V-Cache.'
+    'Gaming|gpx'   = 'La placa de video consume y calienta mas todo el tiempo, aunque no juegues. Con overclock, undervolt o una fuente justa puede colgarse. Si no notas mejora, restablecela.'
     'Gaming|msi'   = 'Si el driver no lo soporta, al reiniciar podes ver pantalla negra o quedarte sin internet (se arregla restableciendolo desde Modo seguro).'
     'Gaming|tr'    = 'Mas consumo y calor; con undervolt u overclock puede colgarse en juegos.'
     'Gaming|pe'    = 'Con mouse o auriculares inalambricos sin driver propio, la bateria puede durar menos. En notebooks la bateria baja mas rapido, incluso suspendida.'
@@ -4239,13 +4265,13 @@ $OrdenOpc = @{
     )
     Gaming = @(
         # Graficos: HAGS hace falta para el Frame Generation; MPO solo arregla problemas; PcaSvc es comodidad
-        'gf', 'fso', 'msi', 'mpo', 'pca',
+        'gf', 'fso', 'msi', 'mpo', 'gpx', 'pca',
         # Modo juego y Game Bar: la grabacion de fondo es la que come FPS; el Modo Xbox no cambia FPS
         'dvr', 'gm', 'xb', 'notif', 'xm', 'xbt',
         # CPU y prioridad: afinidad y prioridad alta antes que los de efecto chico
         'afi', 'pri', 'pj',
         # Procesador y plan de energia
-        'cpu', 'idle', 'll', 'pw', 'nb', 'pe', 'usb', 'fst', 'slp', 'wak', 'lid', 'abr',
+        'cpu', 'idle', 'll', 'pw', 'nb', 'pe', 'usb', 'fst', 'slp', 'wak', 'msn', 'lid', 'abr',
         # RAM
         'ram', 'sm',
         # Seguridad: VBS e integridad de memoria son las que mas FPS dan; Spectre solo en procesadores viejos y es la mas peligrosa
@@ -4253,7 +4279,7 @@ $OrdenOpc = @{
         # Latencia, red, mouse y DNS (los ajustes forzados del reloj primero: con HPET forzado se pierden FPS)
         'bcd', 'tr', 'nic', 'nim', 'dup', 'wf', 'qos', 'wub', 'nag', 'wps', 'wro', 'w5g', 'ms', 'vpf', 'dns',
         # Comodidad
-        'tk', 'kbr', 'dtk', 'foc', 'du', 'mae', 'wsr', 'exl', 'exf', 'stg', 'ext', 'hid', 'md'
+        'tk', 'kbr', 'num', 'dtk', 'foc', 'du', 'mae', 'wsr', 'exl', 'exf', 'stg', 'ext', 'hid', 'lng', 'md'
     )
 }
 # En que pagina se ve cada opcion: 'Debloat|db' -> 'CatDebloat'
@@ -4437,11 +4463,13 @@ function Calcular-NoDisp($i, $cpu) {
         if ($null -eq (Leer-Svc $p[1])) { $r['Debloat|' + $p[0]] = ('No hace falta: tu Windows no tiene el servicio ' + $p[1] + '.') }
     }
     # Lo de NVIDIA: sin una placa NVIDIA con su driver no hay nada que prender ni que apagar
-    if ($i.Nvidia -eq $false) { foreach ($x in 'nvx', 'nvt') { $r['Debloat|' + $x] = 'Solo para placas NVIDIA: tu PC no tiene un driver de NVIDIA instalado.' } }
+    if ($i.Nvidia -eq $false) { foreach ($x in 'nvx', 'nvt') { $r['Debloat|' + $x] = 'Solo para placas NVIDIA: tu PC no tiene un driver de NVIDIA instalado.' }; $r['Gaming|gpx'] = 'Solo para placas NVIDIA: tu PC no tiene un driver de NVIDIA instalado.' }
+    elseif ($i.Notebook) { $r['Gaming|gpx'] = 'No conviene en notebooks: la placa de video quedaria al maximo todo el tiempo, con mas calor y menos bateria.' }
     if (-not $i.Bateria) { $r['Gaming|nb'] = 'No hace falta: es para notebooks y tu PC no tiene bateria.' }
     # Opciones de un tipo de PC: en el otro tipo quedan en gris
     if (-not $i.Notebook) { foreach ($x in 'lid', 'abr') { $r['Gaming|' + $x] = 'No hace falta: es para notebooks y tu PC es de escritorio.' } }
     else { $r['Gaming|slp'] = 'No hace falta: es para PCs de escritorio. En una notebook conviene que se suspenda sola para cuidar la bateria.' }
+    if ($i.SuspModerna -eq $false) { $r['Gaming|msn'] = 'No hace falta: tu PC no tiene suspension moderna, asi que suspendida ya no usa internet.' }
     # WiFi: sin placa WiFi, o conectado por cable (Windows usa el cable y estas opciones no cambian nada)
     $wr = $i.WifiRaw
     foreach ($x in 'w5g', 'wro', 'wps') {
@@ -7903,7 +7931,8 @@ $NovedadOpc = @{
     'Debloat|sch'   = 'Junta en una sola opcion los sonidos de Windows y el de inicio.'
     'Debloat|cmc'   = 'Vuelve a andar en Windows 11 26H2, que trajo otro menu.'
     'Debloat|apps'  = 'Deja afuera a Vincular con el telefono, asi te llegan los mensajes y las llamadas del celular.'
-    'Debloat|ad'    = 'Suma la bienvenida de Windows y la de Copilot, las paginas web sugeridas del Inicio, las apps del menu Compartir y los consejos de Windows.'
+    'Debloat|ad'    = 'Suma la bienvenida de Windows y la de Copilot, las paginas web sugeridas del Inicio, las apps del menu Compartir, los consejos de Windows, la pantalla para terminar de configurar la PC y los avisos de OneDrive en el Explorador.'
+    'Debloat|sud'   = 'En Windows 11 tambien saca la espera a que la PC este quieta: antes la demora seguia.'
     'Debloat|usv'   = 'Vuelve a prender lo que apagaba de mas: copiar y pegar (Recortes y Win+V), emparejar Bluetooth e imprimir.'
     'Debloat|dball' = 'Ahora si borra Fotos, si la marcas.'
     'Debloat|nvx'   = 'Junta en una sola opcion los extras y la telemetria de NVIDIA.'
@@ -10134,7 +10163,7 @@ function Aplicar-Seleccion([string]$perfil = '') {
         }
     }
     # Si la PC se apago de golpe hace poco, lo que sube el consumo puede empeorarlo (fuente o cable de la placa de video): se avisa antes
-    $sube = @('cpu', 'idle', 'pw' | Where-Object { $selG -contains $_ } | ForEach-Object { 'Gaming|' + $_ })
+    $sube = @('cpu', 'idle', 'pw', 'gpx' | Where-Object { $selG -contains $_ } | ForEach-Object { 'Gaming|' + $_ })
     if ($sube.Count -gt 0) {
         $ap = @(Apagones-Recientes)
         if ($ap.Count -gt 0) {
