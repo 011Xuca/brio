@@ -175,13 +175,41 @@ function Suite-IdThorium([string]$arq) {
     return 'Alex313031.Thorium'
 }
 
+# Los archivos de la ultima version segun la pagina publica de GitHub: nombre, enlace y huella, como en la API
+function Suite-PaginaGitHub([string]$repo) {
+    $p = Invoke-WebRequest -Uri ('https://github.com/' + $repo + '/releases/latest') -UserAgent 'Brio' -UseBasicParsing -TimeoutSec 30 -ErrorAction Stop
+    # "latest" lleva a .../releases/tag/<version>
+    $m = [regex]::Match($p.BaseResponse.ResponseUri.AbsoluteUri, '(?i)^https://github\.com/' + [regex]::Escape($repo) + '/releases/tag/([^/?#]+)$')
+    if (-not $m.Success) { return }
+    $h = [string](Invoke-WebRequest -Uri ('https://github.com/' + $repo + '/releases/expanded_assets/' + $m.Groups[1].Value) -UserAgent 'Brio' -UseBasicParsing -TimeoutSec 30 -ErrorAction Stop).Content
+    foreach ($t in ($h -split '(?i)<li\b')) {
+        $e = [regex]::Match($t, '(?i)href="(/' + [regex]::Escape($repo) + '/releases/download/[^"/]+/([^"/]+))"')
+        $s = [regex]::Match($t, 'sha256:[0-9a-fA-F]{64}')
+        if ($e.Success -and $s.Success) { [pscustomobject]@{ name = [Uri]::UnescapeDataString([Net.WebUtility]::HtmlDecode($e.Groups[2].Value)); browser_download_url = 'https://github.com' + [Net.WebUtility]::HtmlDecode($e.Groups[1].Value); digest = $s.Value } }
+    }
+}
+
+# La ultima version sale de la API de GitHub. Sin cuenta deja unas 60 consultas por hora por conexion (se gastan rapido si es compartida)
+# y despues contesta 403: ahi se lee la pagina publica, que no tiene ese limite y muestra las mismas huellas.
+function Suite-ArchivosGitHub($a) {
+    try { return @((Invoke-RestMethod -Uri ('https://api.github.com/repos/' + $a.GitHub + '/releases/latest') -Headers @{ 'User-Agent' = 'Brio' } -UseBasicParsing -TimeoutSec 30 -ErrorAction Stop).assets) }
+    catch { $fallo = $_ }
+    Log 'INFO' ($a.Nombre + ': la API de GitHub no contesto (' + $fallo.Exception.Message + '), se usa su pagina')
+    $r = @()
+    try { $r = @(Suite-PaginaGitHub $a.GitHub) } catch { Log 'INFO' ($a.Nombre + ': la pagina de GitHub tampoco (' + $_.Exception.Message + ')') }
+    if ($r.Count) { return $r }
+    $c = 0; try { $c = [int]$fallo.Exception.Response.StatusCode } catch { }
+    if ($c -in 403, 429) { throw 'GitHub limito las descargas de tu conexion por un rato: proba de nuevo en una hora' }
+    throw $fallo
+}
+
 # Baja el instalador de la ultima version publicada en GitHub. Devuelve la ruta, o tira un error si la huella o la firma no coinciden.
 function Suite-BajarGitHub($a, [string]$arq) {
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
     $ProgressPreference = 'SilentlyContinue'
-    $rel = Invoke-RestMethod -Uri ('https://api.github.com/repos/' + $a.GitHub + '/releases/latest') -Headers @{ 'User-Agent' = 'Brio' } -UseBasicParsing -TimeoutSec 30 -ErrorAction Stop
+    $todos = @(Suite-ArchivosGitHub $a)
     $arch = [string]$a.Archivo[$arq]
-    if ($arch.StartsWith('^')) { $as = @($rel.assets | Where-Object { [string]$_.name -match $arch })[0] } else { $as = @($rel.assets | Where-Object { $_.name -eq $arch })[0] }
+    if ($arch.StartsWith('^')) { $as = @($todos | Where-Object { [string]$_.name -match $arch })[0] } else { $as = @($todos | Where-Object { $_.name -eq $arch })[0] }
     if (-not $as) { throw 'la ultima version no trae el instalador para tu Windows' }
     $arch = [IO.Path]::GetFileName([string]$as.name)
     $url = [string]$as.browser_download_url

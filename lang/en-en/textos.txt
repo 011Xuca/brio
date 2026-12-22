@@ -6327,6 +6327,9 @@ en: There's no version for Windows on ARM.
 es: la ultima version no trae el instalador para tu Windows
 en: the latest version doesn't include the installer for your Windows
 
+es: GitHub limito las descargas de tu conexion por un rato: proba de nuevo en una hora
+en: GitHub limited downloads from your connection for a while: try again in an hour
+
 es: no se pudo cambiar el registro
 en: the registry couldn't be changed
 
