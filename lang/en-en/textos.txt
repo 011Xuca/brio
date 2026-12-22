@@ -2365,9 +2365,6 @@ en: Loading
 es: Ajustes de la BIOS
 en: BIOS settings
 
-es: revisa que opciones utiles de la BIOS tenes activadas (Resizable BAR, Above 4G, perfil de la RAM, virtualizacion, memoria del grafico integrado y mas) y te dice donde activar las que te faltan segun tu placa y tu procesador.
-en: checks which useful BIOS options you have enabled (Resizable BAR, Above 4G, RAM profile, virtualization, integrated graphics memory and more) and tells you where to enable the missing ones for your motherboard and your processor.
-
 es: sabes que te falta para sacarle todo a tu PC.
 en: you know what you are missing to get everything out of your PC.
 
@@ -2484,9 +2481,6 @@ en: Virtualization (SVM)
 
 es: Virtualizacion (Intel VT-x)
 en: Virtualization (Intel VT-x)
-
-es: Activada: Windows la esta usando (Hyper-V o la seguridad basada en virtualizacion).
-en: Enabled: Windows is using it (Hyper-V or virtualization-based security).
 
 es: Activala si usas emuladores de Android (BlueStacks, LDPlayer), WSL o maquinas virtuales. No baja los FPS por si sola.
 en: Enable it if you use Android emulators (BlueStacks, LDPlayer), WSL or virtual machines. It does not lower FPS by itself.
@@ -5165,8 +5159,6 @@ es: Los visores de Realidad Mixta de Windows, que Microsoft ya abandono. Si lo a
 en: Windows Mixed Reality headsets, which Microsoft has abandoned. If you turn it off: those headsets don't work.
 es: Datos de ubicacion para la Realidad Mixta de Windows, que Microsoft ya abandono. Si lo apagas: no andan esos visores.
 en: Location data for Windows Mixed Reality, which Microsoft has abandoned. If you turn it off: those headsets don't work.
-es: Deja listo el Panel de control de NVIDIA. Si lo apagas: unos 150 MB menos de RAM, pero ese panel no abre. Puede volver con el driver.
-en: Keeps the NVIDIA Control Panel ready. If you turn it off: about 150 MB less RAM, but that panel won't open. It may come back with the driver.
 es: Revisa si tu PC puede pasar a una version nueva de Windows. Si lo apagas: menos CPU de fondo, pero puede frenar la 26H2.
 en: Checks whether your PC can move to a new Windows version. If you turn it off: less background CPU, but it may hold back 26H2.
 es: Ayuda a Windows Update a revisar tu PC. Si lo apagas: puede frenar la actualizacion a 26H2. Antes de actualizar, prendelo.
@@ -5738,8 +5730,6 @@ es: paginas web y PDF.
 en: web pages and PDF.
 es: musica por internet.
 en: music over the internet.
-es: conservalo si pagas Premium o bajas musica. Tus listas siguen en tu cuenta y las ves en Spotube con su plugin de Spotify
-en: keep it if you pay for Premium or download music. Your playlists stay in your account and you can see them in Spotube with its Spotify plugin
 es: imagenes, y edita fotos y videos simples.
 en: images, plus simple photo and video editing.
 es: tus fotos no se tocan. Conservala si pasas fotos del iPhone (HEIC)
@@ -6146,3 +6136,268 @@ es: Se apagan
 en: Turning off
 es: Lo que se vuelve a prender queda como viene en Windows.
 en: What you turn back on goes back to how Windows ships it.
+
+# v1.0.17: Suite con mas programas, BIOS y apagones de golpe
+es: Mas consumo y calor; con undervolt, overclock o una fuente justa, la PC puede colgarse o apagarse de golpe al abrir juegos. Si tenes un Ryzen X3D de dos bloques (7900X3D, 7950X3D, 9900X3D o 9950X3D), dejala sin marcar: el driver de AMD necesita el plan Equilibrado para estacionar el bloque sin V-Cache.
+en: More power use and heat; with undervolt, overclock or a borderline power supply, the PC can freeze or shut off suddenly when opening games. If you have a dual-CCD Ryzen X3D (7900X3D, 7950X3D, 9900X3D or 9950X3D), leave it unchecked: the AMD driver needs the Balanced plan to park the non-V-Cache CCD.
+
+es: Esto hace que la PC consuma mas y puede empeorarlo:
+en: This makes the PC draw more power and can make it worse:
+
+es: Tu PC se apago de golpe en los ultimos 30 dias (veces: {0}; la ultima, el {1}). Casi siempre es la fuente o el cable de la placa de video, o un corte de luz.
+en: Your PC shut off suddenly in the last 30 days (times: {0}; last one on {1}). It's almost always the power supply or the graphics card cable, or a power cut.
+
+es: Antes de aplicarlo, usa un cable de la fuente para cada conector de la placa de video, sin cables en Y.
+en: Before applying this, use one power supply cable for each connector on the graphics card, with no Y cables.
+
+es: " Tu PC se apago de golpe"
+en: " Your PC shut off suddenly"
+
+es: Tenes {0} de {1} como conviene.
+en: You have {0} of {1} set correctly.
+
+es: Ultima revision: tenes {0} de {1} como conviene.
+en: Last check: you have {0} of {1} set correctly.
+
+es: No se pudo poner RustyFiles para abrir las carpetas: hacelo desde sus ajustes.
+en: Couldn't set RustyFiles to open folders: do it from its settings.
+
+es: NVDisplay.Container.exe: si lo cerras a mano, se abre solo. Si lo apagas aca, no se abre mas: unos 150 MB menos de RAM, pero no abre el Panel de control de NVIDIA. Puede volver con un driver nuevo.
+en: NVDisplay.Container.exe: if you close it by hand, it reopens by itself. If you turn it off here, it won't open again: about 150 MB less RAM, but the NVIDIA Control Panel won't open. It may come back with a new driver.
+
+es: la app no cambia la BIOS: lo haces vos. Algunas cosas no se pueden leer desde Windows.
+en: the app doesn't change the BIOS: you do it. Some things can't be read from Windows.
+
+es: revisa las opciones de la BIOS que cambian los FPS (Resizable BAR, perfil de la RAM, virtualizacion, hilos del procesador y mas), la conexion de tu placa de video y si la PC se apago de golpe. Te dice cuales prender, cuales apagar, donde estan segun tu placa y que pasa si las apagas.
+en: checks the BIOS options that change your FPS (Resizable BAR, RAM profile, virtualization, processor threads and more), your graphics card's connection and whether the PC has shut off suddenly. It tells you which ones to turn on, which to turn off, where they are on your motherboard and what happens if you turn them off.
+
+es: Archivos temporales de Windows y de tus usuarios, cache de Windows Update, logs de errores, volcados de pantallazos de hace mas de 30 dias, cache de miniaturas, restos de instalaciones (carpetas C:\NVIDIA y C:\AMD de drivers ya instalados, instaladores de actualizaciones y OneDrive), cache de DNS y la cache de la Microsoft Store. Todo lo demas es opcional y esta abajo: lo que no marques no se toca. Nunca se borran documentos, fotos, juegos ni partidas guardadas, salvo que marques Descargas o los restos de apps.
+en: Temporary files from Windows and your users, Windows Update cache, error logs, crash dumps older than 30 days, thumbnail cache, installation leftovers (C:\NVIDIA and C:\AMD folders from drivers already installed, update and OneDrive installers), DNS cache and the Microsoft Store cache. Everything else is optional and is below: what you don't check isn't touched. Documents, photos, games and save files are never deleted, unless you check Downloads or app leftovers.
+
+es: YouTube Music en el navegador
+en: YouTube Music in the browser
+
+es: YouTube Music en un programa liviano, para los que ya tienen ahi sus playlists. Antes se llamaba ytm-rs. Usa unos 130 MB de RAM, contra unos 500 MB de una pestana del navegador (segun su autor).
+en: YouTube Music in a light program, for those who already have their playlists there. It used to be called ytm-rs. It uses about 130 MB of RAM, versus about 500 MB for a browser tab (according to its author).
+
+es: la busqueda de archivos de Windows
+en: Windows file search
+
+es: encuentra cualquier archivo de la PC por su nombre, al instante y mientras escribis.
+en: finds any file on the PC by name, instantly and as you type.
+
+es: el buscador del Inicio
+en: Start menu search
+
+es: apretas Alt + Espacio, escribis y abris programas, archivos, ajustes o una pagina web, y tambien hace cuentas. Usalo junto con Everything.
+en: press Alt + Space, type, and open programs, files, settings or a web page; it also does math. Use it together with Everything.
+
+es: no abre archivos: se usa con Alt + Espacio.
+en: doesn't open files: you use it with Alt + Space.
+
+es: En los ajustes de su complemento Explorer, elegi Everything como motor de busqueda (viene con el indice de Windows).
+en: In its Explorer plugin settings, choose Everything as the search engine (it comes set to the Windows index).
+
+es: RustCord no es oficial: si deja de andar, te quedas sin Discord
+en: RustCord isn't official: if it stops working, you're left without Discord
+
+es: conservalo si bajas musica para escuchar sin internet. Tus listas siguen en tu cuenta
+en: keep it if you download music to listen offline. Your playlists stay in your account
+
+es: chats y llamadas de Discord. No abre archivos.
+en: Discord chats and calls. Doesn't open files.
+
+es: chats y llamadas.
+en: chats and calls.
+
+es: Discord con chat, voz y pantalla en un programa mas liviano. OJO: no es oficial. Discord prohibe los programas de terceros y puede suspenderte la cuenta: no lo uses con una que no quieras perder.
+en: Discord with chat, voice and screen sharing in a lighter program. CAREFUL: it isn't official. Discord forbids third-party programs and can suspend your account: don't use it with one you don't want to lose.
+
+es: Spotify gratis
+en: free Spotify
+
+es: musica por internet gratis, sin publicidad y sin cuenta, en un programa de 20 MB. Si no pagas Spotify Premium, es la mejor opcion. Trae tus playlists de Spotify con el archivo de datos que te manda Spotify cuando se lo pedis.
+en: free music over the internet, with no ads and no account, in a 20 MB program. If you don't pay for Spotify Premium, it's the best option. It brings in your Spotify playlists from the data file Spotify sends you when you ask for it.
+
+es: Spotify (con Premium)
+en: Spotify (with Premium)
+
+es: SOLO PARA LOS QUE TIENEN SPOTIFY PREMIUM: sin Premium no reproduce. Si lo pagas, es la mejor opcion: usa tu cuenta y tus playlists con mucha menos RAM que la app de Spotify. La primera vez te pide crear un Client ID gratis en la pagina de Spotify para desarrolladores (2 minutos).
+en: ONLY FOR SPOTIFY PREMIUM USERS: without Premium it doesn't play. If you pay for it, it's the best option: it uses your account and your playlists with much less RAM than the Spotify app. The first time, it asks you to create a free Client ID on Spotify's developer page (2 minutes).
+
+es: No hay version para Windows en ARM.
+en: There's no version for Windows on ARM.
+
+es: la ultima version no trae el instalador para tu Windows
+en: the latest version doesn't include the installer for your Windows
+
+es: no se pudo cambiar el registro
+en: the registry couldn't be changed
+
+es: no se encontro rustyfiles.exe
+en: rustyfiles.exe wasn't found
+
+es: Elegilo en .zip, .7z y .rar. Las carpetas se cambian en sus ajustes: explorador de archivos predeterminado.
+en: Pick it for .zip, .7z and .rar. Folders are changed in its settings: default file explorer.
+
+es: Si volves a Legacy (CSM): un Windows instalado en UEFI no arranca, y perdes Resizable BAR y Secure Boot.
+en: If you go back to Legacy (CSM): a Windows installed in UEFI won't boot, and you lose Resizable BAR and Secure Boot.
+
+es: Si lo apagas: no ganas FPS, y no abren Valorant ni otros juegos con antitrampas que lo piden.
+en: If you turn it off: you don't gain FPS, and Valorant and other games whose anti-cheat requires it won't open.
+
+es: Si lo apagas: no ganas FPS, no abren los juegos que lo piden, y si el disco tiene BitLocker te pide la clave de recuperacion. Tene esa clave a mano antes de tocarlo.
+en: If you turn it off: you don't gain FPS, games that require it won't open, and if the drive has BitLocker it asks for the recovery key. Have that key at hand before touching it.
+
+es: Si la apagas: no andan los emuladores de Android, Docker, WSL, las maquinas virtuales ni el Espacio aislado de Windows, y se apaga la Integridad de memoria, una proteccion contra virus.
+en: If you turn it off: Android emulators, Docker, WSL, virtual machines and Windows Sandbox won't work, and Memory Integrity, a protection against viruses, turns off.
+
+es: Si lo apagas: perdes unos FPS en muchos juegos. Solo tiene sentido si un juego puntual anda peor con esto.
+en: If you turn it off: you lose a few FPS in many games. It only makes sense if one particular game runs worse with it.
+
+es: Si lo apagas: tambien se apaga Resizable BAR.
+en: If you turn it off: Resizable BAR turns off too.
+
+es: Si lo apagas: la RAM vuelve a su velocidad base y perdes FPS. Solo sirve para probar si la PC se cuelga por la RAM.
+en: If you turn it off: the RAM goes back to its base speed and you lose FPS. It's only useful to test whether the PC freezes because of the RAM.
+
+es: Si lo apagas: perdes esos pocos FPS y la RAM queda mas estable.
+en: If you turn it off: you lose those few FPS and the RAM becomes more stable.
+
+es: Si lo apagas: el procesador queda con la mitad de los hilos. Algun juego suelto puede ganar un poco, pero otros y todo lo que uses al mismo tiempo andan peor.
+en: If you turn it off: the processor is left with half its threads. The odd game may gain a little, but others, and everything you use at the same time, run worse.
+
+es: Te conviene apagarla
+en: Better turned off
+
+es: Prendida si usas emuladores de Android, Docker, WSL o maquinas virtuales. Si no, te conviene apagada.
+en: On if you use Android emulators, Docker, WSL or virtual machines. If not, it's better off.
+
+es: La usa: {0}.
+en: Used by: {0}.
+
+es: No usas emuladores, Docker ni maquinas virtuales, pero tenes {0}, que en algunas PCs la pide prendida.
+en: You don't use emulators, Docker or virtual machines, but you have {0}, which needs it on for some PCs.
+
+es: Dejala prendida.
+en: Leave it on.
+
+es: Si tus juegos abren bien, dejala apagada. Si te piden activar la virtualizacion, es esta.
+en: If your games open fine, leave it off. If they ask you to enable virtualization, this is it.
+
+es: Apagada, como conviene
+en: Off, as it should be
+
+es: No encontre emuladores de Android, Docker, WSL ni maquinas virtuales: no la estas usando.
+en: I found no Android emulators, Docker, WSL or virtual machines: you aren't using it.
+
+es: Windows la usa para la Integridad de memoria y la seguridad basada en virtualizacion, que en los juegos bajan los FPS. Apagandola se apagan tambien, y ahi esta la ganancia.
+en: Windows uses it for Memory Integrity and virtualization-based security, which lower FPS in games. Turning it off turns those off too, and that's where the gain is.
+
+es: Sola casi no cambia los FPS. Apagada, te asegura que Windows no vuelva a prender la seguridad basada en virtualizacion, que si los baja.
+en: On its own it barely changes FPS. Turned off, it makes sure Windows doesn't turn virtualization-based security back on, which does lower them.
+
+es: No encontre nada que la use. Si algun dia instalas un emulador de Android o Docker, prendela.
+en: I found nothing that uses it. If you ever install an Android emulator or Docker, turn it on.
+
+es: Hilos del procesador (Hyper-Threading)
+en: Processor threads (Hyper-Threading)
+
+es: Hilos del procesador (SMT)
+en: Processor threads (SMT)
+
+es: Tu procesador usa sus {0} nucleos y {1} hilos.
+en: Your processor uses its {0} cores and {1} threads.
+
+es: Tu procesador anda con {0} hilos y puede usar el doble. Si no lo apagaste a proposito, prendelo.
+en: Your processor runs with {0} threads and can use twice as many. If you didn't turn it off on purpose, turn it on.
+
+es: busca "Hyper-Threading" y ponelo en Enabled
+en: look for "Hyper-Threading" and set it to Enabled
+
+es: busca "SMT Mode" y ponelo en Auto (casi siempre en Advanced > AMD CBS)
+en: look for "SMT Mode" and set it to Auto (almost always in Advanced > AMD CBS)
+
+es: La ranura va a PCIe {0} y tu placa de video llega a {1}. Casi siempre es el limite de tu placa madre o tu procesador, y cambia poco los FPS. Si los dos aguantan mas, busca "PCIe Slot" en la BIOS y ponelo en Auto.
+en: The slot runs at PCIe {0} and your graphics card reaches {1}. It's almost always the limit of your motherboard or processor, and it barely changes FPS. If both support more, look for "PCIe Slot" in the BIOS and set it to Auto.
+
+es: Conexion de la placa de video (PCIe)
+en: Graphics card connection (PCIe)
+
+es: Tiene que ir en la ranura larga de arriba de todo, bien encajada. En algunas placas madre, un disco M.2 en la ranura equivocada le saca carriles: fijate en el manual.
+en: It has to go in the long slot at the very top, fully seated. On some motherboards, an M.2 drive in the wrong slot takes lanes away from it: check the manual.
+
+es: Tu placa de video usa {0} carriles de {1}: podes estar perdiendo FPS.
+en: Your graphics card uses {0} lanes out of {1}: you may be losing FPS.
+
+es: Usa sus {0} carriles.
+en: It uses its {0} lanes.
+
+es: Apagones de golpe
+en: Sudden shutdowns
+
+es: Tu PC se apago o se reinicio de golpe en los ultimos 30 dias. Veces: {0}. La ultima: {1}.
+en: Your PC shut off or restarted suddenly in the last 30 days. Times: {0}. Last one: {1}.
+
+es: Si pasa al abrir un juego o a los pocos minutos, y sin pantalla azul, casi siempre es la fuente o su cable: la placa de video pide mucha corriente de golpe y la fuente corta para protegerse.
+en: If it happens when you open a game or a few minutes in, with no blue screen, it's almost always the power supply or its cable: the graphics card suddenly asks for a lot of current and the power supply cuts off to protect itself.
+
+es: Usa un cable de la fuente para cada conector de la placa de video, sin cables en Y, y fijate que esten bien enchufados.
+en: Use one power supply cable for each connector on the graphics card, with no Y cables, and check that they're fully plugged in.
+
+es: Mientras tanto, restablece "Modo Nitro" si lo tenes puesto, porque suma consumo, y baja el limite de la placa de video en Herramientas.
+en: Meanwhile, reset "Nitro Mode" if you have it on, because it raises power use, and lower the graphics card limit in Tools.
+
+es: Tambien puede ser un corte de luz, calor, o un overclock o undervolt que no aguanta.
+en: It can also be a power cut, heat, or an overclock or undervolt that isn't stable.
+
+es: Revisa la fuente
+en: Check the power supply
+
+es: Proteccion
+en: Protection
+
+es: UnhobbleX (juegos viejos con PhysX)
+en: UnhobbleX (old PhysX games)
+
+es: hace que los juegos viejos con PhysX (Borderlands 2, Metro 2033, Metro: Last Light, Mafia II y los Batman Arkham Asylum y City) usen varios nucleos del procesador, y ahi puede multiplicar los FPS. OJO: solo sirve en esos juegos. En los nuevos, como Fortnite, no hace nada. No lo uses en juegos con antitrampas. Es una primera version, sin firma digital: Windows te va a avisar al abrirlo. Con NVIDIA, antes pone PhysX en CPU en su Panel de control.
+en: makes old PhysX games (Borderlands 2, Metro 2033, Metro: Last Light, Mafia II, and Batman Arkham Asylum and City) use several processor cores, which can multiply their FPS. CAREFUL: it only works in those games. In new ones, like Fortnite, it does nothing. Don't use it in games with anti-cheat. It's a first version with no digital signature: Windows will warn you when you open it. With NVIDIA, first set PhysX to CPU in its Control Panel.
+
+es: pone archivos trampa y frena a los virus que roban contrasenas y cuentas apenas los tocan. Es gratis y de codigo abierto, y va junto con el antivirus de Windows: no lo reemplaza. Bajalo solo de su pagina. Todavia no tiene firma digital, asi que Windows te va a avisar al abrirlo.
+en: sets decoy files and stops viruses that steal passwords and accounts as soon as they touch them. It's free and open source, and works alongside Windows' antivirus: it doesn't replace it. Download it only from its page. It has no digital signature yet, so Windows will warn you when you open it.
+
+es: te muestra con que servidores se conecta cada programa de tu PC. Gratis y de codigo abierto. Baja Wiretap-Setup-windows.exe (o la version Lite, mas chica). Pide permisos de administrador e instala Npcap, el programa que lee la red.
+en: shows you which servers each program on your PC connects to. Free and open source. Download Wiretap-Setup-windows.exe (or the smaller Lite version). It asks for administrator permission and installs Npcap, the program that reads the network.
+
+es: Las carpetas, Este equipo, la Papelera y Win + E pasan a abrirse con RustyFiles. Lo deshaces desde sus ajustes.
+en: Folders, This PC, the Recycle Bin and Win + E will open with RustyFiles. You can undo it from its settings.
+
+es: Abrir siempre las carpetas con RustyFiles?
+en: Always open folders with RustyFiles?
+
+es: Queres apagar el Explorador original de Windows?
+en: Do you want to turn off the original Windows Explorer?
+
+es: No se desactiva del todo, porque tambien dibuja la barra de tareas, el Inicio y el escritorio: queda gastando lo minimo, ya que no lo vas a usar mas. Lo deshaces en Interfaz, con "Explorador de Windows al minimo".
+en: It isn't fully disabled, because it also draws the taskbar, Start and the desktop: it's left using the minimum, since you won't use it anymore. You can undo it in Interface, with "Windows Explorer at the minimum".
+
+es: Apagar la busqueda de archivos de Windows (Windows Search)?
+en: Turn off Windows file search (Windows Search)?
+
+es: Everything la reemplaza, asi que Windows deja de leer el disco para armar su indice. Si usas Outlook clasico, dejala prendida: busca tus correos con ese indice.
+en: Everything replaces it, so Windows stops reading the disk to build its index. If you use classic Outlook, leave it on: it searches your mail with that index.
+
+es: Dejar el buscador del Inicio en lo basico?
+en: Leave Start search with just the basics?
+
+es: Le saca Bing, las sugerencias y los resultados de internet. El Inicio no se puede apagar entero: es parte de la barra de tareas y Windows lo vuelve a abrir.
+en: Removes Bing, suggestions and internet results. Start can't be turned off entirely: it's part of the taskbar and Windows opens it again.
+
+es: Lo que ya no vas a usar de Windows
+en: What you won't use from Windows anymore
+
+es: Marca lo que quieras cambiar. Se hace al terminar, solo si el programa que lo reemplaza quedo instalado.
+en: Check what you want to change. It's done at the end, only if the program that replaces it was installed.
+
+es: El tope de CPU vale tambien para los analisis que pedis vos y para los que corren con la PC quieta.
+en: The CPU cap also applies to scans you start yourself and to those that run while the PC is idle.

@@ -3,8 +3,8 @@
 #  Programas livianos y gratis en vez de los de siempre. Los instala directo, sin abrir paginas:
 #   - casi todos con winget (el instalador de Microsoft), que elige solo la version para x86, x64 o ARM y compara cada descarga
 #     con su huella (SHA256) antes de abrirla;
-#   - RustyFiles no esta en winget: se baja de su GitHub oficial y se instala solo si coincide la huella
-#     que publica GitHub (y, si el archivo viene firmado, si la firma es valida y de su autor).
+#   - los que no estan en winget (RustyFiles, ShadeTube, Spotifast, Aeri y RustCord) se bajan de su GitHub oficial y se instalan
+#     solo si coincide la huella que publica GitHub (y, si el archivo viene firmado, si la firma es valida y de su autor).
 #  No borra NADA por su cuenta: solo lo que marcaste en la app (SUITE_QUITAR), y recien cuando su reemplazo quedo instalado.
 #  La app Brio.ps1 lo corre en un hilo aparte, con Comun.ps1 cargado, y lee estas lineas:
 #    XSUITE|hechos|total|que esta haciendo       XSR|ok/ya/fallo/quitada/quedo|nombre|detalle
@@ -12,16 +12,38 @@
 
 # Arq = en que Windows anda (en ARM andan tambien los x64). Win = build minimo. Rx = como figura en "Aplicaciones instaladas".
 # Reg = como se anota en "Aplicaciones predeterminadas". Tipos = que archivos abre. Def = que tocar para ponerlo como predeterminado.
+# Archivo = el instalador en GitHub. Si empieza con ^ es un patron: esos autores ponen la version en el nombre.
+# Op = opcional: no viene marcado (hace lo mismo que otro de la lista, o hay que saber algo antes de usarlo). Ruta = donde queda su .exe.
 # Quita = los originales que reemplaza: se ofrecen en "Conservar"; Rec = el consejo (borrar, probar o conservar) y Nota, el porque.
+$SuiteSpotify = @{ Id = 'spotify'; Nombre = 'Spotify'; Rx = '^Spotify$'; Appx = 'SpotifyAB.SpotifyMusic'; Ar = '/silent'; Rec = 'probar'; Tipos = 'musica por internet.'; Nota = 'conservalo si bajas musica para escuchar sin internet. Tus listas siguen en tu cuenta' }
 $SuiteApps = @(
     @{ Id = 'thorium'; Nombre = 'Thorium'; Icono = 0xE774; Winget = 'Alex313031.Thorium'; Arq = @('x64', 'arm64'); Rx = '^Thorium$'; Reg = '^Thorium'
         Para = 'navegador basado en Chromium (el motor de Chrome), compilado para tu procesador y sin los servicios de fondo de Google.'; En = 'Chrome'
         Tipos = 'paginas web y enlaces (HTML, HTTP y HTTPS).'; Def = 'Toca "Establecer valor predeterminado", arriba de todo.'
         Quita = @(@{ Id = 'chrome'; Nombre = 'Google Chrome'; Rx = '^Google Chrome$'; Ar = '--force-uninstall'; Rec = 'probar'; Tipos = 'paginas web y PDF.'; Nota = 'pasa antes tus favoritos y contrasenas a Thorium: al borrarlo se pierde lo que no este sincronizado' }) }
-    @{ Id = 'spotube'; Nombre = 'Spotube'; Icono = 0xE8D6; Winget = 'KRTirtho.Spotube'; Arq = @('x64', 'arm64'); Rx = '^Spotube'
-        Para = 'reproductor de musica por internet, de codigo abierto y sin publicidad. Con los plugins de la comunidad entras con tu cuenta de Spotify o de YouTube Music y usas tus playlists.'; En = 'Spotify'
-        Tipos = 'musica por internet. No abre archivos, asi que no hace falta ponerlo como predeterminado.'
-        Quita = @(@{ Id = 'spotify'; Nombre = 'Spotify'; Rx = '^Spotify$'; Appx = 'SpotifyAB.SpotifyMusic'; Ar = '/silent'; Rec = 'probar'; Tipos = 'musica por internet.'; Nota = 'conservalo si pagas Premium o bajas musica. Tus listas siguen en tu cuenta y las ves en Spotube con su plugin de Spotify' }) }
+    # v1.0.17: ShadeTube en vez de Spotube. Es un solo .exe de 20 MB hecho en C++, anda sin plugins y sin cuenta (Spotube 6 pide plugins)
+    @{ Id = 'shadetube'; Nombre = 'ShadeTube'; Icono = 0xE8D6; GitHub = 'shadesofdeath/ShadeTube'; Archivo = @{ x64 = '^ShadeTube-[\d.]+-setup\.exe$' }; Ar = '/S'; Arq = @('x64'); Rx = '^ShadeTube'
+        Para = 'musica por internet gratis, sin publicidad y sin cuenta, en un programa de 20 MB. Si no pagas Spotify Premium, es la mejor opcion. Trae tus playlists de Spotify con el archivo de datos que te manda Spotify cuando se lo pedis.'; En = 'Spotify gratis'
+        Tipos = 'musica por internet. No hace falta ponerlo como predeterminado.'
+        Quita = @($SuiteSpotify) }
+    @{ Id = 'spotifast'; Nombre = 'Spotifast'; Icono = 0xE8D6; Op = $true; GitHub = 'crmne/spotifast'; Archivo = @{ x64 = '^spotifast-v[\d.]+-x86_64-pc-windows-msvc\.msi$'; arm64 = '^spotifast-v[\d.]+-aarch64-pc-windows-msvc\.msi$' }; Arq = @('x64', 'arm64'); Rx = '^Spotifast'
+        Para = 'SOLO PARA LOS QUE TIENEN SPOTIFY PREMIUM: sin Premium no reproduce. Si lo pagas, es la mejor opcion: usa tu cuenta y tus playlists con mucha menos RAM que la app de Spotify. La primera vez te pide crear un Client ID gratis en la pagina de Spotify para desarrolladores (2 minutos).'; En = 'Spotify (con Premium)'
+        Tipos = 'musica por internet, y los enlaces de Spotify.'
+        Quita = @($SuiteSpotify) }
+    @{ Id = 'aeri'; Nombre = 'Aeri'; Icono = 0xE8D6; Op = $true; GitHub = 'grapedjuice/ytm-rs'; Archivo = @{ x64 = '^aeri-setup-[\d.]+\.exe$'; arm64 = '^aeri-setup-[\d.]+-arm64\.exe$' }; Ar = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /CURRENTUSER'; Arq = @('x64', 'arm64'); Rx = '^(Aeri|ytm-rs)\b'
+        Para = 'YouTube Music en un programa liviano, para los que ya tienen ahi sus playlists. Antes se llamaba ytm-rs. Usa unos 130 MB de RAM, contra unos 500 MB de una pestana del navegador (segun su autor).'; En = 'YouTube Music en el navegador'
+        Tipos = 'musica por internet. No hace falta ponerlo como predeterminado.' }
+    @{ Id = 'rustcord'; Nombre = 'RustCord'; Icono = 0xE8BD; Op = $true; GitHub = 'VRonGitHub/RustCord'; Archivo = @{ x64 = '^RustCordSetup-[\d.]+\.exe$' }; Ar = '/S --no-launch'; Arq = @('x64'); Rx = '^RustCord'
+        Para = 'Discord con chat, voz y pantalla en un programa mas liviano. OJO: no es oficial. Discord prohibe los programas de terceros y puede suspenderte la cuenta: no lo uses con una que no quieras perder.'; En = 'Discord'
+        Tipos = 'chats y llamadas de Discord. No abre archivos.'
+        Quita = @(@{ Id = 'discord'; Nombre = 'Discord'; Rx = '^Discord$'; Ar = '-s'; Rec = 'conservar'; Tipos = 'chats y llamadas.'; Nota = 'RustCord no es oficial: si deja de andar, te quedas sin Discord' }) }
+    # La 1.4 estable y no la 1.5: sigue en alfa, y el enlace de Flow Launcher con ella todavia no salio en su version estable (2.1.4)
+    @{ Id = 'everything'; Nombre = 'Everything'; Icono = 0xE721; Op = $true; Winget = 'voidtools.Everything'; Arq = @('x86', 'x64', 'arm64'); Rx = '^Everything \d'
+        Para = 'encuentra cualquier archivo de la PC por su nombre, al instante y mientras escribis.'; En = 'la busqueda de archivos de Windows'
+        Tipos = 'no abre archivos: los busca.' }
+    @{ Id = 'flow'; Nombre = 'Flow Launcher'; Icono = 0xE7C5; Op = $true; Winget = 'Flow-Launcher.Flow-Launcher'; Arq = @('x64', 'arm64'); Rx = '^Flow Launcher'; Abre = 'Flow.Launcher'; Ruta = '%LOCALAPPDATA%\FlowLauncher\Flow.Launcher.exe'
+        Para = 'apretas Alt + Espacio, escribis y abris programas, archivos, ajustes o una pagina web, y tambien hace cuentas. Usalo junto con Everything.'; En = 'el buscador del Inicio'
+        Tipos = 'no abre archivos: se usa con Alt + Espacio.'; Def = 'En los ajustes de su complemento Explorer, elegi Everything como motor de busqueda (viene con el indice de Windows).' }
     @{ Id = 'irfanview'; Nombre = 'IrfanView'; Icono = 0xEB9F; Winget = 'IrfanSkiljan.IrfanView'; Arq = @('x86', 'x64', 'arm64'); Rx = '^IrfanView \d'; Reg = '^IrfanView'
         Para = 'visor de imagenes que abre al instante y usa poquisima RAM. Va con sus plugins oficiales. Gratis para uso personal.'; En = 'Fotos'
         Tipos = 'imagenes: JPG, PNG, GIF, WebP, BMP, TIFF e ICO.'; Def = 'Elegilo en .jpg, .jpeg, .png, .gif, .webp, .bmp y .tif.'; Extra = 'IrfanSkiljan.IrfanView.PlugIns'
@@ -34,9 +56,9 @@ $SuiteApps = @(
         Para = 'administrador de tareas moderno: procesos, servicios, inicio y conexiones en una sola ventana.'; En = 'Administrador de tareas'
         Tipos = 'no abre archivos: se usa con Ctrl + Shift + Esc.'; Def = 'En sus ajustes, activa el reemplazo del Administrador de tareas.' }
     @{ Id = 'rustyfiles'; Nombre = 'RustyFiles'; Icono = 0xE8B7; GitHub = 'gelenmedya/rustyfiles'; Archivo = @{ x64 = 'rustyfiles-win-Setup.exe'; arm64 = 'rustyfiles-win-arm64-Setup.exe' }; Firma = 'SignPath Foundation'; Ar = '--silent'
-        Arq = @('x64', 'arm64'); Win = 22000; Rx = '^rustyfiles'; Abre = 'rustyfiles'
+        Arq = @('x64', 'arm64'); Win = 22000; Rx = '^rustyfiles'; Reg = '^rustyfiles$'; Abre = 'rustyfiles'
         Para = 'explorador de archivos rapido, con pestanas y dos paneles. Abre ZIP, 7z y RAR como si fueran carpetas.'; En = 'Explorador de archivos, 7-Zip y WinRAR'
-        Tipos = 'tus carpetas, y los ZIP, 7z y RAR como si fueran carpetas.'; Def = 'En sus ajustes, ponelo como explorador de archivos predeterminado.' }
+        Tipos = 'tus carpetas, y los ZIP, 7z y RAR como si fueran carpetas.'; Def = 'Elegilo en .zip, .7z y .rar. Las carpetas se cambian en sus ajustes: explorador de archivos predeterminado.' }
     @{ Id = 'flameshot'; Nombre = 'Flameshot'; Icono = 0xE722; Winget = 'Flameshot.Flameshot'; Arq = @('x64', 'arm64'); Rx = '^Flameshot'
         Para = 'capturas de pantalla para marcar, tapar y copiar en el momento. Queda en la bandeja: cerrado no puede copiar al portapapeles.'; En = 'Recortes'
         Tipos = 'no abre archivos: se usa con la tecla Imprimir pantalla.'; Def = 'Apaga la opcion que usa la tecla Imprimir pantalla para abrir Recortes: asi queda para Flameshot.'; Url = 'ms-settings:easeofaccess-keyboard'
@@ -111,7 +133,7 @@ function Suite-Arq {
 
 # Motivo por el que un programa no va en esta PC ('' = va)
 function Suite-NoVa($a, [string]$arq, [int]$build) {
-    if ($a.Arq -notcontains $arq) { return 'No hay version para tu Windows de 32 bits.' }
+    if ($a.Arq -notcontains $arq) { return $(if ($arq -eq 'arm64') { 'No hay version para Windows en ARM.' } else { 'No hay version para tu Windows de 32 bits.' }) }
     if ($a.Win -and ($build -gt 0) -and ($build -lt $a.Win)) { return 'Solo para Windows 11.' }
     if (($arq -eq 'arm64') -and ($build -gt 0) -and ($build -lt 22000) -and (-not $a.GitHub)) { if ($a.Arq -notcontains 'x86') { return 'En Windows 10 para ARM no anda.' } }
     return ''
@@ -159,8 +181,9 @@ function Suite-BajarGitHub($a, [string]$arq) {
     $ProgressPreference = 'SilentlyContinue'
     $rel = Invoke-RestMethod -Uri ('https://api.github.com/repos/' + $a.GitHub + '/releases/latest') -Headers @{ 'User-Agent' = 'Brio' } -UseBasicParsing -TimeoutSec 30 -ErrorAction Stop
     $arch = [string]$a.Archivo[$arq]
-    $as = @($rel.assets | Where-Object { $_.name -eq $arch })[0]
-    if (-not $as) { throw ('la ultima version no trae ' + $arch) }
+    if ($arch.StartsWith('^')) { $as = @($rel.assets | Where-Object { [string]$_.name -match $arch })[0] } else { $as = @($rel.assets | Where-Object { $_.name -eq $arch })[0] }
+    if (-not $as) { throw 'la ultima version no trae el instalador para tu Windows' }
+    $arch = [IO.Path]::GetFileName([string]$as.name)
     $url = [string]$as.browser_download_url
     if ($url -notlike ('https://github.com/' + $a.GitHub + '/releases/download/*')) { throw 'la descarga no sale de su GitHub oficial' }
     $huella = ([string]$as.digest) -replace '^sha256:', ''
@@ -172,7 +195,8 @@ function Suite-BajarGitHub($a, [string]$arq) {
         Invoke-WebRequest -Uri $url -OutFile $f -UseBasicParsing -TimeoutSec 900 -ErrorAction Stop
         if ((Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash -ne $huella) { throw 'la huella (SHA256) no coincide: no se instala' }
         $fi = Get-AuthenticodeSignature -LiteralPath $f
-        # Hasta la 1.2.2 sale sin firma (su autor la anuncia en rustyfiles.com/code-signing): con firma, tiene que ser la suya
+        # RustyFiles hasta la 1.2.2 sale sin firma (su autor la anuncia en rustyfiles.com/code-signing): con firma, tiene que ser la suya.
+        # Los demas todavia no firman: si un dia lo hacen, la firma tiene que ser valida
         if ($fi.Status -eq 'NotSigned') { Log 'INFO' ($a.Nombre + ': el instalador viene sin firma digital; la huella coincide con la de GitHub') }
         elseif (($fi.Status -ne 'Valid') -or ([string]$fi.SignerCertificate.Subject -notlike ('*' + $a.Firma + '*'))) { throw 'la firma digital no es la de su autor: no se instala' }
     } catch { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue; throw }
@@ -206,7 +230,8 @@ function Suite-Instalar($a, [string]$arq, [string]$winget) {
     if ($a.GitHub) {
         $f = ''
         try { $f = Suite-BajarGitHub $a $arq } catch { return [string]$_.Exception.Message }
-        try { $r = Suite-Correr $f ([string]$a.Ar) 600 } finally { }
+        if ($f -like '*.msi') { $r = Suite-Correr (Join-Path $env:WINDIR 'System32\msiexec.exe') ('/i "' + $f + '" /qn /norestart') 600 }
+        else { $r = Suite-Correr $f ([string]$a.Ar) 600 }
         Start-Sleep -Seconds 1
         Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue
     } else {
@@ -245,6 +270,55 @@ function Suite-Flameshot {
         # Con el Explorador, para que no quede abierto como administrador
         if (-not (Get-Process -Name 'flameshot' -ErrorAction SilentlyContinue)) { Start-Process -FilePath (Join-Path $env:WINDIR 'explorer.exe') -ArgumentList ('"' + $exe + '"') }
     } catch { Log 'INFO' ('Flameshot en el inicio: ' + $_.Exception.Message) }
+}
+
+# Everything necesita su servicio para leer los discos sin pedir permiso cada vez, y estar abierto para que Flow Launcher le pregunte
+function Suite-Everything {
+    $exe = @((Join-Path $env:ProgramFiles 'Everything\Everything.exe'), $(if (${env:ProgramFiles(x86)}) { Join-Path ${env:ProgramFiles(x86)} 'Everything\Everything.exe' }) | Where-Object { $_ -and (Test-Path -LiteralPath $_) })[0]
+    if (-not $exe) { return }
+    try {
+        if (-not (Get-Service -Name 'Everything' -ErrorAction SilentlyContinue)) {
+            $r = Suite-Correr $exe '-install-service' 60
+            Log $(if (Get-Service -Name 'Everything' -ErrorAction SilentlyContinue) { 'OK' } else { 'INFO' }) ('Everything: servicio instalado, codigo ' + $r.Codigo)
+        }
+        $run = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
+        $ya = @('HKLM:\', 'HKCU:\' | Where-Object { (Get-ItemProperty -LiteralPath ($_ + $run) -Name 'Everything' -ErrorAction SilentlyContinue) }).Count
+        if ($ya -eq 0) { Set-ItemProperty -LiteralPath ('HKCU:\' + $run) -Name 'Everything' -Value ('"' + $exe + '" -startup') -ErrorAction Stop; Log 'OK' 'Everything arranca con Windows' }
+        # Con el Explorador, para que no quede abierto como administrador
+        if (-not (Get-Process -Name 'Everything' -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -ne 0 })) { Start-Process -FilePath (Join-Path $env:WINDIR 'explorer.exe') -ArgumentList ('"' + $exe + '"') }
+    } catch { Log 'INFO' ('Everything: ' + $_.Exception.Message) }
+}
+
+# Las carpetas, Este equipo, la Papelera y Win + E se abren con RustyFiles. Son las mismas claves de tu usuario que cambia el en sus
+# ajustes (crates/rf-win/src/default_fm.rs): se deshace desde ahi, y si lo desinstalas las devuelve solo. Devuelve '' o el motivo.
+function Suite-Carpetas {
+    $exe = Join-Path $env:LOCALAPPDATA 'rustyfiles\current\rustyfiles.exe'
+    if (-not (Test-Path -LiteralPath $exe)) { return 'no se encontro rustyfiles.exe' }
+    $cl = 'Software\Classes\'
+    try {
+        $k = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey($cl + 'Folder\shell\open\command')
+        $antes = $(if ($k) { [string]$k.GetValue('') } else { '' })
+        if ($k) { $k.Dispose() }
+        # Otro programa ya abria tus carpetas: se guarda una copia
+        if ($antes -and ($antes -notlike '*rustyfiles*')) {
+            $bak = Join-Path $env:ProgramData ('Brio\carpetas_' + $script:Stamp + '.reg')
+            $r = Suite-Correr (Join-Path $env:WINDIR 'System32\reg.exe') ('export "HKCU\' + $cl + 'Folder\shell" "' + $bak + '" /y') 30
+            Log 'INFO' ('RustyFiles: copia de lo que abria tus carpetas en ' + $bak + ', codigo ' + $r.Codigo)
+        }
+        foreach ($p in @(
+                @('Folder\shell\open', ' "%1"'), @('Folder\shell\explore', ' "%1"'),
+                @('CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow', ''),
+                @('CLSID\{645FF040-5081-101B-9F08-00AA002F954E}\shell\open', ' "shell:RecycleBinFolder"'),
+                @('CLSID\{20D04FE0-3AEA-1069-A2D8-08002B30309D}\shell\open', ' "shell:MyComputerFolder"'))) {
+            $k = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey($cl + $p[0] + '\command')
+            $v = '"' + $exe + '"' + $p[1]
+            $k.SetValue('', $v); $k.SetValue('DelegateExecute', '')
+            $bien = ([string]$k.GetValue('') -eq $v)
+            $k.Dispose()
+            if (-not $bien) { return 'no se pudo cambiar el registro' }
+        }
+    } catch { return [string]$_.Exception.Message }
+    return ''
 }
 
 # Borra un original (app de la Store o programa comun). Devuelve '' si ya no esta, o el motivo.
@@ -321,6 +395,11 @@ function Correr-Suite([string]$salida, [string]$carpeta) {
                 if ($a.Extra -and $winget) { $x = Suite-Correr $winget (Suite-Orden $a.Extra '') 600; Log $(if ($x.Codigo -eq 0) { 'OK' } else { 'INFO' }) ($a.Nombre + ': plugins, codigo ' + $x.Codigo) }
             }
             if ($a.Id -eq 'flameshot') { Suite-Flameshot }
+            if ($a.Id -eq 'everything') { Suite-Everything }
+            if (($a.Id -eq 'rustyfiles') -and ($env:SUITE_CARPETAS -eq '1')) {
+                $m = Suite-Carpetas
+                if ($m) { $fallos++; Say ('XSR|carpetas|RustyFiles|' + $m); Log 'FALLO' ('RustyFiles como predeterminado: ' + $m) } else { Log 'OK' 'Las carpetas y Win + E se abren con RustyFiles' }
+            }
         }
         # Recien ahora se borra lo que marcaste, y solo si su reemplazo quedo instalado
         $hecho = @{}

@@ -486,9 +486,9 @@ Contra: nothing stops a virus: it can steal passwords and accounts or lock your 
 
 [Gaming avl]
 Titulo: Antivirus with less CPU
-Hace: limits Defender scans to 5 percent of CPU, with low priority. The antivirus stays on and protects just the same.
+Hace: limits all Defender scans to 5 percent of CPU, the lowest Microsoft allows, with low priority: scheduled ones, the ones you start and the ones that run while the PC is idle. The antivirus stays on and protects just the same.
 Favor: if a scan starts while you play, it uses less processor and doesn't drop your FPS.
-Contra: scans take longer to finish.
+Contra: scans take quite a bit longer to finish, including the ones you start.
 
 [Gaming nic]
 Titulo: Disable network power saving (EEE)
@@ -567,6 +567,12 @@ Titulo: Show hidden files and folders
 Hace: shows hidden files and folders in File Explorer.
 Favor: you find folders like AppData, where games keep configs and saves.
 Contra: you see hidden system files: don't delete them if you don't know what they are.
+
+[Gaming exf]
+Titulo: Windows Explorer at the minimum
+Hace: Windows doesn't keep a File Explorer window preloaded, and Explorer doesn't build the lists of recent files, frequent folders or cloud files. It doesn't turn it off: it still draws the taskbar, Start and the desktop.
+Favor: less RAM and less background work from a program you no longer open.
+Contra: if you go back to File Explorer, the first window takes a bit longer and its Home page is almost empty.
 
 [Gaming exl]
 Titulo: Faster File Explorer
@@ -803,9 +809,9 @@ Contra: pages take a bit longer to load the first time.
 
 [Limpieza CLEAN_EVT]
 Titulo: Clear the Event Viewer
-Hace: deletes the history of Windows events and errors (all logs).
+Hace: deletes the history of Windows events, except the System and Application logs.
 Favor: removes junk and old logs.
-Contra: you lose the history used to find the cause of a blue screen or a weird error.
+Contra: you lose part of the history used to find the cause of a weird error. Sudden shutdowns and blue screens stay recorded.
 
 [Limpieza CLEAN_DISM]
 Titulo: Clean up the old Windows components (DISM)

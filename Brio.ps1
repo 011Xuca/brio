@@ -659,7 +659,7 @@ $TitulosCortos = @{
     'Gaming|ms' = 'Mouse competitivo (sin aceleracion)'; 'Gaming|nic' = 'Desactivar ahorro de energia de la red (EEE)'
     'Gaming|qos' = 'Prioridad de red para tus juegos (QoS)'; 'Gaming|wub' = 'Tope a las descargas de fondo de Windows Update'; 'Gaming|w5g' = 'WiFi en 5 GHz'; 'Gaming|wro' = 'WiFi sin saltos de antena (roaming)'
     'Gaming|wps' = 'WiFi sin ahorro de energia'; 'Gaming|fst' = 'Apagar el Inicio rapido (Fast Startup)'; 'Gaming|lid' = 'Tapa cerrada sin suspender'
-    'Gaming|abr' = 'Apagar el brillo adaptable'; 'Gaming|slp' = 'PC sin suspenderse sola'; 'Gaming|wak' = 'PC sin despertarse sola'; 'Gaming|exl' = 'Explorador de archivos mas rapido'
+    'Gaming|abr' = 'Apagar el brillo adaptable'; 'Gaming|slp' = 'PC sin suspenderse sola'; 'Gaming|wak' = 'PC sin despertarse sola'; 'Gaming|exl' = 'Explorador de archivos mas rapido'; 'Gaming|exf' = 'Explorador de Windows al minimo'
     'Debloat|dfe' = 'Borrar caracteristicas apagadas'; 'Debloat|dvm' = 'Borrar maquinas virtuales'
 }
 # Favoritas de la comunidad: llevan una estrella y el nombre con el que se las conoce
@@ -1461,7 +1461,8 @@ $Chequeos = @{
     # Con la Proteccion contra alteraciones prendida (1 o 5) Windows ignora la directiva: el antivirus sigue andando
     'Gaming|avx'    = { ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows Defender\Real-Time Protection' 'DisableRealtimeMonitoring') -eq 1) -and ((Leer-Reg 'HKLM:\SOFTWARE\Microsoft\Windows Defender\Features' 'TamperProtection') -notin 1, 5) }
     # Tope de CPU de los analisis de Defender (Set-MpPreference lo guarda aca; se lee sin cargar el modulo de Defender)
-    'Gaming|avl'    = { (Leer-Reg 'HKLM:\SOFTWARE\Microsoft\Windows Defender\Scan' 'AvgCPULoadFactor') -eq 5 }
+    # Sin la marca es la version anterior (el tope no valia para los analisis que pedis vos): sale "Desactualizada"
+    'Gaming|avl'    = { if ((Leer-Reg 'HKLM:\SOFTWARE\Microsoft\Windows Defender\Scan' 'AvgCPULoadFactor') -ne 5) { $false } elseif (Test-Path -LiteralPath (Join-Path $env:ProgramData 'Brio\antivirus_liviano.txt')) { $true } else { 'vieja' } }
     'Gaming|nic'    = {
         $n = Leer-Nic
         if (@($n.Vals).Count -eq 0) { return $null }
@@ -1502,6 +1503,7 @@ $Chequeos = @{
     'Gaming|wsr'    = { (Leer-Svc 'WSearch') -eq 4 }
     'Gaming|stg'    = { (Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\StorageSense' 'AllowStorageSenseGlobal') -eq 0 }
     'Gaming|exl'    = { ((Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'LaunchTo') -eq 1) -and ((Leer-Reg 'HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\Shell\Bags\AllFolders\Shell' 'FolderType') -eq 'NotSpecified') }
+    'Gaming|exf'    = { ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer' 'DisableFileExplorerPrelaunch') -eq 1) -and ((Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer' 'ShowRecent') -eq 0) -and ((Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer' 'ShowFrequent') -eq 0) }
     'Gaming|ext'    = { (Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'HideFileExt') -eq 0 }
     'Gaming|hid'    = { (Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'Hidden') -eq 1 }
     'Gaming|md'     = { (Leer-Reg 'HKCU:\Control Panel\Desktop' 'MenuShowDelay') -eq '0' }
@@ -3566,7 +3568,7 @@ $Advertencias = @{
     'Gaming|xbt'   = 'BORRA XBOX ENTERO, Gaming Services incluido: Game Pass, Minecraft Bedrock y su Launcher y los juegos de la Microsoft Store dejan de funcionar y no podes jugar online con tu cuenta Xbox. Restablecer reinstala lo principal con winget, pero algunas cosas se reinstalan a mano.'
     'Gaming|afi'   = 'Algunos antitrampas (Valorant, Fortnite) no dejan cambiar la afinidad: ese juego usa todos los nucleos, pero lo de fondo igual se mueve aparte.'
     'Gaming|pw'    = 'Con undervolt, overclock o una fuente justa, la PC puede colgarse o reiniciarse al abrir juegos. Si tenes un Ryzen X3D de dos bloques (7900X3D, 7950X3D, 9900X3D o 9950X3D), dejala sin marcar: el driver de AMD necesita el plan Equilibrado para estacionar el bloque sin V-Cache.'
-    'Gaming|cpu'   = 'Mas consumo y calor; con undervolt u overclock puede volverse inestable. Si tenes un Ryzen X3D de dos bloques (7900X3D, 7950X3D, 9900X3D o 9950X3D), dejala sin marcar: el driver de AMD necesita el plan Equilibrado para estacionar el bloque sin V-Cache.'
+    'Gaming|cpu'   = 'Mas consumo y calor; con undervolt, overclock o una fuente justa, la PC puede colgarse o apagarse de golpe al abrir juegos. Si tenes un Ryzen X3D de dos bloques (7900X3D, 7950X3D, 9900X3D o 9950X3D), dejala sin marcar: el driver de AMD necesita el plan Equilibrado para estacionar el bloque sin V-Cache.'
     'Gaming|gf'    = 'En algunas PCs viejas puede dar problemas.'
     'Gaming|fso'   = 'En algun juego viejo puede cambiar como se ve la imagen. Si un juego elegido pierde el modo sin bordes moderno, sacalo de la lista.'
     'Gaming|ll'    = 'Es una funcion oculta que Microsoft todavia esta probando: si notas algo raro, restablecelo.'
@@ -4224,7 +4226,7 @@ $OrdenOpc = @{
         # Latencia, red, mouse y DNS (los ajustes forzados del reloj primero: con HPET forzado se pierden FPS)
         'bcd', 'tr', 'nic', 'nim', 'dup', 'wf', 'qos', 'wub', 'nag', 'wps', 'wro', 'w5g', 'ms', 'vpf', 'dns',
         # Comodidad
-        'tk', 'kbr', 'dtk', 'foc', 'du', 'mae', 'wsr', 'exl', 'stg', 'ext', 'hid', 'md'
+        'tk', 'kbr', 'dtk', 'foc', 'du', 'mae', 'wsr', 'exl', 'exf', 'stg', 'ext', 'hid', 'md'
     )
 }
 # En que pagina se ve cada opcion: 'Debloat|db' -> 'CatDebloat'
@@ -4510,7 +4512,7 @@ $Limp = @(
     [pscustomobject]@{ Id = 'CLEAN_OLD'; Titulo = 'Borrar la carpeta Windows.old'; Hace = 'borra C:\Windows.old, la copia de tu Windows anterior que queda despues de una actualizacion grande. Tarda de 5 a 20 minutos.'; Favor = 'libera de 10 a 30 GB.'; Contra = 'ya no podes volver a la version anterior de Windows.'; ConR = $false },
     [pscustomobject]@{ Id = 'CLEAN_LAUNCH'; Titulo = 'Borrar la cache de Discord, Steam, Epic y la Store'; Hace = 'borra solo la cache web de Discord, Steam y Epic Games Launcher, y la cache local de la Microsoft Store. No toca tus juegos, tus partidas guardadas ni tus cuentas.'; Favor = 'libera espacio y arregla launchers que cargan mal.'; Contra = 'la primera vez que abras esas apps tardan un poco mas en cargar.'; ConR = $true },
     [pscustomobject]@{ Id = 'CLEAN_BRW'; Titulo = 'Borrar la cache de los navegadores'; Hace = 'borra solo la cache de Chrome, Edge, Brave, Vivaldi, Opera y Firefox (imagenes y archivos de paginas ya visitadas). No toca contrasenas, cookies, historial, marcadores ni sesiones iniciadas.'; Favor = 'libera de cientos de MB a varios GB y arregla paginas que cargan mal.'; Contra = 'las paginas tardan un poco mas en cargar la primera vez.'; ConR = $true },
-    [pscustomobject]@{ Id = 'CLEAN_EVT'; Titulo = 'Vaciar el Visor de Eventos'; Hace = 'borra el historial de eventos y errores de Windows (todos los registros).'; Favor = 'saca basura y registros viejos.'; Contra = 'perdes el historial que sirve para encontrar la causa de un pantallazo azul o un error raro.'; ConR = $false },
+    [pscustomobject]@{ Id = 'CLEAN_EVT'; Titulo = 'Vaciar el Visor de Eventos'; Hace = 'borra el historial de eventos de Windows, menos los registros de Sistema y Aplicacion.'; Favor = 'saca basura y registros viejos.'; Contra = 'perdes parte del historial que sirve para encontrar la causa de un error raro. Los apagones y los pantallazos azules quedan anotados igual.'; ConR = $false },
     [pscustomobject]@{ Id = 'CLEAN_DISM'; Titulo = 'Limpiar los componentes viejos de Windows (DISM)'; Hace = 'corre la limpieza normal del almacen de componentes (WinSxS): saca versiones viejas de componentes que ya no hacen falta. Sigue pudiendo desinstalar actualizaciones.'; Favor = 'libera espacio en disco.'; Contra = 'tarda varios minutos.'; ConR = $false },
     [pscustomobject]@{ Id = 'CLEAN_APPS'; Titulo = 'Borrar los restos de apps desinstaladas'; Hace = 'busca lo que dejaron las apps que ya no estan: datos de apps de la Store desinstaladas, entradas de programas sin archivos (con sus carpetas de AppData y ProgramData y claves de registro del mismo nombre) y carpetas vacias en Archivos de programa.'; Favor = 'libera espacio y saca basura del registro.'; Contra = 'si una carpeta tiene partidas guardadas (Save, Saved, SaveGames) no se toca, pero igual OJO: si desinstalaste un juego y guarda sus partidas en otro lado, copialas antes. Lo borrado no se recupera.'; ConR = $false },
     [pscustomobject]@{ Id = 'CLEAN_DL'; Titulo = 'Vaciar la carpeta Descargas'; Hace = 'borra TODO lo que hay en la carpeta Descargas de cada usuario: instaladores, documentos, fotos y lo que hayas bajado.'; Favor = 'libera el espacio que ocupan las descargas viejas.'; Contra = 'NO VA A LA PAPELERA: lo que haya ahi no se puede recuperar. Mira la carpeta antes.'; ConR = $false }
@@ -4520,7 +4522,7 @@ $Casillas.Limpieza = @{}
 $spL = New-Object Windows.Controls.StackPanel
 $spL.Children.Add((Nueva-Seccion 'Siempre se limpia')) | Out-Null
 $fijo = Nueva-Caja
-$fijo.Child = (Nuevo-Texto 'Archivos temporales de Windows y de tus usuarios, cache de Windows Update, volcados y logs de errores, cache de miniaturas, restos de instalaciones (carpetas C:\NVIDIA y C:\AMD de drivers ya instalados, instaladores de actualizaciones y OneDrive), cache de DNS y la cache de la Microsoft Store. Todo lo demas es opcional y esta abajo: lo que no marques no se toca. Nunca se borran documentos, fotos, juegos ni partidas guardadas, salvo que marques Descargas o los restos de apps.' 13 '#C3C8D0' $false)
+$fijo.Child = (Nuevo-Texto 'Archivos temporales de Windows y de tus usuarios, cache de Windows Update, logs de errores, volcados de pantallazos de hace mas de 30 dias, cache de miniaturas, restos de instalaciones (carpetas C:\NVIDIA y C:\AMD de drivers ya instalados, instaladores de actualizaciones y OneDrive), cache de DNS y la cache de la Microsoft Store. Todo lo demas es opcional y esta abajo: lo que no marques no se toca. Nunca se borran documentos, fotos, juegos ni partidas guardadas, salvo que marques Descargas o los restos de apps.' 13 '#C3C8D0' $false)
 $spL.Children.Add($fijo) | Out-Null
 $catLimp = @(
     @{ T = 'ESPACIO RAPIDO (SIN RIESGO)'; C = '#81C995'; Ids = 'CLEAN_BIN', 'CLEAN_GPU' },
@@ -4835,9 +4837,21 @@ $BiosTeclaOem = @(
     @('Acer|ASUS|Gigabyte|Samsung|Toshiba|Dynabook', 'F2 al prender la PC'),
     @('Micro-Star|MSI', 'Supr al prender la PC')
 )
-$BiosColor = @{ Ok = '#81C995'; Falta = '#F28B82'; Revisar = '#E5B567'; NoCompat = '#9AA0A6'; NoAplica = '#9AA0A6' }
-$BiosIcono = @{ Ok = 0xE73E; Falta = 0xE711; Revisar = 0xE897; NoCompat = 0xE7BA; NoAplica = 0xE738 }
-$BiosEstadoNombre = @{ Ok = 'Activado'; Falta = 'Falta activarlo'; Revisar = 'Revisalo vos'; NoCompat = 'No compatible con tu PC'; NoAplica = 'No aplica' }
+$BiosColor = @{ Ok = '#81C995'; Falta = '#F28B82'; Sobra = '#E5B567'; Revisar = '#E5B567'; NoCompat = '#9AA0A6'; NoAplica = '#9AA0A6' }
+$BiosIcono = @{ Ok = 0xE73E; Falta = 0xE711; Sobra = 0xE7E8; Revisar = 0xE897; NoCompat = 0xE7BA; NoAplica = 0xE738 }
+$BiosEstadoNombre = @{ Ok = 'Activado'; Falta = 'Falta activarlo'; Sobra = 'Te conviene apagarla'; Revisar = 'Revisalo vos'; NoCompat = 'No compatible con tu PC'; NoAplica = 'No aplica' }
+# Que pasa si apagas cada una (se muestra en todas las que tu PC tiene)
+$BiosSiApagas = @{
+    uefi   = 'Si volves a Legacy (CSM): un Windows instalado en UEFI no arranca, y perdes Resizable BAR y Secure Boot.'
+    seguro = 'Si lo apagas: no ganas FPS, y no abren Valorant ni otros juegos con antitrampas que lo piden.'
+    tpm    = 'Si lo apagas: no ganas FPS, no abren los juegos que lo piden, y si el disco tiene BitLocker te pide la clave de recuperacion. Tene esa clave a mano antes de tocarlo.'
+    virt   = 'Si la apagas: no andan los emuladores de Android, Docker, WSL, las maquinas virtuales ni el Espacio aislado de Windows, y se apaga la Integridad de memoria, una proteccion contra virus.'
+    rebar  = 'Si lo apagas: perdes unos FPS en muchos juegos. Solo tiene sentido si un juego puntual anda peor con esto.'
+    a4g    = 'Si lo apagas: tambien se apaga Resizable BAR.'
+    ram    = 'Si lo apagas: la RAM vuelve a su velocidad base y perdes FPS. Solo sirve para probar si la PC se cuelga por la RAM.'
+    lat    = 'Si lo apagas: perdes esos pocos FPS y la RAM queda mas estable.'
+    smt    = 'Si lo apagas: el procesador queda con la mitad de los hilos. Algun juego suelto puede ganar un poco, pero otros y todo lo que uses al mismo tiempo andan peor.'
+}
 
 # Texto con datos en el medio: se traduce el molde entero y despues se ponen los datos
 function Texto-Bios([string]$molde) { return ((Traducir $molde) -f $args) }
@@ -4970,6 +4984,33 @@ function Compat-Bios($pl) {
     return $c
 }
 
+# Las veces que la PC se apago o reinicio de golpe en los ultimos 30 dias (Kernel-Power 41), la ultima primero.
+# No cuenta los pantallazos azules (BugcheckCode) ni cuando la apagaste con el boton (PowerButtonTimestamp).
+function Apagones-Recientes {
+    $r = @()
+    try {
+        foreach ($e in @(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Kernel-Power'; Id = 41; StartTime = (Get-Date).AddDays(-30) } -ErrorAction Stop)) {
+            $d = @{}
+            foreach ($n in ([xml]$e.ToXml()).Event.EventData.Data) { $d[[string]$n.Name] = [string]$n.'#text' }
+            if (($d['BugcheckCode'] -in $null, '', '0') -and ($d['PowerButtonTimestamp'] -in $null, '', '0')) { $r += $e.TimeCreated }
+        }
+    } catch { }
+    return $r
+}
+# Que hay en la PC que necesite la virtualizacion prendida. Antitrampa = la pide Vanguard o FACEIT
+function Usos-Virtualizacion {
+    $u = @()
+    try { if (@(Get-ChildItem -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss' -ErrorAction Stop | Where-Object { $_.PSChildName -like '{*' }).Count -gt 0) { $u += 'WSL' } } catch { }
+    if (Get-Service -Name 'vmms' -ErrorAction SilentlyContinue) { $u += 'Hyper-V' }
+    foreach ($p in @(Suite-Instalados)) {
+        if ($p.Nombre -match '(?i)BlueStacks|LDPlayer|\bNox\b|NoxPlayer|\bMEmu\b|MuMu|GameLoop|Google Play Games|Android Studio|VirtualBox|VMware (Workstation|Player)|Genymotion|Docker Desktop') { $u += ($p.Nombre -replace '\s+(version\s+)?v?\d[\d.]*.*$', '') }
+    }
+    $a = @()
+    if (Get-Service -Name 'vgc' -ErrorAction SilentlyContinue) { $a += 'Vanguard (Valorant)' }
+    if (Get-Service -Name 'FACEIT*' -ErrorAction SilentlyContinue) { $a += 'FACEIT' }
+    return @{ Programas = @($u | Select-Object -Unique); Antitrampa = $a }
+}
+
 # Lee todo. Devuelve @{ Pl = datos de la PC; Items = lista de opciones con su estado }
 function Leer-Bios {
     $pl = @{ Cpu = ''; CpuNombre = ''; Marca = ''; Modelo = ''; Fabricante = ''; Clave = 'Generica'; Limitada = $false; Notebook = $false; Bios = ''; BiosFecha = $null; Firmware = $null; Tecla = ''; RamTotal = 0; RamTexto = ''; Gpu = '' }
@@ -4981,6 +5022,7 @@ function Leer-Bios {
             $pl.CpuNombre = (([string]$c.Name) -replace '\((R|TM)\)', '' -replace '\s+', ' ').Trim()
             $pl.Cpu = $(switch -Regex ([string]$c.Manufacturer) { 'AuthenticAMD' { 'amd' } 'GenuineIntel' { 'intel' } default { '' } })
             $pl.VirtCpu = $c.VirtualizationFirmwareEnabled
+            $pl.Nucleos = [int]$c.NumberOfCores; $pl.Hilos = [int]$c.NumberOfLogicalProcessors
         }
     } catch { }
     try {
@@ -5072,11 +5114,47 @@ function Leer-Bios {
 
     # --- Virtualizacion (con Hyper-V prendido, Windows la oculta pero esta activada) ---
     $vNom = $(if ($pl.Cpu -eq 'intel') { 'Virtualizacion (Intel VT-x)' } elseif ($pl.Cpu -eq 'amd') { 'Virtualizacion (SVM)' } else { 'Virtualizacion' })
-    $vPor = 'Activala si usas emuladores de Android (BlueStacks, LDPlayer), WSL o maquinas virtuales. No baja los FPS por si sola.'
-    if ($pl.VirtCpu -eq $true) { [void]$items.Add((Item-Bios 'virt' $vNom 'Ok' @() '')) }
-    elseif ($pl.Hyperv) { [void]$items.Add((Item-Bios 'virt' $vNom 'Ok' @('Activada: Windows la esta usando (Hyper-V o la seguridad basada en virtualizacion).') '')) }
-    elseif ($pl.VirtCpu -eq $false) { [void]$items.Add((Item-Bios 'virt' $vNom 'Falta' @($vPor) (Ruta-Bios $pl 'Virt'))) }
-    else { [void]$items.Add((Item-Bios 'virt' $vNom 'Revisar' @('No se pudo leer.', $vPor) (Ruta-Bios $pl 'Virt'))) }
+    $vEst = $(if ($pl.Hyperv -or ($pl.VirtCpu -eq $true)) { $true } elseif ($pl.VirtCpu -eq $false) { $false } else { $null })
+    # Hay placas que la informan prendida estando apagada: si Windows quiso usarla en este arranque y no pudo, lo dejo anotado (41 = Intel, 42 = AMD)
+    if ($vEst -and (-not $pl.Hyperv)) {
+        try {
+            $ini = (Get-CimInstance Win32_OperatingSystem -ErrorAction Stop).LastBootUpTime.AddMinutes(-2)
+            if (@(Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = 'Microsoft-Windows-Hyper-V-Hypervisor'; Id = 41, 42; StartTime = $ini } -MaxEvents 1 -ErrorAction Stop).Count -gt 0) { $vEst = $false }
+        } catch { }
+    }
+    $usos = Usos-Virtualizacion
+    $rVirt = Ruta-Bios $pl 'Virt'
+    $rVirtNo = $(if ($rVirt -match ': Enabled') { $rVirt -replace ': Enabled', ': Disabled' } elseif ($rVirt) { $rVirt + ': Disabled' } else { '' })
+    $vbs = $false
+    try { $vbs = ((Get-CimInstance -Namespace 'root/Microsoft/Windows/DeviceGuard' -ClassName Win32_DeviceGuard -ErrorAction Stop).VirtualizationBasedSecurityStatus -eq 2) } catch { }
+    if ($null -eq $vEst) { [void]$items.Add((Item-Bios 'virt' $vNom 'Revisar' @('No se pudo leer.', 'Prendida si usas emuladores de Android, Docker, WSL o maquinas virtuales. Si no, te conviene apagada.') $rVirt)) }
+    elseif ($usos.Programas.Count -gt 0) {
+        $l = @(Texto-Bios 'La usa: {0}.' ($usos.Programas -join ', '))
+        [void]$items.Add((Item-Bios 'virt' $vNom $(if ($vEst) { 'Ok' } else { 'Falta' }) $l $(if ($vEst) { '' } else { $rVirt })))
+    } elseif ($usos.Antitrampa.Count -gt 0) {
+        $l = @(Texto-Bios 'No usas emuladores, Docker ni maquinas virtuales, pero tenes {0}, que en algunas PCs la pide prendida.' ($usos.Antitrampa -join ', '))
+        if ($vEst) { $l += 'Dejala prendida.' } else { $l += 'Si tus juegos abren bien, dejala apagada. Si te piden activar la virtualizacion, es esta.' }
+        $x = Item-Bios 'virt' $vNom 'Ok' $l ''
+        if (-not $vEst) { $x.Eti = 'Apagada, como conviene' }
+        [void]$items.Add($x)
+    } elseif ($vEst) {
+        $l = @('No encontre emuladores de Android, Docker, WSL ni maquinas virtuales: no la estas usando.')
+        if ($vbs) { $l += 'Windows la usa para la Integridad de memoria y la seguridad basada en virtualizacion, que en los juegos bajan los FPS. Apagandola se apagan tambien, y ahi esta la ganancia.' }
+        else { $l += 'Sola casi no cambia los FPS. Apagada, te asegura que Windows no vuelva a prender la seguridad basada en virtualizacion, que si los baja.' }
+        [void]$items.Add((Item-Bios 'virt' $vNom 'Sobra' $l $rVirtNo))
+    } else {
+        $x = Item-Bios 'virt' $vNom 'Ok' @('No encontre nada que la use. Si algun dia instalas un emulador de Android o Docker, prendela.') ''
+        $x.Eti = 'Apagada, como conviene'
+        [void]$items.Add($x)
+    }
+
+    # --- Hilos del procesador (SMT / Hyper-Threading): solo en los modelos de escritorio que los tienen ---
+    $sNom = $(if ($pl.Cpu -eq 'intel') { 'Hilos del procesador (Hyper-Threading)' } else { 'Hilos del procesador (SMT)' })
+    $conSmt = (($pl.Cpu -eq 'amd') -and ($pl.CpuNombre -match '(?i)Ryzen') -and ($pl.CpuNombre -notmatch '(?i)\b(1200|1300X|2200GE?|2300X|3200GE?|3500X?)\b')) -or (($pl.Cpu -eq 'intel') -and ($pl.CpuNombre -match '(?i)\bi[3579]-1[0-4]\d{3}'))
+    if ($conSmt -and (-not $pl.Limitada) -and ($pl.Nucleos -gt 0)) {
+        if ($pl.Hilos -gt $pl.Nucleos) { [void]$items.Add((Item-Bios 'smt' $sNom 'Ok' @((Texto-Bios 'Tu procesador usa sus {0} nucleos y {1} hilos.' $pl.Nucleos $pl.Hilos)) '')) }
+        else { [void]$items.Add((Item-Bios 'smt' $sNom 'Falta' @((Texto-Bios 'Tu procesador anda con {0} hilos y puede usar el doble. Si no lo apagaste a proposito, prendelo.' $pl.Hilos)) $(if ($pl.Cpu -eq 'intel') { 'busca "Hyper-Threading" y ponelo en Enabled' } else { 'busca "SMT Mode" y ponelo en Auto (casi siempre en Advanced > AMD CBS)' }))) }
+    }
 
     # --- Resizable BAR y Above 4G Decoding ---
     $rbNom = $(if (($pl.Cpu -eq 'amd') -and ($gpuNom -match '(?i)radeon')) { 'Resizable BAR (Smart Access Memory)' } else { 'Resizable BAR' })
@@ -5127,6 +5205,36 @@ function Leer-Bios {
         elseif (($rb -eq $true) -or $alto) { [void]$items.Add((Item-Bios 'a4g' $a4Nom 'Ok' @() '')) }
         elseif ($rg.Count -gt 0) { [void]$items.Add((Item-Bios 'a4g' $a4Nom 'Falta' @('Hace falta para Resizable BAR: activalos juntos.') $rRebar)) }
         else { [void]$items.Add((Item-Bios 'a4g' $a4Nom 'Revisar' @('No se pudo leer.') $rRebar)) }
+    }
+
+    # --- Conexion de la placa de video (PCIe): solo NVIDIA, que lo informa. Las de la lista usan 8 carriles de fabrica ---
+    if (($gpuNom -match '(?i)nvidia') -and (-not $pl.Limitada)) {
+        $q = Correr-Smi '--query-gpu=pcie.link.width.current,pcie.link.gen.gpumax,pcie.link.gen.hostmax --format=csv,noheader'
+        if ($q.Ok -and ($q.Texto -match '(\d+)\s*,\s*(\d+)\s*,\s*(\d+)')) {
+            $an = [int]$Matches[1]; $gGpu = [int]$Matches[2]; $gPla = [int]$Matches[3]
+            $debe = $(if ($gpuNom -match '(?i)RTX\s*(3050|4060|5050|5060)|GT\s*1030|GTX\s*1630|RTX\s*A?[1-4]000\b') { 8 } else { 16 })
+            $l = @()
+            if ($gPla -lt $gGpu) { $l += (Texto-Bios 'La ranura va a PCIe {0} y tu placa de video llega a {1}. Casi siempre es el limite de tu placa madre o tu procesador, y cambia poco los FPS. Si los dos aguantan mas, busca "PCIe Slot" en la BIOS y ponelo en Auto.' $gPla $gGpu) }
+            if ($an -lt $debe) { [void]$items.Add((Item-Bios 'pcie' 'Conexion de la placa de video (PCIe)' 'Revisar' (@((Texto-Bios 'Tu placa de video usa {0} carriles de {1}: podes estar perdiendo FPS.' $an $debe), 'Tiene que ir en la ranura larga de arriba de todo, bien encajada. En algunas placas madre, un disco M.2 en la ranura equivocada le saca carriles: fijate en el manual.') + $l) '')) }
+            else {
+                $x = Item-Bios 'pcie' 'Conexion de la placa de video (PCIe)' 'Ok' (@((Texto-Bios 'Usa sus {0} carriles.' $an)) + $l) ''
+                $x.Eti = 'Bien'
+                [void]$items.Add($x)
+            }
+        }
+    }
+
+    # --- Apagones de golpe: no es una opcion de la BIOS, pero es lo primero que hay que resolver antes de subir el consumo ---
+    $ap = @(Apagones-Recientes)
+    if ($ap.Count -gt 0) {
+        $x = Item-Bios 'luz' 'Apagones de golpe' 'Revisar' @(
+            (Texto-Bios 'Tu PC se apago o se reinicio de golpe en los ultimos 30 dias. Veces: {0}. La ultima: {1}.' $ap.Count $ap[0].ToString('dd/MM HH:mm')),
+            'Si pasa al abrir un juego o a los pocos minutos, y sin pantalla azul, casi siempre es la fuente o su cable: la placa de video pide mucha corriente de golpe y la fuente corta para protegerse.',
+            'Usa un cable de la fuente para cada conector de la placa de video, sin cables en Y, y fijate que esten bien enchufados.',
+            'Mientras tanto, restablece "Modo Nitro" si lo tenes puesto, porque suma consumo, y baja el limite de la placa de video en Herramientas.',
+            'Tambien puede ser un corte de luz, calor, o un overclock o undervolt que no aguanta.') ''
+        $x.Eti = 'Revisa la fuente'
+        [void]$items.Add($x)
     }
 
     # --- Perfil de la RAM (XMP / EXPO / DOCP) ---
@@ -5233,10 +5341,10 @@ function Leer-Bios {
     return @{ Pl = $pl; Items = $items }
 }
 
-# Cuantas estan activadas (sin contar las que no aplican ni las que no se pueden leer)
+# Cuantas estan como conviene (sin contar las que no aplican ni las que no se pueden leer)
 function Contar-Bios($rb) {
     $ok = @($rb.Items | Where-Object { $_.Estado -eq 'Ok' }).Count
-    $falta = @($rb.Items | Where-Object { $_.Estado -eq 'Falta' }).Count
+    $falta = @($rb.Items | Where-Object { $_.Estado -in 'Falta', 'Sobra' }).Count
     return @{ Ok = $ok; Total = ($ok + $falta) }
 }
 
@@ -5272,7 +5380,7 @@ function Resultado-Bios($rb, $cu) {
     $cab.Children.Add($tx) | Out-Null
     $sp.Children.Add($cab) | Out-Null
     $colRes = $(if ($cu.Total -gt 0 -and $cu.Ok -eq $cu.Total) { '#81C995' } else { '#E5B567' })
-    $res = Nuevo-Texto (Texto-Bios 'Tenes {0} de {1} activadas.' $cu.Ok $cu.Total) 15 $colRes $true
+    $res = Nuevo-Texto (Texto-Bios 'Tenes {0} de {1} como conviene.' $cu.Ok $cu.Total) 15 $colRes $true
     $res.Margin = '2,14,0,0'
     $sp.Children.Add($res) | Out-Null
     $notas = @()
@@ -5284,12 +5392,14 @@ function Resultado-Bios($rb, $cu) {
     $sp.Children.Add($nt) | Out-Null
     $lista = New-Object Windows.Controls.StackPanel
     $lista.Margin = '0,0,6,0'
-    # Primero lo que falta, despues lo que hay que revisar, lo activado y lo que no aplica
-    foreach ($est in 'Falta', 'Revisar', 'Ok', 'NoCompat', 'NoAplica') {
+    # Primero lo que falta, despues lo que te conviene apagar, lo que hay que revisar, lo activado y lo que no aplica
+    foreach ($est in 'Falta', 'Sobra', 'Revisar', 'Ok', 'NoCompat', 'NoAplica') {
         foreach ($it in @($rb.Items | Where-Object { $_.Estado -eq $est })) {
             $l = @($it.Lineas)
-            if ($it.Ruta -and ($est -in 'Falta', 'Revisar')) { $l += ('Donde: ' + $it.Ruta) }
-            $lista.Children.Add((Caja-Gpu ((Con-Enie $it.Titulo) + ': ' + (Con-Enie $BiosEstadoNombre[$est])) $BiosColor[$est] $BiosIcono[$est] $l $false)) | Out-Null
+            # Si ya esta apagada (Eti) o no aplica, no hace falta decir que pasa si la apagas
+            if ($BiosSiApagas[$it.Id] -and ($est -notin 'NoCompat', 'NoAplica') -and (-not $it.Eti)) { $l += $BiosSiApagas[$it.Id] }
+            if ($it.Ruta -and ($est -in 'Falta', 'Sobra', 'Revisar')) { $l += ('Donde: ' + $it.Ruta) }
+            $lista.Children.Add((Caja-Gpu ((Con-Enie $it.Titulo) + ': ' + (Con-Enie $(if ($it.Eti) { $it.Eti } else { $BiosEstadoNombre[$est] }))) $BiosColor[$est] $BiosIcono[$est] $l $false)) | Out-Null
         }
     }
     $sv = New-Object Windows.Controls.ScrollViewer
@@ -5329,7 +5439,7 @@ function Abrir-Bios {
     try { $rb = Leer-Bios } finally { $win.Cursor = $null }
     $cu = Contar-Bios $rb
     $script:BiosEstado.Foreground = (Pincel (Tema-Letra $(if (($cu.Total -gt 0) -and ($cu.Ok -eq $cu.Total)) { '#81C995' } else { '#E5B567' })))
-    $script:BiosEstado.Text = (Con-Enie (Texto-Bios 'Ultima revision: tenes {0} de {1} activadas.' $cu.Ok $cu.Total))
+    $script:BiosEstado.Text = (Con-Enie (Texto-Bios 'Ultima revision: tenes {0} de {1} como conviene.' $cu.Ok $cu.Total))
     $script:BiosEstado.Visibility = 'Visible'
     Resultado-Bios $rb $cu
 }
@@ -5338,7 +5448,7 @@ $bBios = Nuevo-Boton 'Revisar la BIOS' '#60A5FA'
 $bBios.Add_Click({ Abrir-Bios })
 $script:BiosEstado = Nuevo-Texto '' 12 '#81C995' $false
 $script:BiosEstado.Margin = '0,8,0,0'; $script:BiosEstado.Visibility = 'Collapsed'
-$cardBios = Nueva-Herramienta 'Ajustes de la BIOS' 'revisa que opciones utiles de la BIOS tenes activadas (Resizable BAR, Above 4G, perfil de la RAM, virtualizacion, memoria del grafico integrado y mas) y te dice donde activar las que te faltan segun tu placa y tu procesador.' 'sabes que te falta para sacarle todo a tu PC.' 'la app no cambia la BIOS: lo activas vos. Algunas cosas no se pueden leer desde Windows.' @($bBios)
+$cardBios = Nueva-Herramienta 'Ajustes de la BIOS' 'revisa las opciones de la BIOS que cambian los FPS (Resizable BAR, perfil de la RAM, virtualizacion, hilos del procesador y mas), la conexion de tu placa de video y si la PC se apago de golpe. Te dice cuales prender, cuales apagar, donde estan segun tu placa y que pasa si las apagas.' 'sabes que te falta para sacarle todo a tu PC.' 'la app no cambia la BIOS: lo haces vos. Algunas cosas no se pueden leer desde Windows.' @($bBios)
 $cardBios.Child.Children.Add($script:BiosEstado) | Out-Null
 $spH.Children.Add($cardBios) | Out-Null
 
@@ -6026,6 +6136,8 @@ $AppsRec = @(
         Texto = 'controla tu placa de video: undervolt, overclock, ventiladores y el contador de FPS en pantalla. Anda con NVIDIA y AMD. En Herramientas > Undervolt y overclock te digo que valores ponerle.' },
     [pscustomobject]@{ Sec = 'Juegos y video'; Color = '#60A5FA'; Icono = 0xE7FC; Nombre = 'SCSKiller'; Critica = $false; Url = 'https://github.com/BlueHeisenberg/SCSKiller/releases/'
         Texto = 'compila antes de jugar los shaders del juego que elijas, asi no da tirones ni bajones de FPS en las primeras partidas. Anda con NVIDIA y AMD.' },
+    [pscustomobject]@{ Sec = 'Juegos y video'; Color = '#60A5FA'; Icono = 0xE945; Nombre = 'UnhobbleX (juegos viejos con PhysX)'; Critica = $false; Url = 'https://github.com/villevu/UnhobbleX/releases/latest'
+        Texto = 'hace que los juegos viejos con PhysX (Borderlands 2, Metro 2033, Metro: Last Light, Mafia II y los Batman Arkham Asylum y City) usen varios nucleos del procesador, y ahi puede multiplicar los FPS. OJO: solo sirve en esos juegos. En los nuevos, como Fortnite, no hace nada. No lo uses en juegos con antitrampas. Es una primera version, sin firma digital: Windows te va a avisar al abrirlo. Con NVIDIA, antes pone PhysX en CPU en su Panel de control.' },
     [pscustomobject]@{ Sec = 'Hardware y temperaturas'; Color = '#60A5FA'; Icono = 0xE839; Nombre = 'Pulso'; Critica = $false; Url = 'https://xuca.app/pulso/'
         Texto = 'vigila tu PC desde la bandeja: cortes de internet y lag, USB que se desconectan, que te baja los FPS mientras jugas, que tan caliente esta tu PC y errores como pantalla negra o pantallazo azul. Te dice que fue y que probar. Se actualiza sola y casi no gasta nada.' },
     [pscustomobject]@{ Sec = 'Hardware y temperaturas'; Color = '#60A5FA'; Icono = 0xE774; Nombre = 'Hiber'; Critica = $false; Url = 'https://xuca.app/hiber/'
@@ -6038,6 +6150,10 @@ $AppsRec = @(
         Texto = 'pone al maximo el procesador, la placa de video o la fuente para probarlos. Ideal para saber por que la PC se apaga sola o da pantallazos azules.' },
     [pscustomobject]@{ Sec = 'Hardware y temperaturas'; Color = '#60A5FA'; Icono = 0xEC4A; Nombre = 'Cinebench'; Critica = $false; Url = 'https://www.maxon.net/en/cinebench'
         Texto = 'mide la potencia de tu procesador con un benchmark y te deja comparar tu puntaje con el de otras PCs.' },
+    [pscustomobject]@{ Sec = 'Proteccion'; Color = '#60A5FA'; Icono = 0xEA18; Nombre = 'ABA (A Better Antivirus)'; Critica = $false; Url = 'https://abetterantivirus.com/download/'
+        Texto = 'pone archivos trampa y frena a los virus que roban contrasenas y cuentas apenas los tocan. Es gratis y de codigo abierto, y va junto con el antivirus de Windows: no lo reemplaza. Bajalo solo de su pagina. Todavia no tiene firma digital, asi que Windows te va a avisar al abrirlo.' },
+    [pscustomobject]@{ Sec = 'Proteccion'; Color = '#60A5FA'; Icono = 0xE968; Nombre = 'Wiretap'; Critica = $false; Url = 'https://github.com/aixisstudio/Wiretap/releases/latest'
+        Texto = 'te muestra con que servidores se conecta cada programa de tu PC. Gratis y de codigo abierto. Baja Wiretap-Setup-windows.exe (o la version Lite, mas chica). Pide permisos de administrador e instala Npcap, el programa que lee la red.' },
     [pscustomobject]@{ Sec = 'Discos y espacio'; Color = '#60A5FA'; Icono = 0xEDA2; Nombre = 'CrystalDiskInfo'; Critica = $false; Url = 'https://sourceforge.net/projects/crystaldiskinfo/files/9.9.2/CrystalDiskInfo9_9_2Ads.exe/download'
         Texto = 'revisa la salud y la temperatura de tus discos y SSD, y te avisa si alguno esta por fallar, antes de que pierdas tus archivos.' },
     [pscustomobject]@{ Sec = 'Discos y espacio'; Color = '#60A5FA'; Icono = 0xE8B7; Nombre = 'WizTree'; Critica = $false; Url = 'https://diskanalyzer.com/files/wiztree_4_33_setup.exe'
@@ -6151,7 +6267,7 @@ function Texto-Suite {
 # "Abre: PDF, ePub..." con la etiqueta en negrita. Si no abre archivos, va la frase sola
 function Suite-Dato($tb, [string]$etiqueta, [string]$texto) {
     $v = [string](Con-Enie $texto)
-    if (($etiqueta -eq 'Abre:') -and ($texto -match '^(no abre|depende|musica por)')) { $v = $v.Substring(0, 1).ToUpper() + $v.Substring(1) }
+    if (($etiqueta -eq 'Abre:') -and ($texto -match '^(no abre|depende|musica por|chats)')) { $v = $v.Substring(0, 1).ToUpper() + $v.Substring(1) }
     else { $e = New-Object Windows.Documents.Run((Con-Enie $etiqueta) + ' '); $e.FontWeight = 'SemiBold'; $e.Foreground = (Pincel '#C3C8D0'); $tb.Inlines.Add($e) }
     $tb.Inlines.Add((New-Object Windows.Documents.Run($v)))
 }
@@ -6210,7 +6326,7 @@ function Nueva-TarjetaSuite($a) {
     return $card
 }
 
-# Marca en cada tarjeta si ya lo tenes o si no va en esta PC (en los dos casos no se puede marcar). La primera vez deja marcado todo lo que falta.
+# Marca en cada tarjeta si ya lo tenes o si no va en esta PC (en los dos casos no se puede marcar). La primera vez deja marcado todo lo que falta, menos lo opcional.
 function Actualizar-Suite {
     $ins = @(Suite-Instalados)
     $arq = Suite-Arq
@@ -6229,8 +6345,9 @@ function Actualizar-Suite {
         $pl.ToolTip = $null
         if ($esta) { $pl.Visibility = 'Visible'; $pl.Background = (Pincel '#1E3A2B'); $pl.Child.Foreground = (Pincel (Tema-Letra '#81C995')); $pl.Child.Text = (Con-Enie 'Ya instalado') }
         elseif ($no) { $pl.Visibility = 'Visible'; $pl.Background = (Pincel '#35353C'); $pl.Child.Foreground = (Pincel '#9AA0A6'); $pl.Child.Text = (Con-Enie 'No va en esta PC'); $pl.ToolTip = (Con-Enie $no); $cb.IsChecked = $false }
+        elseif ($a.Op) { $pl.Visibility = 'Visible'; $pl.Background = (Pincel '#18243A'); $pl.Child.Foreground = (Pincel (Tema-Letra '#60A5FA')); $pl.Child.Text = (Con-Enie 'Opcional') }
         else { $pl.Visibility = 'Collapsed' }
-        if (-not $t.Vista) { $t.Vista = $true; $cb.IsChecked = ((-not $esta) -and (-not $no)) }
+        if (-not $t.Vista) { $t.Vista = $true; $cb.IsChecked = ((-not $esta) -and (-not $no) -and (-not $a.Op)) }
     }
 }
 
@@ -6284,8 +6401,17 @@ function Nuevo-ConservarBorrar([string]$nombre, [string]$ids) {
     return @{ Caja = $caja; Borrar = $r }
 }
 
-# Lo que pregunta antes de instalar: que hacer con cada programa que ya tenes (empieza en Conservar) y cuales queres como
-# predeterminados (empiezan sin marcar). Devuelve $null (cancelar) o @{ Quitar = ids; Def = ids }
+# Lo de Windows que deja de hacer falta con cada programa. Se pregunta al instalarlo (sin marcar) y son opciones comunes de la app
+# (Claves): se aplican al terminar, solo si el programa quedo instalado, y se deshacen con Restablecer. Carpetas = lo hace Suite.ps1.
+$SuiteCambios = @(
+    @{ De = 'rustyfiles'; Carpetas = $true; Titulo = 'Abrir siempre las carpetas con RustyFiles?'; Texto = 'Las carpetas, Este equipo, la Papelera y Win + E pasan a abrirse con RustyFiles. Lo deshaces desde sus ajustes.' }
+    @{ De = 'rustyfiles'; Claves = @('Gaming|exf'); Titulo = 'Queres apagar el Explorador original de Windows?'; Texto = 'No se desactiva del todo, porque tambien dibuja la barra de tareas, el Inicio y el escritorio: queda gastando lo minimo, ya que no lo vas a usar mas. Lo deshaces en Interfaz, con "Explorador de Windows al minimo".' }
+    @{ De = 'everything'; Claves = @('Gaming|wsr'); Titulo = 'Apagar la busqueda de archivos de Windows (Windows Search)?'; Texto = 'Everything la reemplaza, asi que Windows deja de leer el disco para armar su indice. Si usas Outlook clasico, dejala prendida: busca tus correos con ese indice.' }
+    @{ De = 'flow'; Claves = @('Debloat|bng'); Titulo = 'Dejar el buscador del Inicio en lo basico?'; Texto = 'Le saca Bing, las sugerencias y los resultados de internet. El Inicio no se puede apagar entero: es parte de la barra de tareas y Windows lo vuelve a abrir.' }
+)
+
+# Lo que pregunta antes de instalar: que hacer con cada programa que ya tenes (empieza en Conservar), que cambiar en Windows y cuales
+# queres como predeterminados (empiezan sin marcar). Devuelve $null (cancelar) o @{ Quitar = ids; Def = ids; Cambios = de $SuiteCambios }
 function Preguntar-Suite($marcadas) {
     $orig = @(Suite-Originales $marcadas)
     $comp = @()
@@ -6334,6 +6460,23 @@ function Preguntar-Suite($marcadas) {
         foreach ($o in $orig) { & $fila $o.Id ([string](Con-Enie $o.Nombre)) $o.Rec $o.Tipos $o.Por $o.Nota }
         if ($comp.Count -gt 0) { & $fila (@($comp | ForEach-Object { $_.Id }) -join ',') (@($comp | ForEach-Object { $_.Nombre }) -join (' ' + (Con-Enie 'y') + ' ')) 'borrar' 'archivos comprimidos: ZIP, 7z y RAR.' 'RustyFiles' 'RustyFiles los abre como carpetas. Conserva WinRAR si creas archivos .rar' }
     }
+    $cCam = New-Object System.Collections.Generic.List[object]
+    # Lo que ya tenes aplicado no se pregunta
+    $cambios = @($SuiteCambios | Where-Object { $x = $_; (@($marcadas | Where-Object { $_.Id -eq $x.De }).Count -gt 0) -and ($x.Carpetas -or (@($x.Claves | Where-Object { $k = $_; $ya = $false; try { $ya = ((& $Chequeos[$k]) -eq $true) } catch { }; -not $ya }).Count -gt 0)) })
+    if ($cambios.Count -gt 0) {
+        & $cabeza 'Lo que ya no vas a usar de Windows' 'Marca lo que quieras cambiar. Se hace al terminar, solo si el programa que lo reemplaza quedo instalado.'
+        foreach ($x in $cambios) {
+            $c = New-Object Windows.Controls.CheckBox
+            $c.Margin = '0,8,0,0'; $c.VerticalContentAlignment = 'Top'; $c.Tag = $x; $c.IsChecked = $false
+            $tx = New-Object Windows.Controls.StackPanel
+            $tx.Children.Add((Nuevo-Texto $x.Titulo 13.5 '#FFFFFF' $true)) | Out-Null
+            $t2 = Nuevo-Texto $x.Texto 12 '#9AA0A6' $false; $t2.LineHeight = 17; $t2.Margin = '0,1,0,0'
+            $tx.Children.Add($t2) | Out-Null
+            $c.Content = $tx
+            $lista.Children.Add($c) | Out-Null
+            $cCam.Add($c)
+        }
+    }
     $pred = @($marcadas | Where-Object { $_.Def })
     $cDef = New-Object System.Collections.Generic.List[object]
     if ($pred.Count -gt 0) {
@@ -6368,7 +6511,7 @@ function Preguntar-Suite($marcadas) {
     $w.Content.Child = $sp
     if (-not $w.ShowDialog()) { return $null }
     $q = @($cas | Where-Object { $_.IsChecked -eq $true } | ForEach-Object { ([string]$_.Tag) -split ',' } | Where-Object { $_ })
-    return @{ Quitar = $q; Def = @($cDef | Where-Object { $_.IsChecked -eq $true } | ForEach-Object { [string]$_.Tag }) }
+    return @{ Quitar = $q; Def = @($cDef | Where-Object { $_.IsChecked -eq $true } | ForEach-Object { [string]$_.Tag }); Cambios = @($cCam | Where-Object { $_.IsChecked -eq $true } | ForEach-Object { $_.Tag }) }
 }
 
 function Suite-NombreDe([string]$id) {
@@ -6388,7 +6531,8 @@ function Instalar-Suite {
         if (-not (Confirmar ($Aviso + ' Borrar los programas originales') $txt 'Si, borrarlos' '#B3412F' 'Cancelar')) { return }
     }
     $script:SuiteDef = @($r.Def)
-    $v = @{ SUITE_IDS = (@($mar | ForEach-Object { $_.Id }) -join ','); SUITE_QUITAR = ($r.Quitar -join ',') }
+    $script:SuiteCam = @($r.Cambios | Where-Object { $_.Claves })
+    $v = @{ SUITE_IDS = (@($mar | ForEach-Object { $_.Id }) -join ','); SUITE_QUITAR = ($r.Quitar -join ','); SUITE_CARPETAS = $(if (@($r.Cambios | Where-Object { $_.Carpetas }).Count) { '1' } else { '' }) }
     Correr @([pscustomobject]@{ Nombre = 'Suite Optimizada'; Ruta = $Rutas.Suite; Vars = $v; Cambios = 1; Visible = $false; Tipo = 'suite' }) $false 'Instalando la Suite Optimizada'
 }
 
@@ -6406,10 +6550,15 @@ function Resultado-Suite($C) {
     if ($q.Count -gt 0) { $p += (Con-Enie 'Borrados: ') + (@($q | ForEach-Object { Con-Enie $_.Nombre }) -join ', ') }
     foreach ($x in @($it | Where-Object { $_.Que -eq 'fallo' })) { $p += (Con-Enie 'No se pudo instalar') + ' ' + $x.Nombre + ': ' + (Con-Enie $x.Motivo) }
     foreach ($x in @($it | Where-Object { $_.Que -eq 'quedo' })) { $p += (Con-Enie 'Sigue instalado') + ' ' + (Con-Enie $x.Nombre) + ': ' + (Con-Enie $x.Motivo) }
+    foreach ($x in @($it | Where-Object { $_.Que -eq 'carpetas' })) { $p += (Con-Enie 'No se pudo poner RustyFiles para abrir las carpetas: hacelo desde sus ajustes.') + ' (' + (Con-Enie $x.Motivo) + ')' }
     if ($C.PideReinicio) { $p += (Con-Enie 'Algunos cambios terminan de aplicarse al reiniciar la PC.') }
     Avisar $(if ($C.Fallos -gt 0) { 'Suite Optimizada' } else { 'Suite Optimizada: listo' }) ($p -join "`n`n")
     $d = @($script:SuiteDef); $script:SuiteDef = @()
     if ($d.Count -gt 0) { Elegir-Predeterminadas $d }
+    # Lo de Windows que elegiste apagar, si su reemplazo quedo instalado
+    $k = @($script:SuiteCam | Where-Object { $script:SuiteTengo[$_.De] } | ForEach-Object { $_.Claves })
+    $script:SuiteCam = @()
+    if ($k.Count -gt 0) { Aplicar-Claves $k }
 }
 
 # Pantalla de Windows para poner un programa como predeterminado (en Windows 11 abre directo la de ese programa).
@@ -6429,15 +6578,14 @@ function Suite-Predeterminables($ids) {
     foreach ($a in @($SuiteApps | Where-Object { $ids -contains $_.Id })) {
         $i = @($ins | Where-Object { $_.Nombre -match $a.Rx })[0]
         if (-not $i) { continue }
-        if ($a.Abre) {
-            # ArgusTask y RustyFiles no van por "Aplicaciones predeterminadas": se activan en sus propios ajustes
-            $exe = @(@((($i.Icono -replace ',-?\d+$', '').Trim('"')), $(if ($i.Carpeta) { Join-Path $i.Carpeta.Trim('"') ($a.Abre + '.exe') }), (Join-Path $env:ProgramFiles ('Argus\' + $a.Abre + '.exe')), (Join-Path $env:LOCALAPPDATA ('rustyfiles\current\' + $a.Abre + '.exe'))) | Where-Object { $_ -and ($_ -like ('*\' + $a.Abre + '.exe')) -and (Test-Path -LiteralPath $_) })[0]
+        $x = $(if ($a.Reg) { @($reg | Where-Object { $_[0] -match $a.Reg })[0] } else { $null })
+        if ($a.Abre -and (-not $x)) {
+            # ArgusTask y Flow Launcher no van por "Aplicaciones predeterminadas": se activan en sus propios ajustes (RustyFiles, hasta que se anota ahi)
+            $exe = @(@($(if ($a.Ruta) { [Environment]::ExpandEnvironmentVariables($a.Ruta) }), (($i.Icono -replace ',-?\d+$', '').Trim('"')), $(if ($i.Carpeta) { Join-Path $i.Carpeta.Trim('"') ($a.Abre + '.exe') }), (Join-Path $env:ProgramFiles ('Argus\' + $a.Abre + '.exe')), (Join-Path $env:LOCALAPPDATA ('rustyfiles\current\' + $a.Abre + '.exe'))) | Where-Object { $_ -and ($_ -like ('*\' + $a.Abre + '.exe')) -and (Test-Path -LiteralPath $_) })[0]
             if ($exe) { $r += [pscustomobject]@{ Nombre = $a.Nombre; Abrir = $exe; Tipos = $a.Tipos; Que = $a.Def } }
             continue
         }
         if ($a.Url) { $r += [pscustomobject]@{ Nombre = $a.Nombre; Abrir = $a.Url; Tipos = $a.Tipos; Que = $a.Def }; continue }
-        if (-not $a.Reg) { continue }
-        $x = @($reg | Where-Object { $_[0] -match $a.Reg })[0]
         if ($x) { $r += [pscustomobject]@{ Nombre = $a.Nombre; Abrir = (Suite-UrlDef $x[0] $x[1]); Tipos = $a.Tipos; Que = $a.Def } }
     }
     return @($r)
@@ -7706,6 +7854,7 @@ $notaRed = 'Suma una tarea que le pone el ajuste solo a las conexiones nuevas (o
 $notaJuegos = 'Los juegos que instales se agregan solos a tu lista.'
 $notaFondo = 'Pone la version nueva de BrioFondo, el programa de Brio que la hace andar.'
 $NovedadOpc = @{
+    'Gaming|avl'    = 'El tope de CPU vale tambien para los analisis que pedis vos y para los que corren con la PC quieta.'
     'Debloat|sch'   = 'Junta en una sola opcion los sonidos de Windows y el de inicio.'
     'Debloat|cmc'   = 'Vuelve a andar en Windows 11 26H2, que trajo otro menu.'
     'Debloat|apps'  = 'Deja afuera a Vincular con el telefono, asi te llegan los mensajes y las llamadas del celular.'
@@ -7795,6 +7944,10 @@ function Actualizar-Desactualizadas([bool]$alAbrir = $false) {
 function Actualizar-Estas([string[]]$claves) {
     $solas = @(Viejas-Solas $claves)
     if ($solas.Count -eq $claves.Count) { $script:ProgViejos = $solas; $progTimer.Start(); return }
+    Aplicar-Claves $claves
+}
+# Aplica solo estas opciones ('Pagina|id') y al terminar deja marcado lo que tenias marcado
+function Aplicar-Claves([string[]]$claves) {
     $antes = @(foreach ($p in 'Debloat', 'Gaming') { foreach ($id in (Elegidas $p)) { $p + '|' + $id } })
     $script:MarcasAntes = $antes
     Poner-Marcas $claves
@@ -8950,7 +9103,7 @@ function Mostrar-Dns($d) {
 
 function Limpiar-Variables {
     foreach ($v in @(Get-ChildItem Env: | Where-Object { ($_.Name -like 'XR_*') -or ($_.Name -like 'XSEL_*') })) { Remove-Item -LiteralPath ('Env:' + $v.Name) -ErrorAction SilentlyContinue }
-    foreach ($n in 'SUITE_IDS', 'SUITE_QUITAR', 'XUCA_AUTO', 'PRIOJ', 'PRIOSYNC', 'QOSJ', 'AFIAPP', 'AFIJ', 'AFIF', 'AFIJX', 'AFIFX', 'AFIJT', 'AFIFT', 'CLEAN_BIN', 'CLEAN_GPU', 'CLEAN_RP', 'CLEAN_APPS', 'CLEAN_OLD', 'CLEAN_LAUNCH', 'CLEAN_BRW', 'CLEAN_EVT', 'CLEAN_DISM', 'CLEAN_DL', 'XUCA_DRVAPP', 'XUCA_DRVPRUEBA', 'XUCA_INFO', 'XNOTEBOOK', 'XINI_EXTRA', 'XREP_RAPIDO', 'XREP_WU', 'XUPG_ISO', 'XUPG_OK', 'XUPG_FORZAR', 'FSOSEL', 'FSOJ') { Remove-Item -LiteralPath ('Env:' + $n) -ErrorAction SilentlyContinue }
+    foreach ($n in 'SUITE_IDS', 'SUITE_QUITAR', 'SUITE_CARPETAS', 'XUCA_AUTO', 'PRIOJ', 'PRIOSYNC', 'QOSJ', 'AFIAPP', 'AFIJ', 'AFIF', 'AFIJX', 'AFIFX', 'AFIJT', 'AFIFT', 'CLEAN_BIN', 'CLEAN_GPU', 'CLEAN_RP', 'CLEAN_APPS', 'CLEAN_OLD', 'CLEAN_LAUNCH', 'CLEAN_BRW', 'CLEAN_EVT', 'CLEAN_DISM', 'CLEAN_DL', 'XUCA_DRVAPP', 'XUCA_DRVPRUEBA', 'XUCA_INFO', 'XNOTEBOOK', 'XINI_EXTRA', 'XREP_RAPIDO', 'XREP_WU', 'XUPG_ISO', 'XUPG_OK', 'XUPG_FORZAR', 'FSOSEL', 'FSOJ') { Remove-Item -LiteralPath ('Env:' + $n) -ErrorAction SilentlyContinue }
 }
 
 function Correr($tareas, [bool]$reinicio, [string]$tituloCarga) {
@@ -9932,6 +10085,22 @@ function Aplicar-Seleccion([string]$perfil = '') {
             $selD = Elegidas 'Debloat'
             $selG = Elegidas 'Gaming'
             if (($selD.Count + $selG.Count) -eq 0) { return }
+        }
+    }
+    # Si la PC se apago de golpe hace poco, lo que sube el consumo puede empeorarlo (fuente o cable de la placa de video): se avisa antes
+    $sube = @('cpu', 'idle', 'pw' | Where-Object { $selG -contains $_ } | ForEach-Object { 'Gaming|' + $_ })
+    if ($sube.Count -gt 0) {
+        $ap = @(Apagones-Recientes)
+        if ($ap.Count -gt 0) {
+            $lin = @($sube | ForEach-Object { '- ' + (Titulo-De 'Gaming' ($_ -split '\|')[1]) })
+            $q = (Con-Enie (Texto-Bios 'Tu PC se apago de golpe en los ultimos 30 dias (veces: {0}; la ultima, el {1}). Casi siempre es la fuente o el cable de la placa de video, o un corte de luz.' $ap.Count $ap[0].ToString('dd/MM'))) + "`n`n" + (Con-Enie 'Esto hace que la PC consuma mas y puede empeorarlo:') + "`n" + ($lin -join "`n") + "`n`n" + (Con-Enie 'Antes de aplicarlo, usa un cable de la fuente para cada conector de la placa de video, sin cables en Y.')
+            $r3 = Preguntar-Tres ($Aviso + ' Tu PC se apago de golpe') $q $sube $perfil
+            if ($r3 -eq 'salir') { return }
+            if ($r3 -eq 'menos') {
+                $selD = Elegidas 'Debloat'
+                $selG = Elegidas 'Gaming'
+                if (($selD.Count + $selG.Count) -eq 0) { return }
+            }
         }
     }
     # Drivers que faltan: no se aplica nada hasta instalarlos (te lleva a Herramientas)
