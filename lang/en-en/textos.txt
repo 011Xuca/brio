@@ -190,8 +190,8 @@ en: These were not selected because they can't be undone or leave the PC without
 es: Estas no se marcaron porque no son para tu PC o les falta un driver:
 en: These were not selected because they aren't for your PC or a driver is missing:
 
-es: Ya las tenias aplicadas: {0}.
-en: You already had these applied: {0}.
+es: De esas, ya tenias aplicadas: {0}.
+en: Of those, already applied: {0}.
 
 es: No existen en tu version de Brio: {0}. Actualiza Brio para tenerlas.
 en: Not in your version of Brio: {0}. Update Brio to get them.
