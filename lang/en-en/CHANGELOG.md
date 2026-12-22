@@ -61,6 +61,7 @@ English changelog of **Brío** (the app shows the section of your version when t
 - **Optimized Suite: foobar2000 didn't install** (the download's fingerprint didn't match). Its author replaced the installer without changing the version number, and the winget catalog still had the old fingerprint. Now, if this happens with any program, Brío installs the previous version that does match. It never installs a download that doesn't match.
 - **With two monitors, Brío could open on the secondary one and couldn't be resized.** If that monitor was smaller, the window's edges ended up off the screen. Now it always opens on the main one, and if you move it to a smaller one it shrinks to fit.
 - **Update options showed a notice that never went away.** It also counted options that aren't compatible with your PC, and clicking the button said everything was up to date. Now it only counts the ones you can update.
+- **Recommended apps: long descriptions were cut off with "..."** and you could only see the rest by hovering over them. Now they have **Show more**, which shows the whole text right there.
 
 ## v1.0.16
 
