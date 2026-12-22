@@ -1,6 +1,6 @@
 # Mapa de Brío
 
-Para saber qué tocar sin releer todo. Sale del grafo de Graphify (repo `011Xuca/brio`, commit `38f5a87`: 548 funciones y archivos, 1726 relaciones, 19 grupos). Los nombres de función no cambian seguido; los números de línea sí, así que buscá por nombre.
+Para saber qué tocar sin releer todo. Está hecho sobre el commit `38f5a87` (548 funciones y archivos, 1726 relaciones, 19 grupos). Los nombres de función no cambian seguido; los números de línea sí, así que buscá por nombre.
 
 ## Cómo se conectan los archivos
 
