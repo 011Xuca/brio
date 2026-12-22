@@ -1989,7 +1989,7 @@ $XamlTexto = @'
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Br&#237;o" Width="1080" Height="740" MinWidth="420" MinHeight="320"
-        WindowStartupLocation="CenterScreen" Background="#14161B" FontFamily="Segoe UI" RenderOptions.ClearTypeHint="Enabled">
+        WindowStartupLocation="Manual" Background="#14161B" FontFamily="Segoe UI" RenderOptions.ClearTypeHint="Enabled">
   <Window.Resources>
     <Style x:Key="Nav" TargetType="Button">
       <Setter Property="Foreground" Value="#C9CDD4"/>
@@ -2367,6 +2367,17 @@ try {
 [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr LoadImage(IntPtr hi, string n, uint t, int cx, int cy, uint f);
 [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i);
 [DllImport("kernel32.dll")] public static extern bool SetProcessWorkingSetSize(IntPtr h, IntPtr min, IntPtr max);
+[StructLayout(LayoutKind.Sequential)] struct MonInfo { public int cb; public int l, t, r, b; public int wl, wt, wr, wb; public uint f; }
+[DllImport("user32.dll")] static extern IntPtr MonitorFromWindow(IntPtr h, uint f);
+[DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")] static extern bool GetMonitorInfo(IntPtr m, ref MonInfo i);
+[DllImport("user32.dll")] static extern short GetAsyncKeyState(int k);
+public static bool BotonApretado() { return GetAsyncKeyState(1) < 0 || GetAsyncKeyState(2) < 0; }
+// Monitor donde esta la ventana y su area util (sin la barra de tareas), en pixeles: id, izquierda, arriba, derecha, abajo
+public static long[] AreaMonitor(IntPtr h) {
+    IntPtr m = MonitorFromWindow(h, 2); MonInfo i = new MonInfo(); i.cb = Marshal.SizeOf(typeof(MonInfo));
+    if (!GetMonitorInfo(m, ref i)) return null;
+    return new long[] { m.ToInt64(), i.wl, i.wt, i.wr, i.wb };
+}
 [DllImport("user32.dll", EntryPoint = "SetClassLongPtrW")] static extern IntPtr SetClassLongPtr64(IntPtr h, int i, IntPtr v);
 [DllImport("user32.dll", EntryPoint = "SetClassLongW")] static extern int SetClassLong32(IntPtr h, int i, int v);
 public static void IconoClase(IntPtr h, IntPtr grande, IntPtr chico) {
@@ -2391,8 +2402,16 @@ try {
 Marca-Inicio 'opciones leidas'
 $win = [Windows.Markup.XamlReader]::Load((New-Object System.Xml.XmlNodeReader $xaml))
 Marca-Inicio 'ventana cargada'
-# Si la pantalla da, la ventana abre un poco mas alta para que entre todo el menu
-try { $win.Height = [math]::Max(560, [math]::Min(860, [Windows.SystemParameters]::WorkArea.Height - 16)) } catch { }
+# Abre siempre en el monitor principal, centrada y sin pasarse de su area util. Con CenterScreen, Windows la ponia en el monitor donde
+# estaba el mouse con el alto pensado para el principal: en uno mas chico los bordes quedaban fuera de la pantalla y no se podia achicar.
+try {
+    $waP = [Windows.SystemParameters]::WorkArea
+    # Si la pantalla da, la ventana abre un poco mas alta para que entre todo el menu
+    $win.Height = [math]::Max($win.MinHeight, [math]::Min(860, $waP.Height - 16))
+    $win.Width = [math]::Max($win.MinWidth, [math]::Min(1080, $waP.Width - 16))
+    $win.Left = $waP.Left + [math]::Max(0, ($waP.Width - $win.Width) / 2)
+    $win.Top = $waP.Top + [math]::Max(0, ($waP.Height - $win.Height) / 2)
+} catch { }
 
 # Estilos para todas las ventanas (la principal y los carteles): casillas con tilde moderno y barra de desplazamiento fina
 $EstilosXaml = @'
@@ -8571,7 +8590,7 @@ function Aplicar-Lectura($s) {
     # Lectura solo de lo que cambiaste: las demas opciones no se leyeron y quedan como estaban
     $solo = [bool]$s.Solo
     if ((-not $solo) -or ($null -eq $script:Estados)) { $script:Estados = @{} }
-    $viejos = @($(if ($solo) { @($script:Viejas | Where-Object { $_ -and (-not ($res -and $res.ContainsKey($_))) }) }))
+    $viejos = @($(if ($solo) { @($script:Viejas | Where-Object { $_ -and (-not $script:NoDisp.ContainsKey($_)) -and (-not ($res -and $res.ContainsKey($_))) }) }))
     $apl = 0; $tot = 0
     $porPag = @{}
     foreach ($k in @($script:Pills.Keys)) {
@@ -8591,7 +8610,8 @@ function Aplicar-Lectura($s) {
         if ($est -is [hashtable]) { $cont = $est; $est = $(if ($cont.ContainsKey('Celeste') -and $cont.Celeste) { [int]$cont.Hechas -ge [int]$cont.Total } else { ([int]$cont.Quedan -eq 0) }) }
         # Desactualizada = la puso una version vieja del script: cuenta como sin aplicar, asi al aplicarla se pone la nueva
         $vieja = (($est -is [string]) -and ($est -eq 'vieja'))
-        if ($vieja) { $est = $false; $viejos += $k }
+        # Las No compatibles no se pueden aplicar: si contaran, el aviso de "Actualizar opciones" no se iria nunca
+        if ($vieja) { $est = $false; if (-not $script:NoDisp.ContainsKey($k)) { $viejos += $k } }
         $script:Estados[$k] = $est
         $pg = [string]$CatDe[$k]
         if (-not $porPag.ContainsKey($pg)) { $porPag[$pg] = @{ A = 0; T = 0; N = 0 } }
@@ -10623,6 +10643,33 @@ $win.Add_PreviewKeyDown({
     elseif ($k -in 'D0', 'NumPad0') { Cambiar-Zoom 1.0; $e.Handled = $true }
     elseif (($k -eq 'F') -and ($ui.BuscarCaja.Visibility -eq 'Visible') -and $ui.Buscar.IsEnabled) { $ui.Buscar.Focus() | Out-Null; $ui.Buscar.SelectAll(); $e.Handled = $true }
 })
+
+# Si la pasas a un monitor mas chico, al soltarla se achica hasta entrar (si no, el borde de abajo queda fuera y no se puede agarrar).
+# Solo al cambiar de monitor: dentro del mismo se queda del tamano y en el lugar que le des.
+$script:MonitorApp = [long]0
+function Entrar-EnMonitor {
+    if (($win.WindowState -ne 'Normal') -or $script:PantallaCompleta -or $script:Cerrando -or $script:SalirAlTerminar) { return }
+    $a = [XucaWin.Barra]::AreaMonitor((New-Object Windows.Interop.WindowInteropHelper($win)).Handle)
+    if ((-not $a) -or ($a[0] -eq $script:MonitorApp)) { return }
+    $script:MonitorApp = $a[0]
+    $m = [Windows.PresentationSource]::FromVisual($win).CompositionTarget.TransformFromDevice
+    $p0 = $m.Transform([Windows.Point]::new($a[1], $a[2])); $p1 = $m.Transform([Windows.Point]::new($a[3], $a[4]))
+    $an = $p1.X - $p0.X; $al = $p1.Y - $p0.Y
+    if (($win.ActualWidth -le $an) -and ($win.ActualHeight -le $al)) { return }
+    if ($win.ActualWidth -gt $an) { $win.Width = [math]::Max($win.MinWidth, $an - 16) }
+    if ($win.ActualHeight -gt $al) { $win.Height = [math]::Max($win.MinHeight, $al - 16) }
+    $win.Left = [math]::Max($p0.X, [math]::Min($win.Left, $p1.X - $win.Width))
+    $win.Top = [math]::Max($p0.Y, [math]::Min($win.Top, $p1.Y - $win.Height))
+}
+$monTimer = New-Object Windows.Threading.DispatcherTimer
+$monTimer.Interval = [TimeSpan]::FromMilliseconds(200)
+$monTimer.Add_Tick({
+    # Mientras la arrastras no se toca
+    try { if ([XucaWin.Barra]::BotonApretado()) { return } } catch { }
+    $monTimer.Stop()
+    try { Entrar-EnMonitor } catch { }
+})
+$win.Add_LocationChanged({ $monTimer.Stop(); $monTimer.Start() })
 
 $win.Add_ContentRendered({ Marca-Inicio 'ventana dibujada'; Buscar-Actualizacion; Cargar-Configs $false; $leerFondo.Start() })
 # Un rato despues de abrir se lee Windows de fondo (sin pantalla de carga): asi el ! de las desactualizadas sale en el menu
