@@ -1370,7 +1370,8 @@ $Chequeos = @{
     'Debloat|iao'   = { (Leer-Reg 'HKCU:\Software\Microsoft\Office\16.0\Word\Options' 'EnableCopilot') -eq 0 }
     'Debloat|db'    = { Apps-Conteo }
     'Debloat|chr'   = { @(@(($env:ProgramFiles + '\Google\Chrome\Application\chrome.exe'), (${env:ProgramFiles(x86)} + '\Google\Chrome\Application\chrome.exe'), ($env:LOCALAPPDATA + '\Google\Chrome\Application\chrome.exe')) | Where-Object { Test-Path -LiteralPath $_ }).Count -gt 0 }
-    'Gaming|ms'     = { ((Leer-Reg 'HKCU:\Control Panel\Mouse' 'MouseSpeed') -eq '0') -and ((Leer-Reg 'HKCU:\Control Panel\Mouse' 'MouseThreshold1') -eq '0') }
+    # Sin aceleracion pero con el segundo umbral sin poner en 0 quedo a medias: sale "Desactualizada"
+    'Gaming|ms'     = { $m = 'HKCU:\Control Panel\Mouse'; if (((Leer-Reg $m 'MouseSpeed') -ne '0') -or ((Leer-Reg $m 'MouseThreshold1') -ne '0')) { $false } elseif ((Leer-Reg $m 'MouseThreshold2') -eq '0') { $true } else { 'vieja' } }
     # Con los atajos apagados pero el de la Lupa (Win + "+") prendido, es la opcion de antes: sale "Desactualizada"
     'Gaming|tk'     = { if ((Leer-Reg 'HKCU:\Control Panel\Accessibility\StickyKeys' 'Flags') -ne '506') { $false } elseif ((Leer-Reg 'HKCU:\Software\Microsoft\ScreenMagnifier' 'ShortcutKeyEnabled') -eq 0) { $true } else { 'vieja' } }
     'Gaming|du'     = { (Leer-Reg 'HKCU:\Software\Microsoft\Multimedia\Audio' 'UserDuckingPreference') -eq 3 }
@@ -7855,6 +7856,7 @@ $notaJuegos = 'Los juegos que instales se agregan solos a tu lista.'
 $notaFondo = 'Pone la version nueva de BrioFondo, el programa de Brio que la hace andar.'
 $NovedadOpc = @{
     'Gaming|avl'    = 'El tope de CPU vale tambien para los analisis que pedis vos y para los que corren con la PC quieta.'
+    'Gaming|ms'     = 'Pone en 0 el valor de la aceleracion que faltaba (MouseThreshold2).'
     'Debloat|sch'   = 'Junta en una sola opcion los sonidos de Windows y el de inicio.'
     'Debloat|cmc'   = 'Vuelve a andar en Windows 11 26H2, que trajo otro menu.'
     'Debloat|apps'  = 'Deja afuera a Vincular con el telefono, asi te llegan los mensajes y las llamadas del celular.'

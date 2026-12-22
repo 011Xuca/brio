@@ -6399,5 +6399,8 @@ en: What you won't use from Windows anymore
 es: Marca lo que quieras cambiar. Se hace al terminar, solo si el programa que lo reemplaza quedo instalado.
 en: Check what you want to change. It's done at the end, only if the program that replaces it was installed.
 
+es: Pone en 0 el valor de la aceleracion que faltaba (MouseThreshold2).
+en: Sets the missing acceleration value (MouseThreshold2) to 0.
+
 es: El tope de CPU vale tambien para los analisis que pedis vos y para los que corren con la PC quieta.
 en: The CPU cap also applies to scans you start yourself and to those that run while the PC is idle.

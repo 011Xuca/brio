@@ -26,6 +26,7 @@ Todo lo que cambió en cada versión de **Brío**. La más nueva va arriba.
 ### Cambios
 - **Ajustes de la BIOS: ahora también te dice qué apagar.** Busca si usás emuladores de Android, Docker, WSL o máquinas virtuales. Si no usás nada de eso, te recomienda apagar la virtualización (SVM en AMD, VT-x en Intel). También revisa los hilos del procesador y la conexión PCIe de la placa de video, y cada opción dice qué pasa si la apagás.
 - **Antivirus con menos CPU.** El tope de 5 %, el mínimo que deja Microsoft, vale ahora también para los análisis que pedís vos y para los que corren con la PC quieta. Si ya la tenías aplicada, sale **Desactualizada**.
+- **Mouse competitivo.** Si la aceleración quedó sacada a medias (falta `MouseThreshold2` en 0), ahora sale **Desactualizada** en vez de aplicada.
 - **La limpieza ya no borra las pruebas de un apagón.** Deja los registros de Sistema y Aplicación, y los volcados de pantallazos de los últimos 30 días.
 - **Suite Optimizada: lo que ya tenés instalado no se puede marcar.** Sale como "Ya instalado" y no se vuelve a instalar.
 - **Limpiar arranque ya no muestra los programas de la Suite Optimizada** ni los apaga: los instalaste para usarlos.
