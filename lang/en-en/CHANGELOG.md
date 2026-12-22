@@ -26,7 +26,8 @@ English changelog of **Brío** (the app shows the section of your version when t
 ### Changes
 - **BIOS settings: now it also tells you what to turn off.** It checks whether you use Android emulators, Docker, WSL or virtual machines. If you use none of them, it recommends turning virtualization off (SVM on AMD, VT-x on Intel). It also checks the processor's threads and the graphics card's PCIe connection, and every option says what happens if you turn it off.
 - **Antivirus with less CPU.** The 5% cap, the lowest Microsoft allows, now also applies to scans you start yourself and to those that run while the PC is idle. If you already had it applied, it shows as **Outdated**.
-- **Competitive mouse.** If acceleration was only partly removed (`MouseThreshold2` isn't 0), it now shows as **Outdated** instead of applied.
+- **Competitive mouse** adds `MouseHoverTime` at 10: Windows reacts instantly when you rest the pointer on something. If you already had it applied, it shows as **Outdated**.
+- **More options tell you they changed.** If you applied them with an old version, they show as **Outdated**: **WiFi and cable at the same time**, which didn't turn off WiFi power saving up to 1.0.15, and **Turn off printing**, which now includes modern apps.
 - **Cleanup no longer deletes the evidence of a shutdown.** It keeps the System and Application logs, and crash dumps from the last 30 days.
 - **Optimized Suite: what you already have installed can't be selected.** It shows as "Already installed" and isn't installed again.
 - **Clean up startup no longer lists the Optimized Suite programs** or turns them off: you installed them to use them.

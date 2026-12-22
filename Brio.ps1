@@ -1225,7 +1225,8 @@ $Chequeos = @{
     }
     'Debloat|bng'   = { ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search' 'DisableWebSearch') -eq 1) -and ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search' 'EnableDynamicContentInWSB') -eq 0) }
     'Debloat|sv'    = { ((Leer-Svc 'MapsBroker') -eq 4) -and ((Leer-Svc 'WerSvc') -eq 4) }
-    'Debloat|rmin'  = { (Leer-Svc 'Spooler') -eq 4 }
+    # PrintWorkflowUserSvc lo suma la v1.0.16: si la PC lo tiene prendido, la aplicaste con una anterior
+    'Debloat|rmin'  = { if ((Leer-Svc 'Spooler') -ne 4) { $false } else { $pw = Leer-Svc 'PrintWorkflowUserSvc'; if (($null -eq $pw) -or ($pw -eq 4)) { $true } else { 'vieja' } } }
     'Debloat|bt'    = { $v = Leer-Svc 'bthserv'; if ($null -eq $v) { return $true }; $v -eq 4 }
     'Debloat|str'   = { ((Leer-Svc 'InstallService') -eq 4) -and ((Leer-Svc 'AppReadiness') -eq 4) }
     'Debloat|sma'   = { (Leer-Svc 'DusmSvc') -ne 2 }                    # se reemplaza mas abajo por la lista entera
@@ -1370,8 +1371,8 @@ $Chequeos = @{
     'Debloat|iao'   = { (Leer-Reg 'HKCU:\Software\Microsoft\Office\16.0\Word\Options' 'EnableCopilot') -eq 0 }
     'Debloat|db'    = { Apps-Conteo }
     'Debloat|chr'   = { @(@(($env:ProgramFiles + '\Google\Chrome\Application\chrome.exe'), (${env:ProgramFiles(x86)} + '\Google\Chrome\Application\chrome.exe'), ($env:LOCALAPPDATA + '\Google\Chrome\Application\chrome.exe')) | Where-Object { Test-Path -LiteralPath $_ }).Count -gt 0 }
-    # Sin aceleracion pero con el segundo umbral sin poner en 0 quedo a medias: sale "Desactualizada"
-    'Gaming|ms'     = { $m = 'HKCU:\Control Panel\Mouse'; if (((Leer-Reg $m 'MouseSpeed') -ne '0') -or ((Leer-Reg $m 'MouseThreshold1') -ne '0')) { $false } elseif ((Leer-Reg $m 'MouseThreshold2') -eq '0') { $true } else { 'vieja' } }
+    # Sin aceleracion, pero falta el segundo umbral o MouseHoverTime (lo suma la v1.0.17): sale "Desactualizada"
+    'Gaming|ms'     = { $m = 'HKCU:\Control Panel\Mouse'; if (((Leer-Reg $m 'MouseSpeed') -ne '0') -or ((Leer-Reg $m 'MouseThreshold1') -ne '0')) { $false } elseif (((Leer-Reg $m 'MouseThreshold2') -eq '0') -and ((Leer-Reg $m 'MouseHoverTime') -eq '10')) { $true } else { 'vieja' } }
     # Con los atajos apagados pero el de la Lupa (Win + "+") prendido, es la opcion de antes: sale "Desactualizada"
     'Gaming|tk'     = { if ((Leer-Reg 'HKCU:\Control Panel\Accessibility\StickyKeys' 'Flags') -ne '506') { $false } elseif ((Leer-Reg 'HKCU:\Software\Microsoft\ScreenMagnifier' 'ShortcutKeyEnabled') -eq 0) { $true } else { 'vieja' } }
     'Gaming|du'     = { (Leer-Reg 'HKCU:\Software\Microsoft\Multimedia\Audio' 'UserDuckingPreference') -eq 3 }
@@ -1416,7 +1417,13 @@ $Chequeos = @{
     'Gaming|xb'     = { if ($global:XCpuClase -eq 'x3d') { (Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\GameDVR' 'AppCaptureEnabled') -eq 0 } else { -not (HasAppx 'Microsoft.XboxGamingOverlay') } }
     'Gaming|xbt'    = { (-not (HasAppx 'Microsoft.GamingApp')) -and (-not (HasAppx 'Microsoft.GamingServices')) -and ((Leer-Svc 'XblAuthManager') -eq 4) }
     'Gaming|xm'     = { $v = Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\GamingConfiguration' 'GamingHomeApp'; ($null -ne $v) -and ([string]$v -eq '') }
-    'Gaming|wf'     = { (Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WcmSvc\GroupPolicy' 'fMinimizeConnections') -eq 0 }
+    # Hasta la v1.0.15 el cambio del plan de energia no se hacia (GUID equivocado): en wifi_lan.txt falta la linea plan|
+    'Gaming|wf'     = {
+        if ((Leer-Reg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WcmSvc\GroupPolicy' 'fMinimizeConnections') -ne 0) { return $false }
+        $f = Join-Path $env:ProgramData 'Brio\wifi_lan.txt'
+        if ((Test-Path -LiteralPath $f) -and (@(Get-Content -LiteralPath $f -ErrorAction SilentlyContinue | Where-Object { $_ -like 'plan|*' }).Count -eq 0) -and ($null -ne (Plan-Valor '19cbb8fa-5279-450e-9fac-8a3d5fedd0c1' '12bbebe6-58d6-4636-95bb-3217ef867c1a' 'ACSettingIndex'))) { return 'vieja' }
+        $true
+    }
     'Gaming|notif'  = { (Leer-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\PushNotifications' 'ToastEnabled') -eq 0 }
     'Gaming|gf'     = { (Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' 'HwSchMode') -eq 2 }
     'Gaming|mpo'    = { (Leer-Reg 'HKLM:\SOFTWARE\Microsoft\Windows\Dwm' 'OverlayTestMode') -eq 5 }
@@ -7856,7 +7863,9 @@ $notaJuegos = 'Los juegos que instales se agregan solos a tu lista.'
 $notaFondo = 'Pone la version nueva de BrioFondo, el programa de Brio que la hace andar.'
 $NovedadOpc = @{
     'Gaming|avl'    = 'El tope de CPU vale tambien para los analisis que pedis vos y para los que corren con la PC quieta.'
-    'Gaming|ms'     = 'Pone en 0 el valor de la aceleracion que faltaba (MouseThreshold2).'
+    'Gaming|ms'     = 'Suma MouseHoverTime en 10: Windows reacciona al instante cuando dejas el puntero quieto sobre algo.'
+    'Gaming|wf'     = 'Ahora si apaga el ahorro de energia del WiFi en tu plan de energia: antes ese cambio no se hacia.'
+    'Debloat|rmin'  = 'Apaga tambien la impresion desde las apps modernas.'
     'Debloat|sch'   = 'Junta en una sola opcion los sonidos de Windows y el de inicio.'
     'Debloat|cmc'   = 'Vuelve a andar en Windows 11 26H2, que trajo otro menu.'
     'Debloat|apps'  = 'Deja afuera a Vincular con el telefono, asi te llegan los mensajes y las llamadas del celular.'

@@ -4122,34 +4122,36 @@ $ListaOpciones = @(
     @{
         Id = 'ms'; Seccion = 'MOUSE'
         Q = '- Desea mouse competitivo? (Sin aceleracion ni rastro, velocidad media)'
-        Hace = 'saca la aceleracion del mouse y el rastro, y deja la velocidad en el punto medio.'
+        Hace = 'saca la aceleracion del mouse y el rastro, deja la velocidad en el punto medio y hace que Windows reaccione al instante cuando dejas el puntero quieto sobre algo (MouseHoverTime en 10).'
         Favor = 'el mismo movimiento de mano siempre mueve lo mismo: mejor punteria.'
-        Contra = 'en el escritorio el mouse puede sentirse distinto hasta que te acostumbras.'
+        Contra = 'en el escritorio el mouse puede sentirse distinto hasta que te acostumbras, y algunos cartelitos saltan apenas pasas por encima. Eso ultimo no cambia nada en los juegos.'
         S = {
             Opt-Ini 'Mouse competitivo'
             $m = 'HKCU\Control Panel\Mouse'
-            $dif = (Reg-Dif $m 'MouseSensitivity' '10' 'REG_SZ') -or (Reg-Dif $m 'MouseSpeed' '0' 'REG_SZ') -or (Reg-Dif $m 'MouseThreshold1' '0' 'REG_SZ') -or (Reg-Dif $m 'MouseThreshold2' '0' 'REG_SZ')
+            $dif = (Reg-Dif $m 'MouseSensitivity' '10' 'REG_SZ') -or (Reg-Dif $m 'MouseSpeed' '0' 'REG_SZ') -or (Reg-Dif $m 'MouseThreshold1' '0' 'REG_SZ') -or (Reg-Dif $m 'MouseThreshold2' '0' 'REG_SZ') -or (Reg-Dif $m 'MouseHoverTime' '10' 'REG_SZ')
             if (-not $dif) { Ya-Estaba }
             else {
-                Resps (Act 'SPI' 'P:0x0071:10;M:0:0:0;U:0x0060:0;U:0x005D:0;P:0x1021:0;')
+                Resps (Act 'SPI' 'P:0x0071:10;M:0:0:0;U:0x0060:0;U:0x005D:0;P:0x1021:0;U:0x0067:10;')
                 Reg-Chk $m 'MouseSensitivity' '10'
                 Reg-Chk $m 'MouseSpeed' '0'
                 Reg-Chk $m 'MouseThreshold1' '0'
                 Reg-Chk $m 'MouseThreshold2' '0'
+                Reg-Chk $m 'MouseHoverTime' '10'
             }
             Opt-Fin 'Mouse en modo competitivo'
         }
         R = {
             Opt-Ini 'Mouse competitivo (restaurar)'
             $m = 'HKCU\Control Panel\Mouse'
-            $dif = (Reg-Dif $m 'MouseSensitivity' '10' 'REG_SZ') -or (Reg-Dif $m 'MouseSpeed' '1' 'REG_SZ') -or (Reg-Dif $m 'MouseThreshold1' '6' 'REG_SZ') -or (Reg-Dif $m 'MouseThreshold2' '10' 'REG_SZ')
+            $dif = (Reg-Dif $m 'MouseSensitivity' '10' 'REG_SZ') -or (Reg-Dif $m 'MouseSpeed' '1' 'REG_SZ') -or (Reg-Dif $m 'MouseThreshold1' '6' 'REG_SZ') -or (Reg-Dif $m 'MouseThreshold2' '10' 'REG_SZ') -or (Reg-Dif $m 'MouseHoverTime' '400' 'REG_SZ')
             if (-not $dif) { Ya-Estaba }
             else {
-                Resps (Act 'SPI' 'P:0x0071:10;M:6:10:1;U:0x0060:0;U:0x005D:0;P:0x1021:1;')
+                Resps (Act 'SPI' 'P:0x0071:10;M:6:10:1;U:0x0060:0;U:0x005D:0;P:0x1021:1;U:0x0067:400;')
                 Reg-Chk $m 'MouseSensitivity' '10'
                 Reg-Chk $m 'MouseSpeed' '1'
                 Reg-Chk $m 'MouseThreshold1' '6'
                 Reg-Chk $m 'MouseThreshold2' '10'
+                Reg-Chk $m 'MouseHoverTime' '400'
             }
             Opt-Fin 'Mouse restaurado a los valores de Windows'
         }

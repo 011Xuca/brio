@@ -307,9 +307,9 @@ Contra: none.
 
 [Gaming ms]
 Titulo: Competitive mouse (no acceleration)
-Hace: removes mouse acceleration and the pointer trail, and sets the speed to the middle.
+Hace: removes mouse acceleration and the pointer trail, sets the speed to the middle and makes Windows react instantly when you rest the pointer on something (MouseHoverTime at 10).
 Favor: the same hand movement always moves the same: better aim.
-Contra: on the desktop the mouse may feel different until you get used to it.
+Contra: on the desktop the mouse may feel different until you get used to it, and some tooltips pop up as soon as you pass over them. That last part changes nothing in games.
 
 [Gaming vpf]
 Titulo: Fixed pointer speed
