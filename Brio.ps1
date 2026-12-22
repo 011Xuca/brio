@@ -10690,7 +10690,7 @@ $win.Add_PreviewKeyDown({
     elseif (($k -eq 'F') -and ($ui.BuscarCaja.Visibility -eq 'Visible') -and $ui.Buscar.IsEnabled) { $ui.Buscar.Focus() | Out-Null; $ui.Buscar.SelectAll(); $e.Handled = $true }
 })
 
-# Si la pasas a un monitor mas chico, al soltarla se achica hasta entrar (si no, el borde de abajo queda fuera y no se puede agarrar).
+# Si la pasas a otro monitor, al soltarla se achica y se corre hasta entrar (si no, el borde de abajo queda fuera y no se puede agarrar).
 # Solo al cambiar de monitor: dentro del mismo se queda del tamano y en el lugar que le des.
 $script:MonitorApp = [long]0
 function Entrar-EnMonitor {
@@ -10701,11 +10701,14 @@ function Entrar-EnMonitor {
     $m = [Windows.PresentationSource]::FromVisual($win).CompositionTarget.TransformFromDevice
     $p0 = $m.Transform([Windows.Point]::new($a[1], $a[2])); $p1 = $m.Transform([Windows.Point]::new($a[3], $a[4]))
     $an = $p1.X - $p0.X; $al = $p1.Y - $p0.Y
-    if (($win.ActualWidth -le $an) -and ($win.ActualHeight -le $al)) { return }
-    if ($win.ActualWidth -gt $an) { $win.Width = [math]::Max($win.MinWidth, $an - 16) }
-    if ($win.ActualHeight -gt $al) { $win.Height = [math]::Max($win.MinHeight, $al - 16) }
-    $win.Left = [math]::Max($p0.X, [math]::Min($win.Left, $p1.X - $win.Width))
-    $win.Top = [math]::Max($p0.Y, [math]::Min($win.Top, $p1.Y - $win.Height))
+    $w = $win.ActualWidth; $h = $win.ActualHeight; $achico = $false
+    if ($w -gt $an) { $w = [math]::Max($win.MinWidth, $an - 16); $win.Width = $w; $achico = $true }
+    if ($h -gt $al) { $h = [math]::Max($win.MinHeight, $al - 16); $win.Height = $h; $achico = $true }
+    # Aunque entre de tamano puede haber quedado con una parte afuera: se corre lo justo. Hasta 16 no se toca, es el borde
+    # invisible que Windows deja afuera al acomodarla contra un lado (Win + flecha).
+    $x = [math]::Max($p0.X, [math]::Min($win.Left, $p1.X - $w)); $y = [math]::Max($p0.Y, [math]::Min($win.Top, $p1.Y - $h))
+    if ($achico -or ([math]::Abs($x - $win.Left) -gt 16)) { $win.Left = $x }
+    if ($achico -or ([math]::Abs($y - $win.Top) -gt 16)) { $win.Top = $y }
 }
 $monTimer = New-Object Windows.Threading.DispatcherTimer
 $monTimer.Interval = [TimeSpan]::FromMilliseconds(200)
