@@ -4779,6 +4779,12 @@ en: Show details
 es: Ocultar detalles
 en: Hide details
 
+es: Ver mas
+en: Show more
+
+es: Ver menos
+en: Show less
+
 es: Necesita drivers
 en: Needs drivers
 

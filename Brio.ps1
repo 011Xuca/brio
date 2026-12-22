@@ -6203,6 +6203,13 @@ $AppsRec = @(
         Texto = 'cliente de torrent liviano, minimalista y de codigo abierto, sin publicidad ni programas de mas como uTorrent.' }
 )
 
+# "Ver mas" / "Ver menos" al final de la descripcion de una app: cambia el texto cortado por el entero ahi mismo
+$script:HAppVerMas = [Windows.RoutedEventHandler]{
+    $t = $this.Tag
+    $t.Abierto = -not $t.Abierto
+    $t.Texto.Text = $(if ($t.Abierto) { $t.Largo } else { $t.Corto }) + ' '
+    $t.Enlace.Text = (Con-Enie $(if ($t.Abierto) { 'Ver menos' } else { 'Ver mas' }))
+}
 function Nueva-AppRec($a) {
     $card = Nueva-Caja
     $card.Padding = '12,9'; $card.Margin = '0,0,8,8'
@@ -6241,9 +6248,19 @@ function Nueva-AppRec($a) {
     $largo = [string]$a.Texto; $v = $null
     if ($script:Trad -and $script:Trad.TryGetValue($largo, [ref]$v)) { $largo = $v }
     $largo = $largo.Substring(0, 1).ToUpper() + $largo.Substring(1)
-    $d = Nuevo-Texto (Recortar $largo 115) 12 '#C3C8D0' $false
+    $corto = Recortar $largo 115
+    $d = Nuevo-Texto $corto 12 '#C3C8D0' $false
     $d.Margin = '0,3,0,0'; $d.LineHeight = 17
-    $card.ToolTip = (New-Object Windows.Controls.TextBlock -Property @{ Text = (Con-Enie $largo); TextWrapping = 'Wrap'; MaxWidth = 420 })
+    # Si no entro entera, el enlace para leer el resto
+    if ($corto -cne (Traducir $largo)) {
+        $rt = [Windows.Documents.Run]::new($d.Text + ' ')
+        $re = [Windows.Documents.Run]::new((Con-Enie 'Ver mas'))
+        $en = [Windows.Documents.Hyperlink]::new($re)
+        $en.Foreground = (Pincel (Tema-Letra '#60A5FA')); $en.FontWeight = 'SemiBold'; $en.TextDecorations = $null
+        $en.Tag = @{ Abierto = $false; Corto = $d.Text; Largo = (Con-Enie $largo); Texto = $rt; Enlace = $re }
+        $en.Add_Click($script:HAppVerMas)
+        $d.Inlines.Clear(); $d.Inlines.Add($rt); $d.Inlines.Add($en)
+    }
     $sp.Children.Add($d) | Out-Null
     $fila = New-Object Windows.Controls.WrapPanel
     $b = Nuevo-Boton 'Descargar' '#60A5FA'

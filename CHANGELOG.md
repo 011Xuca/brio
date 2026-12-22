@@ -61,6 +61,7 @@ Todo lo que cambió en cada versión de **Brío**. La más nueva va arriba.
 - **Suite Optimizada: foobar2000 no se instalaba** ("la huella de la descarga no coincide"). Su autor cambió el instalador sin cambiar el número de versión y el catálogo de winget quedó con la huella anterior. Ahora, si pasa con cualquier programa, Brío instala la versión anterior que sí coincide. Nunca instala una descarga que no coincide.
 - **Con dos monitores, Brío podía abrirse en el secundario y no se podía achicar.** Si ese monitor era más chico, los bordes de la ventana quedaban fuera de la pantalla. Ahora abre siempre en el principal, y si la pasás a uno más chico se achica sola hasta entrar.
 - **Actualizar opciones mostraba un aviso que no se iba.** Contaba también las opciones que no son compatibles con tu PC, y al tocar el botón decía que estaba todo al día. Ahora solo cuenta las que podés actualizar.
+- **Apps recomendadas: las descripciones largas salían cortadas con "..."** y el resto solo se veía dejando el mouse encima. Ahora tienen **Ver más**, que muestra el texto entero ahí mismo.
 
 ## v1.0.16
 
