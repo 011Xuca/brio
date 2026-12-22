@@ -13,7 +13,7 @@
 # Arq = en que Windows anda (en ARM andan tambien los x64). Win = build minimo. Rx = como figura en "Aplicaciones instaladas".
 # Reg = como se anota en "Aplicaciones predeterminadas". Tipos = que archivos abre. Def = que tocar para ponerlo como predeterminado.
 # Archivo = el instalador en GitHub. Si empieza con ^ es un patron: esos autores ponen la version en el nombre.
-# Op = opcional: no viene marcado (hace lo mismo que otro de la lista, o hay que saber algo antes de usarlo). Ruta = donde queda su .exe.
+# Op = opcional: sale con la etiqueta "Opcional" (hace lo mismo que otro de la lista, o hay que saber algo antes de usarlo). Ruta = donde queda su .exe.
 # Quita = los originales que reemplaza: se ofrecen en "Conservar"; Rec = el consejo (borrar, probar o conservar) y Nota, el porque.
 $SuiteSpotify = @{ Id = 'spotify'; Nombre = 'Spotify'; Rx = '^Spotify$'; Appx = 'SpotifyAB.SpotifyMusic'; Ar = '/silent'; Rec = 'probar'; Tipos = 'musica por internet.'; Nota = 'conservalo si bajas musica para escuchar sin internet. Tus listas siguen en tu cuenta' }
 $SuiteApps = @(

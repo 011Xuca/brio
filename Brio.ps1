@@ -6330,11 +6330,11 @@ function Nueva-TarjetaSuite($a) {
         if ($c -and $c.IsEnabled) { $c.IsChecked = (-not ($c.IsChecked -eq $true)); Actualizar-Contador }
     })
     $Casillas.Suite[$a.Id] = $cb
-    $script:SuiteCard[$a.Id] = @{ Card = $card; Pill = $pl; Vista = $false }
+    $script:SuiteCard[$a.Id] = @{ Card = $card; Pill = $pl }
     return $card
 }
 
-# Marca en cada tarjeta si ya lo tenes o si no va en esta PC (en los dos casos no se puede marcar). La primera vez deja marcado todo lo que falta, menos lo opcional.
+# Marca en cada tarjeta si ya lo tenes o si no va en esta PC (en los dos casos no se puede marcar). No marca nada sola: cada uno elige lo que quiere instalar.
 function Actualizar-Suite {
     $ins = @(Suite-Instalados)
     $arq = Suite-Arq
@@ -6355,7 +6355,6 @@ function Actualizar-Suite {
         elseif ($no) { $pl.Visibility = 'Visible'; $pl.Background = (Pincel '#35353C'); $pl.Child.Foreground = (Pincel '#9AA0A6'); $pl.Child.Text = (Con-Enie 'No va en esta PC'); $pl.ToolTip = (Con-Enie $no); $cb.IsChecked = $false }
         elseif ($a.Op) { $pl.Visibility = 'Visible'; $pl.Background = (Pincel '#18243A'); $pl.Child.Foreground = (Pincel (Tema-Letra '#60A5FA')); $pl.Child.Text = (Con-Enie 'Opcional') }
         else { $pl.Visibility = 'Collapsed' }
-        if (-not $t.Vista) { $t.Vista = $true; $cb.IsChecked = ((-not $esta) -and (-not $no) -and (-not $a.Op)) }
     }
 }
 
@@ -6545,7 +6544,6 @@ function Instalar-Suite {
 }
 
 function Resultado-Suite($C) {
-    $script:SuiteCard.Values | ForEach-Object { $_.Vista = $true }
     try { Actualizar-Suite } catch { }
     foreach ($a in $SuiteApps) { if ($script:SuiteTengo[$a.Id] -and $Casillas.Suite[$a.Id]) { $Casillas.Suite[$a.Id].IsChecked = $false } }
     if ($script:Pagina -eq 'Suite') { Actualizar-Contador }
