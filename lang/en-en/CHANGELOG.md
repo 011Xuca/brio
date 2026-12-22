@@ -21,6 +21,7 @@ English changelog of **Brío** (the app shows the section of your version when t
 - **Faster File Explorer.** Opens in This PC, doesn't ask the cloud for anything and doesn't go through every file: big folders, like Downloads, stop getting stuck loading.
 - **PC that doesn't wake up by itself.** Windows Update and maintenance no longer turn on a sleeping PC at night.
 - **Virtual memory sized for your PC.** Reserves 16000 to 32000 MB up front (less if the disk is short on space), so heavy games don't close because they ran out of memory.
+- **Export and import options.** Two new buttons at the bottom: **Export** saves what you selected (and, if you want, what you already have applied) to a file you can send to a friend, and **Import** selects it on their PC. It never applies anything on its own, tells you what isn't for that PC, and doesn't select anything that can't be undone or that turns off the antivirus.
 - **No internet while the PC sleeps.** In Power, for laptops that stay connected with the lid closed: they use less battery and don't heat up in your backpack. If your PC doesn't have Modern Standby, it's greyed out.
 - **NVIDIA card always at full speed.** In Graphics: the card doesn't slow down when a game asks little of it, which can cause micro-stutters in light or old games. In exchange it uses more power and runs hotter all the time, and it doesn't raise maximum FPS. It's not in any profile, and it's greyed out on laptops.
 - **Num Lock on at startup.** In Peripherals: type your PIN on the number pad without pressing anything first.

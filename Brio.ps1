@@ -2290,13 +2290,20 @@ $XamlTexto = @'
       <ScrollViewer x:Name="Scroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0"/>
       <StackPanel Grid.Row="2" Margin="0,14,0,0">
         <TextBlock x:Name="Estado" Foreground="#9AA0A6" FontSize="12.5" TextWrapping="Wrap"/>
-        <WrapPanel HorizontalAlignment="Right" Margin="0,8,0,0">
+        <!-- Una sola fila si entra; si no, Restablecer y Aplicar bajan juntos a otra (ver Acomodar-Barra) -->
+        <StackPanel x:Name="BarraBotones" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+        <WrapPanel HorizontalAlignment="Right">
           <Button x:Name="BtnSeguras" Style="{StaticResource Accion}" Background="#2E8B57" Content="Marcar solo seguras"/>
           <Button x:Name="BtnTodo" Style="{StaticResource Accion}" Content="Marcar todo"/>
           <Button x:Name="BtnNada" Style="{StaticResource Accion}" Content="Desmarcar todo"/>
+          <Button x:Name="BtnImportar" Style="{StaticResource Accion}" Content="Importar" Visibility="Collapsed"/>
+          <Button x:Name="BtnExportar" Style="{StaticResource Accion}" Content="Exportar" Visibility="Collapsed"/>
+        </WrapPanel>
+        <StackPanel x:Name="BarraAplicar" Orientation="Horizontal" HorizontalAlignment="Right">
           <Button x:Name="BtnRestablecer" Style="{StaticResource Accion}" Background="#7A3326" Content="Restablecer seleccionadas" Visibility="Collapsed"/>
           <Button x:Name="BtnAplicar" Style="{StaticResource Accion}" Background="#60A5FA" Foreground="#0B1B33" Content="Aplicar seleccionadas" Visibility="Collapsed"/>
-        </WrapPanel>
+        </StackPanel>
+        </StackPanel>
       </StackPanel>
     </Grid>
 
@@ -2637,7 +2644,7 @@ if ($quiero) {
 
 $ui = @{}
 $NomCats = @(foreach ($ct in $PagOpc) { 'Nav' + $ct; 'Ins' + $ct; 'Ins' + $ct + 'Txt'; 'Vie' + $ct })
-foreach ($n in $NomCats + @('BtnViejas', 'InsViejas', 'InsViejasTxt', 'NavPerfiles', 'NavLimpieza', 'NavHerr', 'NavSuite', 'InsSuite', 'InsSuiteTxt', 'NavApps', 'NavAdicional', 'CfgInsignia', 'CfgInsigniaTxt', 'InsPerfiles', 'InsPerfilesTxt', 'InsLimpieza', 'InsLimpiezaTxt', 'InsHerr', 'InsHerrTxt', 'InsApps', 'InsAppsTxt', 'VieHerr', 'BtnRefrescar', 'BtnLogs', 'BtnRedes', 'Titulo', 'Descripcion', 'TituloCaja', 'TituloIcono', 'Scroll', 'BtnSeguras', 'BtnTodo', 'BtnNada', 'BtnRestablecer', 'BtnAplicar', 'Estado', 'Carga', 'CargaTitulo', 'CargaBarra', 'CargaPct', 'CargaDetalle', 'CargaZona', 'CargaInfo', 'UpdCarga', 'BtnUpd', 'BtnUpdNo', 'BtnUpdGit','UpdTitulo', 'UpdTexto', 'BtnUpdBarra', 'UpdBarraTexto', 'VersionTxt', 'OrigBarra', 'OrigTexto', 'BtnIdioma', 'IdiomaTxt', 'BtnTema', 'TemaTxt', 'Marco', 'Raiz', 'Barra', 'Contenido', 'CargaDns', 'CargaDnsTitulo', 'CargaDnsLista', 'CargaCaja', 'CargaMarca', 'CargaSplash', 'CargaSplashTxt', 'CargaSplashPts', 'CargaSplashZona', 'CargaSplashBarra', 'BuscarCaja', 'BuscarLupa', 'BuscarBorrar', 'BuscarPista', 'Buscar', 'BuscarInfo', 'Logo', 'CargaLogo', 'NavInicio')) { $ui[$n] = $win.FindName($n) }
+foreach ($n in $NomCats + @('BtnViejas', 'InsViejas', 'InsViejasTxt', 'NavPerfiles', 'NavLimpieza', 'NavHerr', 'NavSuite', 'InsSuite', 'InsSuiteTxt', 'NavApps', 'NavAdicional', 'CfgInsignia', 'CfgInsigniaTxt', 'InsPerfiles', 'InsPerfilesTxt', 'InsLimpieza', 'InsLimpiezaTxt', 'InsHerr', 'InsHerrTxt', 'InsApps', 'InsAppsTxt', 'VieHerr', 'BtnRefrescar', 'BtnLogs', 'BtnRedes', 'Titulo', 'Descripcion', 'TituloCaja', 'TituloIcono', 'Scroll', 'BtnSeguras', 'BtnTodo', 'BtnNada', 'BtnImportar', 'BtnExportar', 'BtnRestablecer', 'BtnAplicar', 'BarraBotones', 'BarraAplicar', 'Estado', 'Carga', 'CargaTitulo', 'CargaBarra', 'CargaPct', 'CargaDetalle', 'CargaZona', 'CargaInfo', 'UpdCarga', 'BtnUpd', 'BtnUpdNo', 'BtnUpdGit','UpdTitulo', 'UpdTexto', 'BtnUpdBarra', 'UpdBarraTexto', 'VersionTxt', 'OrigBarra', 'OrigTexto', 'BtnIdioma', 'IdiomaTxt', 'BtnTema', 'TemaTxt', 'Marco', 'Raiz', 'Barra', 'Contenido', 'CargaDns', 'CargaDnsTitulo', 'CargaDnsLista', 'CargaCaja', 'CargaMarca', 'CargaSplash', 'CargaSplashTxt', 'CargaSplashPts', 'CargaSplashZona', 'CargaSplashBarra', 'BuscarCaja', 'BuscarLupa', 'BuscarBorrar', 'BuscarPista', 'Buscar', 'BuscarInfo', 'Logo', 'CargaLogo', 'NavInicio')) { $ui[$n] = $win.FindName($n) }
 # Logo de arriba a la izquierda: el mismo icono de la app, en el tamano del .ico que mejor se achica a 40 px
 try {
     if (Test-Path -LiteralPath $IconoArchivo) {
@@ -4550,6 +4557,20 @@ function Mostrar-Boton($b, [bool]$si) {
     $b.BeginAnimation([Windows.UIElement]::OpacityProperty, $a)
 }
 
+# Los botones de abajo en una fila si entran; si no, en dos, las dos contra la derecha
+function Acomodar-Barra {
+    $lugar = $ui.BarraBotones.Parent.ActualWidth
+    if ($lugar -le 0) { return }
+    $ancho = 0; $inf = [Windows.Size]::new([double]::PositiveInfinity, [double]::PositiveInfinity)
+    foreach ($b in @($ui.BtnSeguras, $ui.BtnTodo, $ui.BtnNada, $ui.BtnImportar, $ui.BtnExportar, $ui.BtnRestablecer, $ui.BtnAplicar)) {
+        if ($b.Visibility -eq 'Visible') { $b.Measure($inf); $ancho += $b.DesiredSize.Width }
+    }
+    $dos = ($ancho -gt $lugar)
+    $ui.BarraBotones.Orientation = $(if ($dos) { 'Vertical' } else { 'Horizontal' })
+    $ui.BarraAplicar.Margin = $(if ($dos) { '0,8,0,0' } else { '0' })
+}
+$ui.BarraBotones.Parent.Add_SizeChanged({ param($s, $e) if ($e.WidthChanged) { Acomodar-Barra } })
+
 # Aplicar y Restablecer no aparecen hasta que marcas alguna opcion (en Limpiar cache Aplicar siempre esta: hay algo que limpiar)
 function Actualizar-BotonesAccion {
     if ($script:Ocupado) { return }
@@ -4557,6 +4578,11 @@ function Actualizar-BotonesAccion {
     $opc = ($script:Pagina -in $PagOpc)
     Mostrar-Boton $ui.BtnAplicar (($opc -and $hay) -or ($script:Pagina -eq 'Limpieza') -or (($script:Pagina -eq 'Suite') -and (@(Suite-Marcadas).Count -gt 0)))
     Mostrar-Boton $ui.BtnRestablecer ($opc -and $hay)
+    # Importar esta siempre (tu amigo todavia no marco nada). Exportar queda en gris hasta que haya algo marcado o aplicado
+    Mostrar-Boton $ui.BtnImportar $opc
+    Mostrar-Boton $ui.BtnExportar $opc
+    $ui.BtnExportar.IsEnabled = ($hay -or (@(Opciones-Aplicadas).Count -gt 0))
+    Acomodar-Barra
 }
 
 # --- Pagina de limpieza ---
@@ -8054,7 +8080,7 @@ function Ir-Restos {
 
 function Bloquear([bool]$si) {
     $script:Ocupado = $si
-    foreach ($b in @($PagOpc | ForEach-Object { $ui['Nav' + $_] }) + @($ui.BtnViejas, $ui.NavPerfiles, $ui.NavLimpieza, $ui.NavHerr, $ui.NavSuite, $ui.NavApps, $ui.NavAdicional, $ui.Buscar, $ui.BtnRefrescar, $ui.BtnSeguras, $ui.BtnTodo, $ui.BtnNada, $ui.BtnRestablecer, $ui.BtnAplicar)) { $b.IsEnabled = -not $si }
+    foreach ($b in @($PagOpc | ForEach-Object { $ui['Nav' + $_] }) + @($ui.BtnViejas, $ui.NavPerfiles, $ui.NavLimpieza, $ui.NavHerr, $ui.NavSuite, $ui.NavApps, $ui.NavAdicional, $ui.Buscar, $ui.BtnRefrescar, $ui.BtnSeguras, $ui.BtnTodo, $ui.BtnNada, $ui.BtnImportar, $ui.BtnExportar, $ui.BtnRestablecer, $ui.BtnAplicar)) { $b.IsEnabled = -not $si }
     $ui.Scroll.IsEnabled = -not $si
     if (-not $si) { Actualizar-BotonesAccion }
 }
@@ -9662,6 +9688,106 @@ $ui.BtnSeguras.Add_Click({
     }
     Actualizar-Contador
 })
+
+# ------------------------------------------------------------
+# Exportar e importar: un archivo .json con los Id de las opciones, para pasarselo a un amigo. Importar solo las marca, nunca aplica nada.
+# El archivo puede venir de cualquiera: solo se aceptan Id que existan en esta version, y lo que no tiene vuelta atras o apaga el
+# antivirus no se marca (eso lo tiene que elegir cada uno a mano).
+# ------------------------------------------------------------
+function Opciones-Marcadas { return @(foreach ($p in 'Debloat', 'Gaming') { foreach ($id in (Elegidas $p)) { $p + '|' + $id } }) }
+function Opciones-Aplicadas {
+    return @(foreach ($p in 'Debloat', 'Gaming') { foreach ($id in $Casillas[$p].Keys) { $k = $p + '|' + $id; if (($script:Estados[$k] -eq $true) -or ($script:Estados[$k] -eq 'vieja')) { $k } } })
+}
+function Guardar-Opciones([string]$ruta, [string[]]$claves) {
+    $d = [ordered]@{ app = 'Brio'; formato = 1; version = (Version-Local); opciones = @($claves | Sort-Object -Unique) }
+    [IO.File]::WriteAllText($ruta, (ConvertTo-Json $d), (New-Object Text.UTF8Encoding($false)))
+}
+# Los Id del archivo, o $null si no es un archivo de opciones de Brio
+function Leer-Opciones([string]$ruta) {
+    try {
+        if ((New-Object IO.FileInfo $ruta).Length -gt 256KB) { return $null }
+        $d = ConvertFrom-Json ([IO.File]::ReadAllText($ruta, [Text.Encoding]::UTF8)) -ErrorAction Stop
+        if (([string]$d.app -ne 'Brio') -or ($null -eq $d.opciones)) { return $null }
+        $l = @($d.opciones | Where-Object { ($_ -is [string]) -and ($_ -cmatch '^(Debloat|Gaming)\|[a-z0-9]{1,20}$') } | Select-Object -Unique)
+        if ($l.Count -eq 0) { return $null }
+        return $l
+    } catch { return $null }
+}
+# Marca lo que se puede y devuelve que paso con cada una
+function Marcar-Importadas([string[]]$claves, [bool]$sumar) {
+    $r = @{ Marcadas = @(); Ya = @(); NoVan = @(); AMano = @(); Nuevas = 0 }
+    if (-not $sumar) { foreach ($p in 'Debloat', 'Gaming') { foreach ($cb in $Casillas[$p].Values) { $cb.IsChecked = $false } } }
+    foreach ($k in $claves) {
+        $p, $id = $k -split '\|'
+        $cb = $Casillas[$p][$id]
+        if (-not $cb) { $r.Nuevas++ }
+        elseif ($script:Estados[$k] -eq $true) { $r.Ya += $k }
+        elseif ($script:NoDisp.ContainsKey($k) -or $script:DrvFalta.ContainsKey($k) -or (Perfil-Omite $k)) { $r.NoVan += $k }
+        elseif ($SinVuelta.Contains($k) -or $TresVeces.Contains($k)) { $r.AMano += $k }
+        else { $cb.IsChecked = $true; $r.Marcadas += $k }
+    }
+    Revisar-Conflictos ''
+    Actualizar-Contador
+    # Las que quedaron: un choque o una opcion "padre" puede haber desmarcado alguna
+    $r.Marcadas = @($r.Marcadas | Where-Object { Casilla-Marcada $_ })
+    return $r
+}
+# Hasta 8 nombres, para que el cartel no quede mas alto que la pantalla
+function Nombres-Opciones([string[]]$claves) {
+    $l = @($claves | Select-Object -First 8 | ForEach-Object { $p, $id = $_ -split '\|'; '- ' + (Titulo-De $p $id) })
+    if ($claves.Count -gt 8) { $l += [string]::Format((Con-Enie '- y {0} mas'), ($claves.Count - 8)) }
+    return ($l -join "`n")
+}
+function Exportar-Opciones {
+    if ($script:Ocupado) { return }
+    $mar = @(Opciones-Marcadas); $apl = @(Opciones-Aplicadas)
+    $todas = @($mar + $apl | Select-Object -Unique)
+    if ($todas.Count -eq 0) { return }
+    $van = $todas
+    if (($mar.Count -gt 0) -and ($todas.Count -gt $mar.Count)) {
+        $op = Elegir3 'Exportar opciones' 'Que queres guardar en el archivo: solo lo que marcaste ahora, o tambien lo que ya tenes aplicado en esta PC?' ([string]::Format((Con-Enie 'Solo lo marcado ({0})'), $mar.Count)) ([string]::Format((Con-Enie 'Marcado y aplicado ({0})'), $todas.Count))
+        if ($op -eq 0) { return }
+        if ($op -eq 1) { $van = $mar }
+    }
+    $dlg = New-Object Microsoft.Win32.SaveFileDialog
+    $dlg.Title = (Con-Enie 'Exportar opciones'); $dlg.Filter = (Con-Enie 'Opciones de Brio') + ' (*.json)|*.json'
+    $dlg.FileName = 'Brio-opciones.json'; $dlg.DefaultExt = '.json'; $dlg.InitialDirectory = [Environment]::GetFolderPath('Desktop')
+    if ($dlg.ShowDialog($win) -ne $true) { return }
+    try { Guardar-Opciones $dlg.FileName $van } catch { Avisar 'No se pudo guardar' $_.Exception.Message; return }
+    $m = [string]::Format((Con-Enie 'Opciones guardadas: {0}.'), $van.Count) + "`n" + $dlg.FileName + "`n`n" + (Con-Enie 'Pasale el archivo a quien quieras: con el boton Importar le quedan marcadas y decide si las aplica. No incluye lo que elegiste adentro de cada opcion (juegos, apps o servicios).')
+    if (Confirmar 'Listo' $m 'Abrir la carpeta' '#60A5FA' 'Cerrar') { Start-Process -FilePath 'explorer.exe' -ArgumentList ('/select,"' + $dlg.FileName + '"') }
+}
+function Importar-Opciones {
+    if ($script:Ocupado) { return }
+    # Sin leer Windows no se sabe que ya esta aplicado ni que no es compatible
+    if (-not $script:Leido) { Avisar 'Importar opciones' 'Espera a que termine de leer tu Windows y volve a tocar.'; return }
+    $dlg = New-Object Microsoft.Win32.OpenFileDialog
+    $dlg.Title = (Con-Enie 'Importar opciones'); $dlg.Filter = (Con-Enie 'Opciones de Brio') + ' (*.json)|*.json'
+    if ($dlg.ShowDialog($win) -ne $true) { return }
+    $l = Leer-Opciones $dlg.FileName
+    if (-not $l) { Avisar 'No se pudo importar' 'Ese archivo no tiene opciones de Brio. Tiene que ser uno guardado con el boton Exportar.'; return }
+    $l = @($l); $sumar = $false
+    $n = @(Opciones-Marcadas | Where-Object { $l -notcontains $_ }).Count
+    if ($n -gt 0) {
+        $op = Elegir3 'Importar opciones' 'Ya tenes opciones marcadas. Queres sumar las del archivo o cambiar lo marcado por las del archivo?' 'Sumar' 'Cambiar'
+        if ($op -eq 0) { return }
+        $sumar = ($op -eq 1)
+    }
+    $r = Marcar-Importadas $l $sumar
+    $m = [string]::Format((Con-Enie 'Opciones marcadas: {0}. Todavia no se aplico nada: revisalas y toca "Aplicar seleccionadas" cuando quieras.'), $r.Marcadas.Count)
+    $adv = @($r.Marcadas | Where-Object { $Advertencias.ContainsKey($_) -or $AvisosXbox.Contains($_) -or $AvisosCelular.Contains($_) })
+    if ($adv.Count -gt 0) { $m += "`n`n" + (Con-Enie 'Estas llevan advertencia, leelas antes de aplicar:') + "`n" + (Nombres-Opciones $adv) }
+    if ($r.AMano.Count -gt 0) { $m += "`n`n" + (Con-Enie 'Estas no se marcaron porque no tienen vuelta atras o dejan la PC sin antivirus. Si las queres, marcalas vos:') + "`n" + (Nombres-Opciones $r.AMano) }
+    if ($r.NoVan.Count -gt 0) { $m += "`n`n" + (Con-Enie 'Estas no se marcaron porque no son para tu PC o les falta un driver:') + "`n" + (Nombres-Opciones $r.NoVan) }
+    if ($r.Ya.Count -gt 0) { $m += "`n`n" + [string]::Format((Con-Enie 'Ya las tenias aplicadas: {0}.'), $r.Ya.Count) }
+    if ($r.Nuevas -gt 0) { $m += "`n`n" + [string]::Format((Con-Enie 'No existen en tu version de Brio: {0}. Actualiza Brio para tenerlas.'), $r.Nuevas) }
+    Avisar 'Opciones importadas' $m
+}
+$ui.BtnExportar.ToolTip = (Con-Enie 'Guarda en un archivo las opciones que marcaste o ya aplicaste, para pasarselas a un amigo.')
+$ui.BtnImportar.ToolTip = (Con-Enie 'Abre un archivo de opciones y las deja marcadas. No aplica nada.')
+[Windows.Controls.ToolTipService]::SetShowOnDisabled($ui.BtnExportar, $true)
+$ui.BtnExportar.Add_Click({ Exportar-Opciones })
+$ui.BtnImportar.Add_Click({ Importar-Opciones })
 
 # Punto de restauracion: antes de aplicar algo pregunta una sola vez (no por cada ajuste) si queres crear uno.
 # No pregunta si ya creaste uno en esta sesion, si marcaste "No volver a preguntar" o si los puntos estan apagados.

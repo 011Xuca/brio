@@ -133,6 +133,84 @@ en: Select all
 es: Desmarcar todo
 en: Unselect all
 
+es: Importar
+en: Import
+
+es: Exportar
+en: Export
+
+es: Exportar opciones
+en: Export options
+
+es: Importar opciones
+en: Import options
+
+es: Opciones de Brio
+en: Brio options
+
+es: Que queres guardar en el archivo: solo lo que marcaste ahora, o tambien lo que ya tenes aplicado en esta PC?
+en: What do you want to save in the file: only what you selected now, or also what you already have applied on this PC?
+
+es: Solo lo marcado ({0})
+en: Selected only ({0})
+
+es: Marcado y aplicado ({0})
+en: Selected and applied ({0})
+
+es: Opciones guardadas: {0}.
+en: Options saved: {0}.
+
+es: Pasale el archivo a quien quieras: con el boton Importar le quedan marcadas y decide si las aplica. No incluye lo que elegiste adentro de cada opcion (juegos, apps o servicios).
+en: Send the file to anyone you like: the Import button selects them on their PC and they decide whether to apply them. It doesn't include what you picked inside each option (games, apps or services).
+
+es: No se pudo guardar
+en: Couldn't save
+
+es: No se pudo importar
+en: Couldn't import
+
+es: Espera a que termine de leer tu Windows y volve a tocar.
+en: Wait until it finishes reading your Windows and click again.
+
+es: Ese archivo no tiene opciones de Brio. Tiene que ser uno guardado con el boton Exportar.
+en: That file has no Brio options. It has to be one saved with the Export button.
+
+es: Ya tenes opciones marcadas. Queres sumar las del archivo o cambiar lo marcado por las del archivo?
+en: You already have options selected. Do you want to add the ones in the file, or replace your selection with them?
+
+es: Opciones marcadas: {0}. Todavia no se aplico nada: revisalas y toca "Aplicar seleccionadas" cuando quieras.
+en: Options selected: {0}. Nothing has been applied yet: check them and click "Apply selected" when you want.
+
+es: Estas llevan advertencia, leelas antes de aplicar:
+en: These have a warning, read it before applying:
+
+es: Estas no se marcaron porque no tienen vuelta atras o dejan la PC sin antivirus. Si las queres, marcalas vos:
+en: These were not selected because they can't be undone or leave the PC without antivirus. If you want them, select them yourself:
+
+es: Estas no se marcaron porque no son para tu PC o les falta un driver:
+en: These were not selected because they aren't for your PC or a driver is missing:
+
+es: Ya las tenias aplicadas: {0}.
+en: You already had these applied: {0}.
+
+es: No existen en tu version de Brio: {0}. Actualiza Brio para tenerlas.
+en: Not in your version of Brio: {0}. Update Brio to get them.
+
+es: Opciones importadas
+en: Options imported
+
+es: - y {0} mas
+en: - and {0} more
+
+es: Abrir la carpeta
+en: Open the folder
+
+es: Guarda en un archivo las opciones que marcaste o ya aplicaste, para pasarselas a un amigo.
+en: Saves the options you selected or already applied to a file, to share with a friend.
+
+es: Abre un archivo de opciones y las deja marcadas. No aplica nada.
+en: Opens an options file and selects them. It doesn't apply anything.
+
 es: Restablecer seleccionadas
 en: Reset selected
 

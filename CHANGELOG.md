@@ -21,6 +21,7 @@ Todo lo que cambió en cada versión de **Brío**. La más nueva va arriba.
 - **Explorador de archivos más rápido.** Abre en Este equipo, no le pide nada a la nube y no revisa archivo por archivo: las carpetas grandes, como Descargas, dejan de quedarse cargando.
 - **PC sin despertarse sola.** Windows Update y el mantenimiento ya no prenden de noche una PC suspendida.
 - **Memoria virtual a medida.** Reserva de entrada de 16000 a 32000 MB (menos si el disco no da), para que los juegos pesados no se cierren por falta de memoria.
+- **Exportar e importar opciones.** Dos botones nuevos abajo: **Exportar** guarda en un archivo lo que marcaste (y, si querés, lo que ya tenés aplicado) para pasárselo a un amigo, e **Importar** se lo deja marcado. Nunca aplica nada solo, avisa lo que no es para esa PC y no marca lo que no tiene vuelta atrás ni lo que apaga el antivirus.
 - **Sin internet con la PC suspendida.** En Energía, para las notebooks que siguen conectadas con la tapa cerrada: gastan menos batería y no se calientan en la mochila. Si tu PC no tiene suspensión moderna, sale en gris.
 - **Placa NVIDIA siempre al máximo.** En Gráficos: la placa no baja la velocidad cuando el juego le pide poco, que en juegos livianos o viejos puede dar microtirones. A cambio consume y calienta más todo el tiempo, y no sube los FPS máximos. No está en ningún perfil y en notebooks sale en gris.
 - **Bloq Num prendido al arrancar.** En Periféricos: ponés el PIN con los números del costado sin tocar nada antes.
