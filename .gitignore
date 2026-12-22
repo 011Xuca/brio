@@ -2,6 +2,7 @@
 .claude/
 logs/
 tests/
+Configs/
 
 # Secretos: nunca al repo
 .env
