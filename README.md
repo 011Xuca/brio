@@ -1,13 +1,48 @@
-<img src="Brio.ico" width="96" alt="Brío icon">
+<div align="center">
 
-# Brío
+<a href="https://xuca.app/brio/"><img src=".github/assets/banner.png" height="150" alt="Brío"></a>
 
-Free optimizer for **Windows 10 and 11**. It's a checkbox app: tick what you want and click **Apply**. Before touching anything it reads your PC: it shows what you already have applied and greys out whatever isn't compatible. Every option explains what it does, what you gain and what you lose.
+# [Brío](https://xuca.app/brio/)
+
+**Free, open-source optimizer for Windows 10 and 11: debloat, gaming tweaks and cleanup, with every option explained.**
+
+[![Release](https://shieldcn.dev/github/release/011Xuca/brio.svg?variant=default&size=xs&split=true&labelColor=1b2a41&labelTextColor=ffffff&color=2563eb&valueColor=ffffff&logo=ri:FaTag&logoColor=60a5fa)](https://github.com/011Xuca/brio/releases/latest)
+[![Stars](https://shieldcn.dev/github/stars/011Xuca/brio.svg?variant=default&size=xs&split=true&labelColor=1b2a41&labelTextColor=ffffff&color=2563eb&valueColor=ffffff&logo=ri:FaStar&logoColor=60a5fa)](https://github.com/011Xuca/brio/stargazers)
+[![License](https://shieldcn.dev/badge/License-MIT.svg?variant=default&size=xs&split=true&labelColor=1b2a41&labelTextColor=ffffff&color=2563eb&valueColor=ffffff&logo=ri:FaBalanceScale&logoColor=60a5fa)](LICENSE)
+[![Discord](https://shieldcn.dev/discord/1093766638421155873.svg?variant=default&size=xs&split=true&labelColor=1b2a41&labelTextColor=ffffff&color=2563eb&valueColor=ffffff&logo=discord&logoColor=60a5fa)](https://discord.gg/QsQzJRYB7N)
+<br>
+[![CI](https://shieldcn.dev/github/ci/011Xuca/brio.svg?workflow=ci.yml&variant=default&size=xs&split=true&labelColor=1b2a41&labelTextColor=ffffff)](https://github.com/011Xuca/brio/actions/workflows/ci.yml)
+[![PowerShell](https://shieldcn.dev/badge/PowerShell-5.1.svg?variant=default&size=xs&split=true&labelColor=1b2a41&labelTextColor=ffffff&color=2563eb&valueColor=ffffff)](https://learn.microsoft.com/powershell/)
+[![Windows](https://shieldcn.dev/badge/Windows-10_%7C_11.svg?variant=default&size=xs&split=true&labelColor=1b2a41&labelTextColor=ffffff&color=2563eb&valueColor=ffffff&logo=ri:FaWindows&logoColor=60a5fa)](https://www.microsoft.com/software-download/windows11)
+
+<a href="https://ko-fi.com/011xuca"><img src="https://ko-fi.com/img/githubbutton_sm.svg" width="340" alt="Support me on Ko-fi"></a>
+
+**[Install](#install) | [How to use it](#how-to-use-it) | [What's inside](#whats-inside) | [Changelog](lang/en-en/CHANGELOG.md)**
+
+**English** | [Español](#-español)
+
+<details>
+<summary>★ Star History</summary>
+
+If Brío helped you, leave the repo a star: it helps other people find it.
+
+<a href="https://www.star-history.com/#011Xuca/brio&Date">
+ <picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=011Xuca/brio&type=date&legend=top-left&theme=dark">
+  <img alt="Star history of Brío" src="https://api.star-history.com/chart?repos=011Xuca/brio&type=date&legend=top-left" width="600">
+ </picture>
+</a>
+
+</details>
+
+</div>
+
+---
+
+It's a checkbox app: tick what you want and click **Apply**. Before touching anything it reads your PC: it shows what you already have applied and greys out whatever isn't compatible. Every option explains what it does, what you gain and what you lose.
 
 <!-- DEMO GIF: record it, save it as docs/demo.gif and delete the two comment markers on the next line -->
 <!-- ![Demo](docs/demo.gif) -->
-
-🇪🇸 [Versión en español más abajo](#-español) · Changelog: [English](lang/en-en/CHANGELOG.md) · [Español](CHANGELOG.md)
 
 ## Install
 
@@ -78,6 +113,8 @@ If it helped you, you can support me on Ko-fi: https://ko-fi.com/011xuca
 ---
 
 ## 🇪🇸 Español
+
+[Cambios de cada versión](CHANGELOG.md)
 
 Optimizador gratis para **Windows 10 y 11**. Es una app con casillas: marcás lo que querés y tocás **Aplicar**. Antes de tocar nada lee tu PC: te muestra lo que ya tenés aplicado y deja en gris lo que no es compatible. Cada opción te explica qué hace, qué ganás y qué perdés.
 
