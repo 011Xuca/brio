@@ -9721,21 +9721,23 @@ function Marcar-Importadas([string[]]$claves, [bool]$sumar) {
         $p, $id = $k -split '\|'
         $cb = $Casillas[$p][$id]
         if (-not $cb) { $r.Nuevas++ }
-        elseif ($script:Estados[$k] -eq $true) { $r.Ya += $k }
-        elseif ($script:NoDisp.ContainsKey($k) -or $script:DrvFalta.ContainsKey($k) -or (Perfil-Omite $k)) { $r.NoVan += $k }
+        elseif ($script:NoDisp.ContainsKey($k) -or $script:DrvFalta.ContainsKey($k)) { $r.NoVan += $k }
         elseif ($SinVuelta.Contains($k) -or $TresVeces.Contains($k)) { $r.AMano += $k }
+        # Las que ya estan aplicadas se marcan igual: si no, al importar en una PC que ya las tiene parece que no hizo nada
+        elseif ((Perfil-Omite $k) -and ($script:Estados[$k] -ne $true)) { $r.NoVan += $k }
         else { $cb.IsChecked = $true; $r.Marcadas += $k }
     }
     Revisar-Conflictos ''
     Actualizar-Contador
     # Las que quedaron: un choque o una opcion "padre" puede haber desmarcado alguna
     $r.Marcadas = @($r.Marcadas | Where-Object { Casilla-Marcada $_ })
+    $r.Ya = @($r.Marcadas | Where-Object { $script:Estados[$_] -eq $true })
     return $r
 }
-# Hasta 8 nombres, para que el cartel no quede mas alto que la pantalla
+# Hasta 5 nombres, para que el cartel no quede mas alto que la pantalla
 function Nombres-Opciones([string[]]$claves) {
-    $l = @($claves | Select-Object -First 8 | ForEach-Object { $p, $id = $_ -split '\|'; '- ' + (Titulo-De $p $id) })
-    if ($claves.Count -gt 8) { $l += [string]::Format((Con-Enie '- y {0} mas'), ($claves.Count - 8)) }
+    $l = @($claves | Select-Object -First 5 | ForEach-Object { $p, $id = $_ -split '\|'; '- ' + (Titulo-De $p $id) })
+    if ($claves.Count -gt 5) { $l += [string]::Format((Con-Enie '- y {0} mas'), ($claves.Count - 5)) }
     return ($l -join "`n")
 }
 function Exportar-Opciones {
@@ -9774,12 +9776,16 @@ function Importar-Opciones {
         $sumar = ($op -eq 1)
     }
     $r = Marcar-Importadas $l $sumar
+    # Si en esta pagina no quedo ninguna, se pasa a la primera categoria que tenga
+    $van = @($PagOpc | Where-Object { $c = $_; @($r.Marcadas | Where-Object { $CatDe[$_] -eq $c }).Count -gt 0 })
+    if (($van.Count -gt 0) -and ($van -notcontains $script:Pagina)) { Ir-A $van[0] }
     $m = [string]::Format((Con-Enie 'Opciones marcadas: {0}. Todavia no se aplico nada: revisalas y toca "Aplicar seleccionadas" cuando quieras.'), $r.Marcadas.Count)
+    if ($van.Count -gt 0) { $m += "`n" + (@($van | ForEach-Object { $c = $_; (Con-Enie $Cats[$c].Nombre) + ' ' + @($r.Marcadas | Where-Object { $CatDe[$_] -eq $c }).Count }) -join ', ') + '.' }
+    if ($r.Ya.Count -gt 0) { $m += "`n`n" + [string]::Format((Con-Enie 'De esas, ya tenias aplicadas: {0}.'), $r.Ya.Count) }
     $adv = @($r.Marcadas | Where-Object { $Advertencias.ContainsKey($_) -or $AvisosXbox.Contains($_) -or $AvisosCelular.Contains($_) })
     if ($adv.Count -gt 0) { $m += "`n`n" + (Con-Enie 'Estas llevan advertencia, leelas antes de aplicar:') + "`n" + (Nombres-Opciones $adv) }
     if ($r.AMano.Count -gt 0) { $m += "`n`n" + (Con-Enie 'Estas no se marcaron porque no tienen vuelta atras o dejan la PC sin antivirus. Si las queres, marcalas vos:') + "`n" + (Nombres-Opciones $r.AMano) }
     if ($r.NoVan.Count -gt 0) { $m += "`n`n" + (Con-Enie 'Estas no se marcaron porque no son para tu PC o les falta un driver:') + "`n" + (Nombres-Opciones $r.NoVan) }
-    if ($r.Ya.Count -gt 0) { $m += "`n`n" + [string]::Format((Con-Enie 'Ya las tenias aplicadas: {0}.'), $r.Ya.Count) }
     if ($r.Nuevas -gt 0) { $m += "`n`n" + [string]::Format((Con-Enie 'No existen en tu version de Brio: {0}. Actualiza Brio para tenerlas.'), $r.Nuevas) }
     Avisar 'Opciones importadas' $m
 }
