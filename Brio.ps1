@@ -6239,8 +6239,8 @@ $AppsRec = @(
         Texto = 'revisa la salud y la temperatura de tus discos y SSD, y te avisa si alguno esta por fallar, antes de que pierdas tus archivos.' },
     [pscustomobject]@{ Sec = 'Discos y espacio'; Color = '#60A5FA'; Icono = 0xE8B7; Nombre = 'WizTree'; Critica = $false; Url = 'https://diskanalyzer.com/files/wiztree_4_33_setup.exe'
         Texto = 'analiza tu disco en segundos y te muestra con colores que archivos y carpetas te estan comiendo el espacio.' },
-    [pscustomobject]@{ Sec = 'Limpieza y arranque'; Color = '#60A5FA'; Icono = 0xE74D; Nombre = 'Bulk Crap Uninstaller (BCU)'; Critica = $false; Url = 'https://sourceforge.net/projects/bulk-crap-uninstaller/files/latest/download'
-        Texto = 'desinstala programas de forma limpia y borra los archivos basura y las entradas del registro que dejan los desinstaladores normales.' },
+    [pscustomobject]@{ Sec = 'Limpieza y arranque'; Color = '#60A5FA'; Icono = 0xE74D; Nombre = 'Rust Bulk Uninstaller (RBU)'; Critica = $false; Url = 'https://github.com/5wi5wi/RBU-Rust-Bulk-Uninstaller/releases/latest'
+        Texto = 'desinstala varios programas juntos y limpia lo que dejan atras. Gratis y de codigo abierto. Baja el que termina en x86_64-setup.exe (aarch64 si tu PC es ARM). Es muy nuevo y todavia no tiene firma digital, asi que Windows te va a avisar al abrirlo.' },
     [pscustomobject]@{ Sec = 'Limpieza y arranque'; Color = '#60A5FA'; Icono = 0xE7E8; Nombre = 'Autoruns (Sysinternals)'; Critica = $false; Url = 'https://download.sysinternals.com/files/Autoruns.zip'
         Texto = 'te muestra todo lo que arranca con Windows y te deja apagarlo. Lo mejor para que la PC prenda mas rapido y para encontrar malware escondido.' },
     [pscustomobject]@{ Sec = 'Limpieza y arranque'; Color = '#60A5FA'; Icono = 0xE785; Nombre = 'LockHunter'; Critica = $false; Url = 'https://lockhunter.com/startdownload.htm'

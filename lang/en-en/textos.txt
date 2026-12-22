@@ -1639,8 +1639,8 @@ en: Checks the health and temperature of your drives and SSDs, and warns you if 
 es: Analiza tu disco en segundos y te muestra con colores que archivos y carpetas te estan comiendo el espacio.
 en: Scans your drive in seconds and shows you, with colors, which files and folders are eating your space.
 
-es: Desinstala programas de forma limpia y borra los archivos basura y las entradas del registro que dejan los desinstaladores normales.
-en: Uninstalls programs cleanly and removes the junk files and registry entries that normal uninstallers leave behind.
+es: desinstala varios programas juntos y limpia lo que dejan atras. Gratis y de codigo abierto. Baja el que termina en x86_64-setup.exe (aarch64 si tu PC es ARM). Es muy nuevo y todavia no tiene firma digital, asi que Windows te va a avisar al abrirlo.
+en: uninstalls several programs at once and cleans up what they leave behind. Free and open source. Download the file ending in x86_64-setup.exe (aarch64 if your PC is ARM). It is very new and not digitally signed yet, so Windows will warn you when you open it.
 
 es: Te muestra todo lo que arranca con Windows y te deja apagarlo. Lo mejor para que la PC prenda mas rapido y para encontrar malware escondido.
 en: Shows everything that starts with Windows and lets you turn it off. The best way to make your PC boot faster and to find hidden malware.
