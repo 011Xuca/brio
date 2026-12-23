@@ -6503,8 +6503,8 @@ function Nuevo-ConservarBorrar([string]$nombre, [string]$ids) {
 $SuiteCambios = @(
     @{ De = 'rustyfiles'; Carpetas = $true; Titulo = 'Abrir siempre las carpetas con RustyFiles?'; Texto = 'Las carpetas, Este equipo, la Papelera y Win + E pasan a abrirse con RustyFiles. Lo deshaces desde sus ajustes.' }
     @{ De = 'rustyfiles'; Claves = @('Gaming|exf'); Titulo = 'Queres apagar el Explorador original de Windows?'; Texto = 'No se desactiva del todo, porque tambien dibuja la barra de tareas, el Inicio y el escritorio: queda gastando lo minimo, ya que no lo vas a usar mas. Lo deshaces en Interfaz, con "Explorador de Windows al minimo".' }
-    @{ De = 'everything'; Claves = @('Gaming|wsr'); Titulo = 'Apagar la busqueda de archivos de Windows (Windows Search)?'; Texto = 'Everything la reemplaza, asi que Windows deja de leer el disco para armar su indice. Si usas Outlook clasico, dejala prendida: busca tus correos con ese indice.' }
-    @{ De = 'flow'; Claves = @('Debloat|bng'); Titulo = 'Dejar el buscador del Inicio en lo basico?'; Texto = 'Le saca Bing, las sugerencias y los resultados de internet. El Inicio no se puede apagar entero: es parte de la barra de tareas y Windows lo vuelve a abrir.' }
+    @{ De = 'winlite'; Claves = @('Gaming|wsr'); Titulo = 'Apagar la busqueda de archivos de Windows (Windows Search)?'; Texto = 'Win-lite trae su propio buscador, asi que Windows deja de leer el disco para armar su indice. El de Win-lite busca en Escritorio, Documentos, Descargas, Imagenes, Videos y Musica. Si usas Outlook clasico, dejala prendida: busca tus correos con ese indice.' }
+    @{ De = 'winlite'; Claves = @('Debloat|bng'); Titulo = 'Dejar el buscador del Inicio en lo basico?'; Texto = 'Le saca Bing, las sugerencias y los resultados de internet. El Inicio no se puede apagar entero: es parte de la barra de tareas y Windows lo vuelve a abrir.' }
 )
 
 # Lo que pregunta antes de instalar: que hacer con cada programa que ya tenes (empieza en Conservar), que cambiar en Windows y cuales
@@ -6676,8 +6676,8 @@ function Suite-Predeterminables($ids) {
         if (-not $i) { continue }
         $x = $(if ($a.Reg) { @($reg | Where-Object { $_[0] -match $a.Reg })[0] } else { $null })
         if ($a.Abre -and (-not $x)) {
-            # ArgusTask y Flow Launcher no van por "Aplicaciones predeterminadas": se activan en sus propios ajustes (RustyFiles, hasta que se anota ahi)
-            $exe = @(@($(if ($a.Ruta) { [Environment]::ExpandEnvironmentVariables($a.Ruta) }), (($i.Icono -replace ',-?\d+$', '').Trim('"')), $(if ($i.Carpeta) { Join-Path $i.Carpeta.Trim('"') ($a.Abre + '.exe') }), (Join-Path $env:ProgramFiles ('Argus\' + $a.Abre + '.exe')), (Join-Path $env:LOCALAPPDATA ('rustyfiles\current\' + $a.Abre + '.exe'))) | Where-Object { $_ -and ($_ -like ('*\' + $a.Abre + '.exe')) -and (Test-Path -LiteralPath $_) })[0]
+            # ArgusTask no va por "Aplicaciones predeterminadas": se activa en sus propios ajustes (RustyFiles, hasta que se anota ahi)
+            $exe = @(@((($i.Icono -replace ',-?\d+$', '').Trim('"')), $(if ($i.Carpeta) { Join-Path $i.Carpeta.Trim('"') ($a.Abre + '.exe') }), (Join-Path $env:ProgramFiles ('Argus\' + $a.Abre + '.exe')), (Join-Path $env:LOCALAPPDATA ('rustyfiles\current\' + $a.Abre + '.exe'))) | Where-Object { $_ -and ($_ -like ('*\' + $a.Abre + '.exe')) -and (Test-Path -LiteralPath $_) })[0]
             if ($exe) { $r += [pscustomobject]@{ Nombre = $a.Nombre; Abrir = $exe; Tipos = $a.Tipos; Que = $a.Def } }
             continue
         }

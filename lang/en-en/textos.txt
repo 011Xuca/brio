@@ -6276,23 +6276,17 @@ en: YouTube Music in the browser
 es: YouTube Music en un programa liviano, para los que ya tienen ahi sus playlists. Antes se llamaba ytm-rs. Usa unos 130 MB de RAM, contra unos 500 MB de una pestana del navegador (segun su autor).
 en: YouTube Music in a light program, for those who already have their playlists there. It used to be called ytm-rs. It uses about 130 MB of RAM, versus about 500 MB for a browser tab (according to its author).
 
-es: la busqueda de archivos de Windows
-en: Windows file search
+es: cambia la barra de tareas, el Inicio, el buscador y el explorador de Windows 11 por otros mas livianos, hechos en Rust. Con Alt + Espacio buscas programas y archivos, y tambien hace cuentas. OJO: es un programa muy nuevo y puede tener fallas. Si no te gusta, lo desinstalas y vuelve lo de Windows.
+en: swaps the Windows 11 taskbar, Start menu, search and file explorer for lighter ones, made in Rust. With Alt + Space you search programs and files, and it also does math. WARNING: it's a very new program and may have bugs. If you don't like it, uninstall it and the Windows ones come back.
 
-es: encuentra cualquier archivo de la PC por su nombre, al instante y mientras escribis.
-en: finds any file on the PC by name, instantly and as you type.
+es: la barra de tareas, el Inicio, el buscador y el Explorador
+en: the taskbar, Start, search and File Explorer
 
-es: el buscador del Inicio
-en: Start menu search
+es: tus carpetas. Si usas RustyFiles, se las deja a el.
+en: your folders. If you use RustyFiles, it leaves them to it.
 
-es: apretas Alt + Espacio, escribis y abris programas, archivos, ajustes o una pagina web, y tambien hace cuentas. Usalo junto con Everything.
-en: press Alt + Space, type, and open programs, files, settings or a web page; it also does math. Use it together with Everything.
-
-es: no abre archivos: se usa con Alt + Espacio.
-en: doesn't open files: you use it with Alt + Space.
-
-es: En los ajustes de su complemento Explorer, elegi Everything como motor de busqueda (viene con el indice de Windows).
-en: In its Explorer plugin settings, choose Everything as the search engine (it comes set to the Windows index).
+es: Win-lite trae su propio buscador, asi que Windows deja de leer el disco para armar su indice. El de Win-lite busca en Escritorio, Documentos, Descargas, Imagenes, Videos y Musica. Si usas Outlook clasico, dejala prendida: busca tus correos con ese indice.
+en: Win-lite has its own search, so Windows stops reading the disk to build its index. Win-lite searches Desktop, Documents, Downloads, Pictures, Videos and Music. If you use classic Outlook, leave it on: it searches your mail with that index.
 
 es: RustCord no es oficial: si deja de andar, te quedas sin Discord
 en: RustCord isn't official: if it stops working, you're left without Discord
@@ -6482,9 +6476,6 @@ en: It isn't fully disabled, because it also draws the taskbar, Start and the de
 
 es: Apagar la busqueda de archivos de Windows (Windows Search)?
 en: Turn off Windows file search (Windows Search)?
-
-es: Everything la reemplaza, asi que Windows deja de leer el disco para armar su indice. Si usas Outlook clasico, dejala prendida: busca tus correos con ese indice.
-en: Everything replaces it, so Windows stops reading the disk to build its index. If you use classic Outlook, leave it on: it searches your mail with that index.
 
 es: Dejar el buscador del Inicio en lo basico?
 en: Leave Start search with just the basics?

@@ -3,7 +3,7 @@
 #  Programas livianos y gratis en vez de los de siempre. Los instala directo, sin abrir paginas:
 #   - casi todos con winget (el instalador de Microsoft), que elige solo la version para x86, x64 o ARM y compara cada descarga
 #     con su huella (SHA256) antes de abrirla;
-#   - los que no estan en winget (RustyFiles, ShadeTube, Spotifast, Aeri y RustCord) se bajan de su GitHub oficial y se instalan
+#   - los que no estan en winget (RustyFiles, ShadeTube, Spotifast, Aeri, RustCord y Win-lite) se bajan de su GitHub oficial y se instalan
 #     solo si coincide la huella que publica GitHub (y, si el archivo viene firmado, si la firma es valida y de su autor).
 #  No borra NADA por su cuenta: solo lo que marcaste en la app (SUITE_QUITAR), y recien cuando su reemplazo quedo instalado.
 #  La app Brio.ps1 lo corre en un hilo aparte, con Comun.ps1 cargado, y lee estas lineas:
@@ -13,7 +13,7 @@
 # Arq = en que Windows anda (en ARM andan tambien los x64). Win = build minimo. Rx = como figura en "Aplicaciones instaladas".
 # Reg = como se anota en "Aplicaciones predeterminadas". Tipos = que archivos abre. Def = que tocar para ponerlo como predeterminado.
 # Archivo = el instalador en GitHub. Si empieza con ^ es un patron: esos autores ponen la version en el nombre.
-# Op = opcional: sale con la etiqueta "Opcional" (hace lo mismo que otro de la lista, o hay que saber algo antes de usarlo). Ruta = donde queda su .exe.
+# Op = opcional: sale con la etiqueta "Opcional" (hace lo mismo que otro de la lista, o hay que saber algo antes de usarlo).
 # Quita = los originales que reemplaza: se ofrecen en "Conservar"; Rec = el consejo (borrar, probar o conservar) y Nota, el porque.
 $SuiteSpotify = @{ Id = 'spotify'; Nombre = 'Spotify'; Rx = '^Spotify$'; Appx = 'SpotifyAB.SpotifyMusic'; Ar = '/silent'; Rec = 'probar'; Tipos = 'musica por internet.'; Nota = 'conservalo si bajas musica para escuchar sin internet. Tus listas siguen en tu cuenta' }
 $SuiteApps = @(
@@ -37,13 +37,10 @@ $SuiteApps = @(
         Para = 'Discord con chat, voz y pantalla en un programa mas liviano. OJO: no es oficial. Discord prohibe los programas de terceros y puede suspenderte la cuenta: no lo uses con una que no quieras perder.'; En = 'Discord'
         Tipos = 'chats y llamadas de Discord. No abre archivos.'
         Quita = @(@{ Id = 'discord'; Nombre = 'Discord'; Rx = '^Discord$'; Ar = '-s'; Rec = 'conservar'; Tipos = 'chats y llamadas.'; Nota = 'RustCord no es oficial: si deja de andar, te quedas sin Discord' }) }
-    # La 1.4 estable y no la 1.5: sigue en alfa, y el enlace de Flow Launcher con ella todavia no salio en su version estable (2.1.4)
-    @{ Id = 'everything'; Nombre = 'Everything'; Icono = 0xE721; Op = $true; Winget = 'voidtools.Everything'; Arq = @('x86', 'x64', 'arm64'); Rx = '^Everything \d'
-        Para = 'encuentra cualquier archivo de la PC por su nombre, al instante y mientras escribis.'; En = 'la busqueda de archivos de Windows'
-        Tipos = 'no abre archivos: los busca.' }
-    @{ Id = 'flow'; Nombre = 'Flow Launcher'; Icono = 0xE7C5; Op = $true; Winget = 'Flow-Launcher.Flow-Launcher'; Arq = @('x64', 'arm64'); Rx = '^Flow Launcher'; Abre = 'Flow.Launcher'; Ruta = '%LOCALAPPDATA%\FlowLauncher\Flow.Launcher.exe'
-        Para = 'apretas Alt + Espacio, escribis y abris programas, archivos, ajustes o una pagina web, y tambien hace cuentas. Usalo junto con Everything.'; En = 'el buscador del Inicio'
-        Tipos = 'no abre archivos: se usa con Alt + Espacio.'; Def = 'En los ajustes de su complemento Explorer, elegi Everything como motor de busqueda (viene con el indice de Windows).' }
+    # v1.0.17: Win-lite en vez de Everything y Flow Launcher. Es nuevo (diciembre de 2026) y su instalador viene sin firma
+    @{ Id = 'winlite'; Nombre = 'Win-lite'; Icono = 0xE7C5; Op = $true; GitHub = 'Watchdogitsme/Win-lite'; Archivo = @{ x64 = '^WinLite-Setup-v[\d.]+-x64\.exe$' }; Ar = '--silent --no-launch'; Arq = @('x64'); Win = 22000; Rx = '^Win-Lite$'
+        Para = 'cambia la barra de tareas, el Inicio, el buscador y el explorador de Windows 11 por otros mas livianos, hechos en Rust. Con Alt + Espacio buscas programas y archivos, y tambien hace cuentas. OJO: es un programa muy nuevo y puede tener fallas. Si no te gusta, lo desinstalas y vuelve lo de Windows.'; En = 'la barra de tareas, el Inicio, el buscador y el Explorador'
+        Tipos = 'tus carpetas. Si usas RustyFiles, se las deja a el.' }
     @{ Id = 'irfanview'; Nombre = 'IrfanView'; Icono = 0xEB9F; Winget = 'IrfanSkiljan.IrfanView'; Arq = @('x86', 'x64', 'arm64'); Rx = '^IrfanView \d'; Reg = '^IrfanView'
         Para = 'visor de imagenes que abre al instante y usa poquisima RAM. Va con sus plugins oficiales. Gratis para uso personal.'; En = 'Fotos'
         Tipos = 'imagenes: JPG, PNG, GIF, WebP, BMP, TIFF e ICO.'; Def = 'Elegilo en .jpg, .jpeg, .png, .gif, .webp, .bmp y .tif.'; Extra = 'IrfanSkiljan.IrfanView.PlugIns'
@@ -259,7 +256,11 @@ function Suite-Instalar($a, [string]$arq, [string]$winget) {
         $f = ''
         try { $f = Suite-BajarGitHub $a $arq } catch { return [string]$_.Exception.Message }
         if ($f -like '*.msi') { $r = Suite-Correr (Join-Path $env:WINDIR 'System32\msiexec.exe') ('/i "' + $f + '" /qn /norestart') 600 }
-        else { $r = Suite-Correr $f ([string]$a.Ar) 600 }
+        else {
+            $ar = [string]$a.Ar
+            if (($a.Id -eq 'winlite') -and (Suite-ConRustyFiles)) { $ar += ' --no-explorer' }
+            $r = Suite-Correr $f $ar 600
+        }
         Start-Sleep -Seconds 1
         Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue
     } else {
@@ -300,21 +301,39 @@ function Suite-Flameshot {
     } catch { Log 'INFO' ('Flameshot en el inicio: ' + $_.Exception.Message) }
 }
 
-# Everything necesita su servicio para leer los discos sin pedir permiso cada vez, y estar abierto para que Flow Launcher le pregunte
-function Suite-Everything {
-    $exe = @((Join-Path $env:ProgramFiles 'Everything\Everything.exe'), $(if (${env:ProgramFiles(x86)}) { Join-Path ${env:ProgramFiles(x86)} 'Everything\Everything.exe' }) | Where-Object { $_ -and (Test-Path -LiteralPath $_) })[0]
-    if (-not $exe) { return }
+# Win-lite toma las carpetas y Win + E cada vez que arranca (quicksearch\src\win_util.rs, ensure_persistent_settings). Con $ceder no lo
+# hace, para no pisar a RustyFiles: son dos ajustes suyos, que se vuelven a prender desde su ventana de ajustes.
+function Suite-WinLite([bool]$ceder) {
+    $bin = Join-Path $env:LOCALAPPDATA 'WinLite\bin'
+    if (-not (Test-Path -LiteralPath (Join-Path $bin 'quicksearch.exe'))) { return }
     try {
-        if (-not (Get-Service -Name 'Everything' -ErrorAction SilentlyContinue)) {
-            $r = Suite-Correr $exe '-install-service' 60
-            Log $(if (Get-Service -Name 'Everything' -ErrorAction SilentlyContinue) { 'OK' } else { 'INFO' }) ('Everything: servicio instalado, codigo ' + $r.Codigo)
+        if ($ceder) {
+            $cfg = Join-Path $env:LOCALAPPDATA 'quicksearch\config.toml'
+            $t = $(if (Test-Path -LiteralPath $cfg) { [IO.File]::ReadAllText($cfg) } else { '' })
+            $n = $t
+            foreach ($k in 'persist_settings', 'intercept_win_e') {
+                if ($n -match ('(?m)^' + $k + '\s*=')) { $n = $n -replace ('(?m)^' + $k + '\s*=[^\r\n]*'), ($k + ' = false') } else { $n = $k + " = false`n" + $n }
+            }
+            if ($n -ne $t) {
+                # Se cierra antes: si sigue abierto, puede volver a guardar los ajustes de antes
+                Get-Process -Name 'quicksearch' -ErrorAction SilentlyContinue | Where-Object { $_.Path -like ($bin + '\*') } | Stop-Process -Force -ErrorAction SilentlyContinue
+                New-Item -ItemType Directory -Path (Split-Path -Parent $cfg) -Force | Out-Null
+                [IO.File]::WriteAllText($cfg, $n, (New-Object Text.UTF8Encoding $false))
+                Log 'OK' 'Win-lite: las carpetas y Win + E quedan para RustyFiles'
+            }
         }
-        $run = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Run'
-        $ya = @('HKLM:\', 'HKCU:\' | Where-Object { (Get-ItemProperty -LiteralPath ($_ + $run) -Name 'Everything' -ErrorAction SilentlyContinue) }).Count
-        if ($ya -eq 0) { Set-ItemProperty -LiteralPath ('HKCU:\' + $run) -Name 'Everything' -Value ('"' + $exe + '" -startup') -ErrorAction Stop; Log 'OK' 'Everything arranca con Windows' }
-        # Con el Explorador, para que no quede abierto como administrador
-        if (-not (Get-Process -Name 'Everything' -ErrorAction SilentlyContinue | Where-Object { $_.SessionId -ne 0 })) { Start-Process -FilePath (Join-Path $env:WINDIR 'explorer.exe') -ArgumentList ('"' + $exe + '"') }
-    } catch { Log 'INFO' ('Everything: ' + $_.Exception.Message) }
+        # Con el Explorador, para que no queden abiertos como administrador
+        foreach ($p in 'quicksearch', 'rust-taskbar') {
+            if (-not (Get-Process -Name $p -ErrorAction SilentlyContinue)) { Start-Process -FilePath (Join-Path $env:WINDIR 'explorer.exe') -ArgumentList ('"' + (Join-Path $bin ($p + '.exe')) + '"') }
+        }
+    } catch { Log 'INFO' ('Win-lite: ' + $_.Exception.Message) }
+}
+# RustyFiles esta instalado o se instala en esta misma tanda
+function Suite-ConRustyFiles {
+    if ((([string]$env:SUITE_IDS) -split ',') -contains 'rustyfiles') { return $true }
+    $r = @($SuiteApps | Where-Object { $_.Id -eq 'rustyfiles' })[0]
+    $esta = Suite-Esta $r
+    return $esta
 }
 
 # Las carpetas, Este equipo, la Papelera y Win + E se abren con RustyFiles. Son las mismas claves de tu usuario que cambia el en sus
@@ -423,9 +442,10 @@ function Correr-Suite([string]$salida, [string]$carpeta) {
                 if ($a.Extra -and $winget) { $x = Suite-Correr $winget (Suite-Orden $a.Extra '') 600; Log $(if ($x.Codigo -eq 0) { 'OK' } else { 'INFO' }) ($a.Nombre + ': plugins, codigo ' + $x.Codigo) }
             }
             if ($a.Id -eq 'flameshot') { Suite-Flameshot }
-            if ($a.Id -eq 'everything') { Suite-Everything }
+            if ($a.Id -eq 'winlite') { Suite-WinLite (Suite-ConRustyFiles) }
             if (($a.Id -eq 'rustyfiles') -and ($env:SUITE_CARPETAS -eq '1')) {
                 $m = Suite-Carpetas
+                if (-not $m) { Suite-WinLite $true }
                 if ($m) { $fallos++; Say ('XSR|carpetas|RustyFiles|' + $m); Log 'FALLO' ('RustyFiles como predeterminado: ' + $m) } else { Log 'OK' 'Las carpetas y Win + E se abren con RustyFiles' }
             }
         }
