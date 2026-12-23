@@ -6503,7 +6503,6 @@ function Nuevo-ConservarBorrar([string]$nombre, [string]$ids) {
 $SuiteCambios = @(
     @{ De = 'rustyfiles'; Carpetas = $true; Titulo = 'Abrir siempre las carpetas con RustyFiles?'; Texto = 'Las carpetas, Este equipo, la Papelera y Win + E pasan a abrirse con RustyFiles. Lo deshaces desde sus ajustes.' }
     @{ De = 'rustyfiles'; Claves = @('Gaming|exf'); Titulo = 'Queres apagar el Explorador original de Windows?'; Texto = 'No se desactiva del todo, porque tambien dibuja la barra de tareas, el Inicio y el escritorio: queda gastando lo minimo, ya que no lo vas a usar mas. Lo deshaces en Interfaz, con "Explorador de Windows al minimo".' }
-    @{ De = 'winlite'; Claves = @('Gaming|wsr'); Titulo = 'Apagar la busqueda de archivos de Windows (Windows Search)?'; Texto = 'Win-lite trae su propio buscador, asi que Windows deja de leer el disco para armar su indice. El de Win-lite busca en Escritorio, Documentos, Descargas, Imagenes, Videos y Musica. Si usas Outlook clasico, dejala prendida: busca tus correos con ese indice.' }
     @{ De = 'winlite'; Claves = @('Debloat|bng'); Titulo = 'Dejar el buscador del Inicio en lo basico?'; Texto = 'Le saca Bing, las sugerencias y los resultados de internet. El Inicio no se puede apagar entero: es parte de la barra de tareas y Windows lo vuelve a abrir.' }
 )
 
