@@ -541,6 +541,9 @@ en: It's a hidden feature Microsoft is still testing: if you notice anything wei
 es: Si el driver no lo soporta, al reiniciar podes ver pantalla negra o quedarte sin internet (se arregla restableciendolo desde Modo seguro, o con R en el script).
 en: If the driver doesn't support it, after restarting you may see a black screen or lose internet (it's fixed by resetting it from Safe Mode, or with R in the script).
 
+es: Mas consumo y calor todo el tiempo, tambien sin jugar. Es experimental: en algunas PCs anda peor. Si no notas mejora, restablecelo.
+en: More power use and heat all the time, even when you're not playing. It's experimental: on some PCs it works worse. If you don't notice an improvement, reset it.
+
 es: Mas consumo y calor; con undervolt u overclock puede colgarse en juegos.
 en: More power use and heat; with undervolt or overclock it can freeze in games.
 
@@ -3047,6 +3050,24 @@ en: You can install them now (I take you to Tools, "Find drivers"; then press "R
 es: necesitan drivers
 en: need drivers
 
+es: no se puede aplicar todavia: tiene ajustes que necesitan drivers que te faltan:
+en: can't be applied yet: it has settings that need drivers you are missing:
+
+es: "Consumo estimado en reposo: "
+en: "Estimated use at idle: "
+
+es: No se encontro nvidia-smi.
+en: nvidia-smi was not found.
+
+es: al maximo
+en: at maximum
+
+es: Faltan estos archivos:
+en: These files are missing:
+
+es: Van en la carpeta 'scripts', al lado de Brio.ps1. Si no tenes internet, bajalos de GitHub o reinstala la app.
+en: They go in the 'scripts' folder, next to Brio.ps1. If you don't have internet, download them from GitHub or reinstall the app.
+
 es: tiene ajustes que necesitan drivers que te faltan:
 en: has settings that need drivers you are missing:
 
@@ -3086,6 +3107,9 @@ en: Both set the Windows visual effects to performance: they do the same thing.
 es: Una prioriza la bateria y la otra impide que los nucleos duerman, tambien a bateria.
 en: One prioritizes battery and the other stops the cores from sleeping, also on battery.
 
+
+es: Una prioriza la bateria y la otra no deja que el reloj de Windows descanse, lo que gasta mas bateria.
+en: One prioritizes battery and the other keeps the Windows clock from resting, which uses more battery.
 
 es: Una prioriza la bateria y la otra deja el reloj de Windows en 0.5 ms, lo que gasta mas bateria.
 en: One prioritizes battery and the other sets the Windows clock to 0.5 ms, which uses more battery.
@@ -4572,13 +4596,13 @@ en: These are two different options, not two versions of the same one. If you ch
 es: Opciones que no van juntas
 en: Options that don't go together
 
-es: Usar:
-en: Use:
+es: Elegir:
+en: Choose:
 
-es: Dejar:
+es: Mantener:
 en: Keep:
 
-es: Dejar las que tenia
+es: Mantener las que tenia
 en: Keep the ones I had
 
 es: La compresion de memoria necesita SysMain prendido, y "Apagar la precarga de programas" lo apaga.
