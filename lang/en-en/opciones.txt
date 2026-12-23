@@ -460,6 +460,12 @@ Hace: keeps the Windows timer fixed at 0.5 ms for the whole system (aka TimerRes
 Favor: less latency and steadier frame times.
 Contra: more power use and heat, especially on laptops. It is kept by BrioFondo, Brio's only background program (it starts when you sign in).
 
+[Gaming dyt]
+Titulo: Clock without pauses (Disable Dynamic Tick)
+Hace: stops Windows from slowing its clock down when the processor has nothing to do (disabledynamictick) and sets the time used to group timers to 0 (CoalescingTimerInterval). You can use it together with Timer resolution: that one picks how often the clock ticks and this one keeps it from skipping ticks.
+Favor: on some PCs it lowers latency a little. It's experimental: there are no solid measurements that confirm it, and Microsoft doesn't document CoalescingTimerInterval.
+Contra: the processor rests less: more power use and heat even when you're not playing, and less battery life on a laptop. On some PCs the mouse or games work worse: if you don't notice an improvement, reset it. If you have BitLocker, it's suspended until the next restart so it doesn't ask for the key.
+
 [Gaming ram]
 Titulo: Automatic RAM cleanup (Standby List)
 Hace: BrioFondo, Brio's only background program, empties the standby memory (files Windows keeps in free RAM to reopen them quickly) when less than 1024 MB is free.

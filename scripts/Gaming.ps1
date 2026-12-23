@@ -8,11 +8,18 @@
 # ============================================================
 
 # Opciones que necesitan reiniciar para aplicarse. Solo se pide reiniciar si alguna de estas cambio algo de verdad.
-$ReinGaming = @('tk', 'pj', 'notif', 'gf', 'mpo', 'msi', 'gpx', 'pca', 'tr', 'mi', 'vbs', 'md', 'll', 'nag', 'nic', 'dup', 'spc', 'xbt', 'fsm', 'nim', 'bcd', 'qos', 'w5g', 'wro', 'wps', 'msn')
+$ReinGaming = @('tk', 'pj', 'notif', 'gf', 'mpo', 'msi', 'gpx', 'pca', 'tr', 'mi', 'vbs', 'md', 'll', 'nag', 'nic', 'dup', 'spc', 'xbt', 'fsm', 'nim', 'bcd', 'dyt', 'qos', 'w5g', 'wro', 'wps', 'msn')
 $GameBarProtocolos = @('ms-gamingoverlay', 'ms-gamebar', 'ms-gamebarservices')
 
 # Ajustes del reloj en el arranque que guias viejas y otros optimizadores fuerzan (opcion bcd). Sin ellos decide Windows.
 $BcdReloj = @('useplatformclock', 'useplatformtick', 'disabledynamictick', 'tscsyncpolicy')
+# Antes de tocar el arranque con bcdedit: BitLocker prendido se suspende un reinicio, asi no pide la clave
+function Pausar-BitLocker {
+    try {
+        $bl = Get-BitLockerVolume -MountPoint $env:SystemDrive -ErrorAction Stop
+        if ([string]$bl.ProtectionStatus -eq 'On') { Suspend-BitLocker -MountPoint $env:SystemDrive -RebootCount 1 -ErrorAction Stop | Out-Null; Log 'INFO' 'BitLocker suspendido hasta el proximo reinicio (para que no pida la clave por el cambio en el arranque)' }
+    } catch { }
+}
 # Concentradores y aparatos USB que Windows puede apagar para ahorrar energia (opcion usb). Los HID por Bluetooth no van.
 function Usb-Energia {
     return @(Get-CimInstance -Namespace 'root\wmi' -ClassName MSPower_DeviceEnable -ErrorAction SilentlyContinue | Where-Object { ([string]$_.InstanceName) -match '^(USB\\|HID\\VID_)' })
@@ -2923,16 +2930,15 @@ function Gaming-Act([string]$XAct, [string]$XDato) {
         if (-not $txt.Trim()) { Log 'FALLO' 'no se pudo leer el arranque con bcdedit'; $code = 1 }
         else {
             $puestos = @()
-            foreach ($n in $BcdReloj) { if ($txt -match ('(?im)^' + $n + ' +(\S+)')) { $puestos += ($n + '|' + $Matches[1]) } }
+            # disabledynamictick puesto por la opcion dyt es a proposito: no se toca
+            $mio = Test-Path -LiteralPath (Join-Path $dir 'reloj_fijo.txt')
+            foreach ($n in $BcdReloj) { if ($mio -and ($n -eq 'disabledynamictick')) { continue }; if ($txt -match ('(?im)^' + $n + ' +(\S+)')) { $puestos += ($n + '|' + $Matches[1]) } }
             if ($XAct -eq 'BCD_LIMPIO') { $cambiar = $puestos } else { $cambiar = @(); if (Test-Path -LiteralPath $guarda) { $cambiar = @(Get-Content -LiteralPath $guarda | Where-Object { $_ -match '^\w+\|\S+$' }) } }
             if ($cambiar.Count -eq 0) {
                 Log 'OK' $(if ($XAct -eq 'BCD_LIMPIO') { 'el arranque no tiene forzado ningun ajuste del reloj' } else { 'no habia ajustes del reloj anotados para volver a poner' })
                 $code = 5
             } else {
-                try {
-                    $bl = Get-BitLockerVolume -MountPoint $env:SystemDrive -ErrorAction Stop
-                    if ([string]$bl.ProtectionStatus -eq 'On') { Suspend-BitLocker -MountPoint $env:SystemDrive -RebootCount 1 -ErrorAction Stop | Out-Null; Log 'INFO' 'BitLocker suspendido hasta el proximo reinicio (para que no pida la clave por el cambio en el arranque)' }
-                } catch { }
+                Pausar-BitLocker
                 if ($XAct -eq 'BCD_LIMPIO') {
                     Set-Content -LiteralPath $guarda -Value $puestos -Encoding ASCII
                     foreach ($p in $puestos) {
@@ -2953,6 +2959,52 @@ function Gaming-Act([string]$XAct, [string]$XDato) {
                     if ($code -eq 0) { Remove-Item -LiteralPath $guarda -Force -ErrorAction SilentlyContinue }
                 }
             }
+        }
+    }
+
+    # dyt: el reloj de Windows no se frena con el procesador en reposo (disabledynamictick) y no junta temporizadores
+    # (CoalescingTimerInterval, sin documentar: el kernel lo lee de Control\Power y sin el usa 1500). Lo que habia queda en
+    # reloj_fijo.txt (nombre|valor, "-" = no estaba). Mientras exista ese archivo, la opcion bcd no toca disabledynamictick.
+    { $_ -eq 'DYT_ON' -or $_ -eq 'DYT_R' } {
+        $dir = Join-Path $env:ProgramData 'Brio'
+        if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+        $guarda = Join-Path $dir 'reloj_fijo.txt'
+        $kp = 'HKLM\SYSTEM\CurrentControlSet\Control\Power'
+        $txt = (& bcdedit.exe /enum '{current}' 2>$null | Out-String)
+        if (-not $txt.Trim()) { Log 'FALLO' 'no se pudo leer el arranque con bcdedit'; $code = 1 }
+        else {
+            # bcdedit muestra Yes/No traducido: "no" empieza con N en los idiomas latinos
+            $tick = '-'
+            if ($txt -match '(?im)^disabledynamictick +(\S+)') { $tick = $(if ($Matches[1] -match '^(?i)n') { 'no' } else { 'yes' }) }
+            $l = Reg-Leer $kp 'CoalescingTimerInterval'
+            $coal = $(if ($l) { [string]$l.Valor } else { '-' })
+            $qTick = 'yes'; $qCoal = '0'
+            if ($XAct -eq 'DYT_R') {
+                # Sin copia (o si no se entiende) se vuelve a lo de fabrica: ninguno de los dos puesto
+                $qTick = '-'; $qCoal = '-'
+                foreach ($r in @(Get-Content -LiteralPath $guarda -ErrorAction SilentlyContinue)) {
+                    if ($r -match '^disabledynamictick\|(yes|no)$') { $qTick = $Matches[1] }
+                    elseif ($r -match '^CoalescingTimerInterval\|(\d{1,10})$') { $qCoal = $Matches[1] }
+                }
+            }
+            elseif (-not (Test-Path -LiteralPath $guarda)) { Set-Content -LiteralPath $guarda -Value @(('disabledynamictick|' + $tick), ('CoalescingTimerInterval|' + $coal)) -Encoding ASCII }
+            if (($tick -eq $qTick) -and ($coal -eq $qCoal)) { Log 'OK' 'el reloj ya estaba asi'; $code = 5 }
+            if ($tick -ne $qTick) {
+                Pausar-BitLocker
+                if ($qTick -eq '-') { & bcdedit.exe /deletevalue '{current}' disabledynamictick 2>&1 | Out-Null } else { & bcdedit.exe /set '{current}' disabledynamictick $qTick 2>&1 | Out-Null }
+                $queda = '-'
+                if ((& bcdedit.exe /enum '{current}' 2>$null | Out-String) -match '(?im)^disabledynamictick +(\S+)') { $queda = $(if ($Matches[1] -match '^(?i)n') { 'no' } else { 'yes' }) }
+                if ($queda -eq $qTick) { Log 'OK' ('verificado: disabledynamictick ' + $tick + ' -> ' + $qTick + ' (se aplica al reiniciar)') } else { Log 'FALLO' ('disabledynamictick quedo en ' + $queda + ' y tenia que ser ' + $qTick); $code = 1 }
+            }
+            if ($coal -ne $qCoal) {
+                $kps = $kp -replace '^HKLM', 'HKLM:'
+                if ($qCoal -eq '-') { Remove-ItemProperty -Path $kps -Name 'CoalescingTimerInterval' -ErrorAction SilentlyContinue }
+                else { New-ItemProperty -Path $kps -Name 'CoalescingTimerInterval' -Value ([BitConverter]::ToInt32([BitConverter]::GetBytes([uint32]$qCoal), 0)) -PropertyType DWord -Force -ErrorAction SilentlyContinue | Out-Null }
+                $l = Reg-Leer $kp 'CoalescingTimerInterval'
+                $queda = $(if ($l) { [string]$l.Valor } else { '-' })
+                if ($queda -eq $qCoal) { Log 'OK' ('verificado: CoalescingTimerInterval ' + $coal + ' -> ' + $qCoal + ' (se aplica al reiniciar)') } else { Log 'FALLO' ('CoalescingTimerInterval quedo en ' + $queda + ' y tenia que ser ' + $qCoal); $code = 1 }
+            }
+            if (($XAct -eq 'DYT_R') -and ($code -ne 1)) { Remove-Item -LiteralPath $guarda -Force -ErrorAction SilentlyContinue }
         }
     }
 
@@ -4945,6 +4997,24 @@ $ListaOpciones = @(
             Opt-Ini 'Reloj del sistema (restaurar)'
             Resps (Act 'BCD_R')
             Opt-Fin 'Ajustes del reloj otra vez como estaban (se aplica al reiniciar)'
+        }
+    },
+    @{
+        # v1.0.17. Va despues de bcd: si estan las dos, bcd limpia lo ajeno y esta deja puesto lo suyo. No esta en ningun perfil
+        Id = 'dyt'; Seccion = 'TEMPORIZADOR Y LATENCIA'
+        Q = '- Desea que el reloj de Windows no haga pausas en reposo (aka. Disable Dynamic Tick)? (Experimental; pide reiniciar)'
+        Hace = 'evita que Windows frene su reloj cuando el procesador no tiene nada que hacer (disabledynamictick) y pone en 0 el tiempo para juntar temporizadores (CoalescingTimerInterval). Se puede usar junto con Resolucion del temporizador: esa elige cada cuanto late el reloj y esta hace que no se saltee latidos.'
+        Favor = 'en algunas PCs baja un poco la latencia. Es experimental: no hay mediciones serias que lo confirmen y Microsoft no documenta CoalescingTimerInterval.'
+        Contra = 'el procesador descansa menos: mas consumo y calor aunque no juegues, y menos bateria en notebook. En algunas PCs el mouse o los juegos andan peor: si no notas mejora, restablecelo. Si tenes BitLocker, se suspende hasta el proximo reinicio para que no te pida la clave.'
+        S = {
+            Opt-Ini 'Reloj de Windows sin pausas'
+            Resps (Act 'DYT_ON')
+            Opt-Fin 'Reloj de Windows sin pausas (se aplica al reiniciar)'
+        }
+        R = {
+            Opt-Ini 'Reloj de Windows sin pausas (restaurar)'
+            Resps (Act 'DYT_R')
+            Opt-Fin 'Reloj de Windows como estaba (se aplica al reiniciar)'
         }
     },
     @{

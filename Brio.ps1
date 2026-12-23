@@ -97,6 +97,8 @@ $s32 = Join-Path $env:SystemRoot 'System32'
 if ((';' + $env:Path + ';') -notlike ('*;' + $s32 + ';*')) { $env:Path = $s32 + ';' + $env:Path }
 
 function Mostrar-Error($msg) {
+    # Puede fallar antes de cargar el idioma
+    if ($script:EnieCache) { $msg = Con-Enie $msg }
     [Windows.MessageBox]::Show($msg, $NombreApp, 'OK', 'Error') | Out-Null
 }
 
@@ -653,7 +655,7 @@ $TitulosCortos = @{
     'Gaming|nag' = 'Desactivar el algoritmo de Nagle'; 'Gaming|dns' = 'DNS mas rapido'
     'Gaming|spc' = 'Desactivar Spectre y Meltdown'; 'Gaming|wsr' = 'Apagar el indice de busqueda (Windows Search)'; 'Gaming|sm' = 'Apagar la precarga de programas (SysMain)'; 'Gaming|stg' = 'Apagar el Sensor de almacenamiento'; 'Gaming|du' = 'Volumen fijo en llamadas'; 'Gaming|mae' = 'Mejoras de audio del microfono'; 'Gaming|tk' = 'Sin atajos de accesibilidad'
     'Gaming|md' = 'Submenus sin retraso'; 'Gaming|dtk' = 'Destrabar teclado'; 'Gaming|foc' = 'Modo foco'; 'Gaming|vpf' = 'Velocidad del puntero fija'
-    'Gaming|kbr' = 'Teclas que se repiten sin demora'; 'Gaming|bcd' = 'Quitar HPET y relojes forzados (BCD)'
+    'Gaming|kbr' = 'Teclas que se repiten sin demora'; 'Gaming|bcd' = 'Quitar HPET y relojes forzados (BCD)'; 'Gaming|dyt' = 'Reloj sin pausas (Disable Dynamic Tick)'
     'Gaming|usb' = 'Apagar el ahorro de energia de cada USB'; 'Gaming|nim' = 'Desactivar moderacion de interrupciones (red)'
     'Debloat|llm' = 'Apagar LLMNR y NetBIOS'
     'Gaming|ms' = 'Mouse competitivo (sin aceleracion)'; 'Gaming|nic' = 'Desactivar ahorro de energia de la red (EEE)'
@@ -1534,7 +1536,15 @@ $Chequeos = @{
     'Gaming|bcd'    = {
         $t = (& bcdedit.exe /enum '{current}' 2>$null | Out-String)
         if (-not $t.Trim()) { return $null }
+        # disabledynamictick puesto por la opcion dyt no cuenta como forzado por otro
+        if (Test-Path -LiteralPath (Join-Path $env:ProgramData 'Brio\reloj_fijo.txt')) { return (-not ($t -match '(?im)^(useplatformclock|useplatformtick|tscsyncpolicy) ')) }
         -not ($t -match '(?im)^(useplatformclock|useplatformtick|disabledynamictick|tscsyncpolicy) ')
+    }
+    'Gaming|dyt'    = {
+        if ((Leer-Reg 'HKLM:\SYSTEM\CurrentControlSet\Control\Power' 'CoalescingTimerInterval') -ne 0) { return $false }
+        $t = (& bcdedit.exe /enum '{current}' 2>$null | Out-String)
+        if (-not $t.Trim()) { return $null }
+        $t -match '(?im)^disabledynamictick +(?!n)\S'
     }
     'Gaming|usb'    = { $ex = @(Excluidos 'usb'); $l = @(Usb-Energia | Where-Object { $ex -notcontains [string]$_.InstanceName }); if ($l.Count -eq 0) { return $null }; @($l | Where-Object { $_.Enable }).Count -eq 0 }
     'Gaming|nim'    = { $m = @((Leer-Nic).Mod); if ($m.Count -eq 0) { return $null }; if (@($m | Where-Object { $_ -ne '0' }).Count -gt 0) { return $false }; if (-not (Red-Auto-Ok 'nim')) { return 'vieja' }; $true }
@@ -2860,7 +2870,23 @@ function Dialogo-Salir($w, $e) {
     $b.BeginAnimation([Windows.UIElement]::OpacityProperty, $a)
 }
 
-function Fila-Botones($izq, $der) {
+# Con $ancho (el lugar que hay en el cartel): si los botones no entran en una fila van uno abajo del otro, el principal arriba, y el texto largo baja de renglon
+function Fila-Botones($izq, $der, [double]$ancho = 0) {
+    if ($ancho -gt 0) {
+        $todos = @(@($izq) + @($der) | Where-Object { $_ }); $suma = -8
+        foreach ($b in $todos) { $b.Margin = '0'; $b.Measure([Windows.Size]::new([double]::PositiveInfinity, [double]::PositiveInfinity)); $suma += $b.DesiredSize.Width + 8 }
+        if ($suma -gt $ancho) {
+            $col = New-Object Windows.Controls.StackPanel; $col.Margin = '0,14,0,0'
+            [array]::Reverse($todos)
+            foreach ($b in $todos) {
+                $tb = New-Object Windows.Controls.TextBlock
+                $tb.Text = [string]$b.Content; $tb.TextWrapping = 'Wrap'; $tb.TextAlignment = 'Center'
+                $b.Content = $tb; $b.Margin = $(if ($col.Children.Count -gt 0) { '0,8,0,0' } else { '0' })
+                $col.Children.Add($b) | Out-Null
+            }
+            return $col
+        }
+    }
     $fila = New-Object Windows.Controls.DockPanel
     $fila.Margin = '0,14,0,0'; $fila.LastChildFill = $false
     $pd = New-Object Windows.Controls.StackPanel; $pd.Orientation = 'Horizontal'
@@ -2934,7 +2960,7 @@ function Confirmar([string]$titulo, [string]$mensaje, [string]$textoSi, [string]
     }
     if ($enterCancela -and $textoNo) { $bNo.IsDefault = $true; $bSi.IsDefault = $false }
     $der += $bSi
-    $sp.Children.Add((Fila-Botones @() $der)) | Out-Null
+    $sp.Children.Add((Fila-Botones @() $der 430)) | Out-Null
     $w.Content.Child = $sp
     return ($w.ShowDialog() -eq $true)
 }
@@ -3635,6 +3661,7 @@ $Advertencias = @{
     'Gaming|gpx'   = 'La placa de video consume y calienta mas todo el tiempo, aunque no juegues. Con overclock, undervolt o una fuente justa puede colgarse. Si no notas mejora, restablecela.'
     'Gaming|msi'   = 'Si el driver no lo soporta, al reiniciar podes ver pantalla negra o quedarte sin internet (se arregla restableciendolo desde Modo seguro).'
     'Gaming|tr'    = 'Mas consumo y calor; con undervolt u overclock puede colgarse en juegos.'
+    'Gaming|dyt'   = 'Mas consumo y calor todo el tiempo, tambien sin jugar. Es experimental: en algunas PCs anda peor. Si no notas mejora, restablecelo.'
     'Gaming|pe'    = 'Con mouse o auriculares inalambricos sin driver propio, la bateria puede durar menos. En notebooks la bateria baja mas rapido, incluso suspendida.'
     'Gaming|pci'   = 'La placa de video y los SSD NVMe pueden calentar un poco mas en reposo. En notebooks la bateria baja mas rapido, incluso suspendida.'
     'Gaming|dsk'   = 'Los discos HDD quedan girando mientras la PC esta prendida: un poco mas de ruido y consumo.'
@@ -4284,7 +4311,7 @@ $OrdenOpc = @{
         # Seguridad: VBS e integridad de memoria son las que mas FPS dan; Spectre solo en procesadores viejos y es la mas peligrosa
         'vbs', 'mi', 'spc', 'avl', 'avx',
         # Latencia, red, mouse y DNS (los ajustes forzados del reloj primero: con HPET forzado se pierden FPS)
-        'bcd', 'tr', 'nic', 'nim', 'dup', 'wf', 'qos', 'wub', 'nag', 'wps', 'wro', 'w5g', 'ms', 'vpf', 'dns',
+        'bcd', 'tr', 'dyt', 'nic', 'nim', 'dup', 'wf', 'qos', 'wub', 'nag', 'wps', 'wro', 'w5g', 'ms', 'vpf', 'dns',
         # Comodidad
         'tk', 'kbr', 'num', 'dtk', 'foc', 'du', 'mae', 'wsr', 'exl', 'exf', 'stg', 'ext', 'hid', 'lng', 'md'
     )
@@ -4352,6 +4379,7 @@ $Conflictos = @(
     @('Gaming|ms', 'Gaming|vpf', 'Mouse competitivo deja la velocidad fija en 10 y la otra la ajusta sola segun la resolucion: se pisan.', 'C'),
     @('Gaming|nb', 'Gaming|idle', 'Una prioriza la bateria y la otra impide que los nucleos duerman, tambien a bateria.', 'C'),
     @('Gaming|nb', 'Gaming|tr', 'Una prioriza la bateria y la otra deja el reloj de Windows en 0.5 ms, lo que gasta mas bateria.', 'C'),
+    @('Gaming|nb', 'Gaming|dyt', 'Una prioriza la bateria y la otra no deja que el reloj de Windows descanse, lo que gasta mas bateria.', 'C'),
     @('Gaming|nb', 'Gaming|pw', 'Una prioriza la bateria y la otra usa el plan Alto rendimiento: objetivos opuestos.', 'C'),
     @('Gaming|nb', 'Gaming|wps', 'Una prioriza la bateria y la otra deja el WiFi sin ahorro de energia, tambien a bateria.', 'C')
 )
@@ -4424,8 +4452,8 @@ function Revisar-Conflictos([string]$nueva) {
         $tn = Titulo-De $pn $in
         $q += "`n`n" + [string]::Format((Con-Enie 'Son dos opciones distintas, no dos versiones de la misma. Si elegis "{0}", la otra se desmarca (si ya estaba aplicada, conviene restablecerla).'), $tn)
         # En los botones va el nombre de cada opcion ("la nueva / la que tenia" se entendia como version nueva o vieja de Brio)
-        $otra = $(if ($pares.Count -eq 1) { (Con-Enie 'Dejar:') + ' ' + (Titulo-De ($pares[0].B -split '\|')[0] ($pares[0].B -split '\|')[1]) } else { Con-Enie 'Dejar las que tenia' })
-        if (Confirmar ($Aviso + ' Opciones que no van juntas') $q ((Con-Enie 'Usar:') + ' ' + $tn) '#60A5FA' $otra) {
+        $otra = $(if ($pares.Count -eq 1) { (Con-Enie 'Mantener:') + ' ' + (Titulo-De ($pares[0].B -split '\|')[0] ($pares[0].B -split '\|')[1]) } else { Con-Enie 'Mantener las que tenia' })
+        if (Confirmar ($Aviso + ' Opciones que no van juntas') $q ((Con-Enie 'Elegir:') + ' ' + $tn) '#60A5FA' $otra) {
             foreach ($p in $pares) { if ($p.Ya) { [void]$script:ChoqueOk.Add($p.A + '>' + $p.B) } else { $p.Cb.IsChecked = $false } }
         } else {
             $pares[0].Ca.IsChecked = $false
@@ -4670,7 +4698,7 @@ function Elegir3([string]$titulo, [string]$mensaje, [string]$b1, [string]$b2) {
     $bc = Nuevo-Boton 'Cancelar'; $bc.IsCancel = $true
     $bb = Nuevo-Boton $b2; $bb.Add_Click({ $ww = [Windows.Window]::GetWindow($this); $ww.Tag.Op = 2; $ww.DialogResult = $true })
     $ba = Nuevo-Boton $b1 '#60A5FA'; $ba.IsDefault = $true; $ba.Add_Click({ $ww = [Windows.Window]::GetWindow($this); $ww.Tag.Op = 1; $ww.DialogResult = $true })
-    $sp.Children.Add((Fila-Botones @($bc) @($bb, $ba))) | Out-Null
+    $sp.Children.Add((Fila-Botones @($bc) @($bb, $ba) 450)) | Out-Null
     $w.Content.Child = $sp
     [void]$w.ShowDialog()
     return [int]$w.Tag.Op
@@ -9643,8 +9671,9 @@ function Terminar-Corrida {
     } else { Refrescar-Estado $alTerminar $false $claves }
 }
 
+# Ya traducido: el nombre suele ir adentro de un texto mas largo, y ahi la traduccion por pedazos no lo encuentra
 function Titulo-De([string]$p, [string]$id) {
-    return (@($Opciones[$p] | Where-Object { $_.Id -eq $id })[0]).Titulo
+    return (Con-Enie (@($Opciones[$p] | Where-Object { $_.Id -eq $id })[0]).Titulo)
 }
 
 # ------------------------------------------------------------
