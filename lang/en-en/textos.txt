@@ -6285,9 +6285,6 @@ en: the taskbar, Start, search and File Explorer
 es: tus carpetas. Si usas RustyFiles, se las deja a el.
 en: your folders. If you use RustyFiles, it leaves them to it.
 
-es: Win-lite trae su propio buscador, asi que Windows deja de leer el disco para armar su indice. El de Win-lite busca en Escritorio, Documentos, Descargas, Imagenes, Videos y Musica. Si usas Outlook clasico, dejala prendida: busca tus correos con ese indice.
-en: Win-lite has its own search, so Windows stops reading the disk to build its index. Win-lite searches Desktop, Documents, Downloads, Pictures, Videos and Music. If you use classic Outlook, leave it on: it searches your mail with that index.
-
 es: RustCord no es oficial: si deja de andar, te quedas sin Discord
 en: RustCord isn't official: if it stops working, you're left without Discord
 
@@ -6473,9 +6470,6 @@ en: Do you want to turn off the original Windows Explorer?
 
 es: No se desactiva del todo, porque tambien dibuja la barra de tareas, el Inicio y el escritorio: queda gastando lo minimo, ya que no lo vas a usar mas. Lo deshaces en Interfaz, con "Explorador de Windows al minimo".
 en: It isn't fully disabled, because it also draws the taskbar, Start and the desktop: it's left using the minimum, since you won't use it anymore. You can undo it in Interface, with "Windows Explorer at the minimum".
-
-es: Apagar la busqueda de archivos de Windows (Windows Search)?
-en: Turn off Windows file search (Windows Search)?
 
 es: Dejar el buscador del Inicio en lo basico?
 en: Leave Start search with just the basics?
