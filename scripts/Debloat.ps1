@@ -733,7 +733,7 @@ $InicioDejar = @(
 )
 # Los programas de la Suite Optimizada: los pusiste vos, asi que nunca se apagan ni salen en la lista de "Limpiar arranque".
 # Por el nombre o el .exe. Argus va con su .exe: hay otros programas que se llaman parecido (Argus Monitor).
-$InicioSuite = '(?i)(?<![a-z0-9])(thorium|spotube|shadetube|spotifast|aeri|ytm-rs|rustcord|everything|flow\.?launcher|irfanview|i_view(32|64)|notepad3|argustask|argus(-launcher|-admin)?\.exe|dev\.argus\.taskmanager|rustyfiles|flameshot|sumatrapdf|vlc(?![a-z])|artcraft|craftlauncher|betterbird|onlyoffice|foobar2000)'
+$InicioSuite = '(?i)(?<![a-z0-9])(thorium|spotube|shadetube|spotifast|aeri|ytm-rs|rustcord|everything|flow\.?launcher|win-?lite|irfanview|i_view(32|64)|notepad3|argustask|argus(-launcher|-admin)?\.exe|dev\.argus\.taskmanager|rustyfiles|flameshot|sumatrapdf|vlc(?![a-z])|artcraft|craftlauncher|betterbird|onlyoffice|foobar2000)'
 $InicioArchivo = Join-Path $env:ProgramData 'Brio\inicio_apagado.txt'
 
 # 'HKCU:\...' o 'HKLM:\...' -> clave del registro (se crea si falta y $crear)
