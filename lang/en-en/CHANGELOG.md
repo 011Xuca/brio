@@ -2,6 +2,27 @@
 
 English changelog of **Brío** (the app shows the section of your version when the language is English).
 
+## v1.0.18
+
+### New
+- **Delete the account you are using.** In Tools, **Delete an account** now shows it too. It is deleted on restart. So you don't get locked out, you must have signed in before with another administrator account.
+- **Delete school or work accounts.** They didn't show in the list before. They are deleted along with their folder, and it warns you first.
+- **System Apps: what school and work PCs come with.** You can now remove **Company Portal, Classroom, GCompris, mBlock, mLink, ffDiaporama and its add-ons, Sway** and every version of **Teams** and **Copilot**, including the ones installed as programs. Any other Store app on your PC shows up too. All of this comes unchecked.
+- **Optimized Suite: OBS Studio Rust.** Records the screen and streams live, to start making content on a modest PC. It is a beta: it comes as optional and doesn't replace the OBS you already have.
+- **Optimized Suite: Rustify.** Music without an account or Premium, with your Spotify playlists if you sign in. It is a beta and not official from Spotify: it comes as optional, next to ShadeTube and Spotifast.
+- **Optimized Suite: the version of each program.** Each card says which version you have installed or which one will be installed.
+
+### Changes
+- **Edge was removed from System Apps.** The uninstaller it used failed on some PCs ("Please, enable UAC and try again"). The uninstallers in Recommended apps can do it. **Reinstall Microsoft Edge** is still in Tools.
+- **Install Google Chrome was removed.**
+
+### Fixed
+- **Delete an account didn't delete.** It only accepted "SI" in capitals: with "si" it canceled and the account vanished from the list, as if it had been deleted. If the account is still signed in, it is now deleted on restart.
+- **The Delete an account button stayed off** if the other accounts were school or work ones, or were disabled.
+- **Sign in without a password** now explains why it doesn't work with a school or work account, and what to do.
+- **Copilot wasn't removed.** If Windows doesn't allow it at first, Brío closes it and removes it another way, which also keeps it from reinstalling itself.
+- **OneDrive wasn't fully removed.** Explorer had its files open and the folder stayed. Brío now restarts Explorer and deletes what's left; if something is still in use, it is deleted when the PC restarts. It also removes its right-click menu and keeps it from installing for new users.
+
 ## v1.0.17
 
 ### New

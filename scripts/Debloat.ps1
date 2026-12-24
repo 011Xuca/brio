@@ -299,8 +299,18 @@ $Elegibles = @{
         (Elegible 'Microsoft.MicrosoftStickyNotes' 'Notas rapidas' 'Notas adhesivas en el escritorio. Si la quitas: perdes las notas que no esten sincronizadas.' $false -uso 'poco'),
         (Elegible 'Microsoft.WindowsAlarms' 'Reloj' 'Alarmas, temporizador y sesiones de concentracion. Si la quitas: te quedas sin las alarmas de Windows.' $false -uso 'poco'),
         (Elegible 'Microsoft.WindowsCamera' 'Camara' 'La app Camara de Windows. Si la quitas: las otras apps siguen usando la webcam, solo se va esta app.' $false -uso 'poco'),
-        (Elegible 'EDGE' 'Microsoft Edge' 'El navegador de Windows. Si la quitas: sin otro navegador te quedas sin uno. WebView2 se queda. Lo volves a instalar desde Herramientas.' $false $false $true -uso 'muchos'),
-        # No es un paquete Appx: se quita con su propio desinstalador (WEBVIEW2_REMOVE). Solo si lo tildas; quitar solo Edge lo conserva.
+        # Lo que suele venir en PCs de escuelas y trabajos (v1.0.18). Con "*" vale para la Store y para programas comunes; con "prg:", solo programas
+        (Elegible 'prg:Microsoft Copilot*' 'Copilot (programa)' 'El Copilot que se instala como programa y no desde la Store. Si lo quitas: lo seguis usando desde el navegador.' $false -uso 'poco'),
+        (Elegible 'prg:Teams Machine-Wide Installer' 'Instalador de Teams' 'Vuelve a poner el Teams viejo en cada usuario que entra. Si lo quitas: Teams deja de volver solo.' $false -uso 'empresa'),
+        (Elegible 'prg:Microsoft Teams*' 'Teams (programa)' 'El Teams clasico y sus agregados para Office. Si lo quitas: usas Teams desde el navegador o lo volves a bajar.' $false -uso 'cerrada'),
+        (Elegible 'Microsoft.CompanyPortal' 'Portal de empresa' 'Baja las apps que ofrece tu escuela o trabajo. Si la quitas: no las podes instalar desde ahi. La PC sigue administrada por ellos.' $false -uso 'empresa'),
+        (Elegible '*Classroom*' 'Classroom' 'Google Classroom u otro programa de aula. Si la quitas: entras a tus clases desde el navegador.' $false -uso 'poco'),
+        (Elegible '*GCompris*' 'GCompris' 'Juegos educativos para chicos. Si la quitas: la podes volver a bajar gratis de su pagina.' $false -uso 'poco'),
+        (Elegible '*mBlock*' 'mBlock' 'Para programar robots y placas con bloques. Si la quitas: la podes volver a bajar gratis de su pagina.' $false -uso 'poco'),
+        (Elegible 'prg:mLink*' 'mLink' 'Conecta los robots con mBlock en el navegador. Si lo quitas: mBlock web no ve tus placas.' $false -uso 'poco'),
+        (Elegible '*ffDiaporama*' 'ffDiaporama y sus agregados' 'Arma videos con tus fotos; su autor ya no lo actualiza. Si lo quitas: tus videos y fotos no se tocan.' $false -uso 'cerrada'),
+        (Elegible 'prg:Sway*' 'Sway (programa)' 'Sway instalado desde el navegador. Si lo quitas: lo seguis usando en su pagina.' $false -uso 'poco'),
+        # No es un paquete Appx: se quita con su propio desinstalador (WEBVIEW2_REMOVE). Solo si lo tildas.
         (Elegible 'WEBVIEW2' 'Microsoft Edge WebView2 Runtime' 'El motor web que usan Teams, Office, Widgets y muchas apps. Si la quitas: esas apps pueden fallar o no abrir.' $false $false $true -uso 'auto'),
         (Elegible 'Microsoft.BingSearch' 'Bing' 'Los resultados de internet en la busqueda de Windows. Si la quitas: la busqueda muestra solo lo de tu PC.' $false $false $true -uso 'auto'),
         (Elegible 'Microsoft.Getstarted' 'Primeros pasos' 'Consejos y la presentacion de Windows. Si la quitas: menos avisos, y no perdes nada importante.' $false $false $true -uso 'poco'),
@@ -309,6 +319,7 @@ $Elegibles = @{
         (Elegible 'MicrosoftWindows.CrossDevice' 'Cross-device experience' 'Usar el celular desde la PC y seguir en otro aparato lo que hacias. Si la quitas: se pierde eso.' $false $false $true -uso 'poco'),
         (Elegible 'MicrosoftWindows.Client.WebExperience' 'Widgets (Web Experience Pack)' 'El panel de Widgets, las noticias y el clima de la barra. Si la quitas: menos RAM, sin Widgets ni clima.' $false $false $true -uso 'muchos'),
         (Elegible 'Microsoft.Windows.Ai.Copilot.Provider' 'Proveedor de Copilot' 'La base de Copilot dentro de Windows. Si la quitas: menos IA de fondo y dejan de andar las funciones de Copilot.' $false $false $true -uso 'auto'),
+        (Elegible 'Microsoft.Copilot' 'Copilot' 'La app de Copilot, el asistente con IA de Microsoft. Si la quitas: lo seguis usando desde el navegador.' $false $false $true -uso 'poco'),
         (Elegible 'MicrosoftWindows.Client.CoPilot' 'Copilot (sistema)' 'El Copilot que viene dentro de Windows. Si la quitas: menos IA de fondo y te quedas sin ese Copilot.' $false $false $true -uso 'poco'),
         (Elegible 'Microsoft.Windows.NarratorQuickStart' 'Narrador (guia)' 'La guia de inicio del Narrador (lector de pantalla). Si la quitas: el Narrador sigue andando, sin la guia.' $false $false $true -uso 'poco'),
         (Elegible 'Microsoft.Windows.ParentalControls' 'Controles parentales' 'El panel viejo de control parental. Si la quitas: no podes usar ese panel.' $false $false $true -uso 'viejo'),
@@ -326,7 +337,7 @@ $Elegibles = @{
         (Elegible 'Microsoft.XboxGameCallableUI' 'Ventanas de juegos de Xbox' 'Los avisos de la Game Bar y de los juegos de Xbox. Si la quitas: no salen los avisos de inicio de sesion ni los logros.' $false $false $true -uso 'auto')
     )
     # No es una opcion: la explicacion y el uso de hoy de las apps basura ($AppsBasura), para la lista de "Apps del Sistema".
-    # Las que tambien estan en db (Bing, Primeros pasos, Cross-device) usan el texto de db.
+    # Las que tambien estan en db (Bing, Primeros pasos, Copilot, Cross-device) usan el texto de db.
     dbinfo = @(
         (Elegible 'Microsoft.BingNews' '' 'Las noticias de Microsoft (MSN). Si la quitas: las seguis viendo en internet.' -uso 'poco'),
         (Elegible 'Microsoft.BingWeather' '' 'El clima de Microsoft (MSN). Si la quitas: el clima sigue en internet y en los Widgets.' -uso 'poco'),
@@ -338,7 +349,7 @@ $Elegibles = @{
         (Elegible 'Microsoft.People' '' 'La app vieja de Contactos, que Microsoft paso a Outlook. Si la quitas: tus contactos siguen en tu cuenta.' -uso 'cerrada'),
         (Elegible 'Microsoft.MixedReality.Portal' '' 'Los visores de Realidad Mixta de Windows. Si la quitas: no andan esos visores.' -uso 'cerrada'),
         (Elegible 'Microsoft.SkypeApp' '' 'Skype, que Microsoft cerro en 2025. Si la quitas: no perdes nada, ya no funciona.' -uso 'cerrada'),
-        (Elegible 'Microsoft.Copilot' '' 'La app de Copilot, el asistente con IA de Microsoft. Si la quitas: lo seguis usando desde el navegador.' -uso 'poco'),
+        (Elegible 'MicrosoftTeams' '' 'El Teams personal que traia Windows 11 en la barra. Si la quitas: lo podes volver a bajar cuando lo necesites.' -uso 'cerrada'),
         (Elegible 'MSTeams' '' 'Teams, para videollamadas y chats de trabajo o estudio. Si la quitas: la podes volver a bajar cuando la necesites.' -uso 'muchos'),
         (Elegible 'Microsoft.PowerAutomateDesktop' '' 'Una herramienta para automatizar tareas en la PC. Si la quitas: no perdes nada si no armaste automatizaciones.' -uso 'poco'),
         (Elegible '*LinkedIn*' '' 'La app de LinkedIn. Si la quitas: la seguis usando desde el navegador.' -uso 'poco'),
@@ -571,22 +582,37 @@ public static extern bool CloseHandle(IntPtr handle);
 '@
 }
 
-function Bajar-Bin($url, $destino, $sha) {
-    try {
-        [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-        Invoke-WebRequest -Uri $url -OutFile $destino -UseBasicParsing -ErrorAction Stop
-        $h = (Get-FileHash -LiteralPath $destino -Algorithm SHA256).Hash.ToLower()
-        if ($h -ne $sha) { Remove-Item -LiteralPath $destino -Force -ErrorAction SilentlyContinue; return $false }
-        return $true
-    } catch { Remove-Item -LiteralPath $destino -Force -ErrorAction SilentlyContinue; return $false }
-}
 # Los nombres aceptan comodines (por ejemplo *LinkedIn*, porque el nombre del paquete cambia segun la version).
 # Lo que Windows marca como parte del sistema (NonRemovable) no se toca: borrarlo a la fuerza rompe el menu Inicio.
+# Las que empiezan con "*" o "prg:" se buscan tambien entre los programas comunes, y se quitan con su propio desinstalador (Suite.ps1, que carga DEBLOAT).
+function Quitar-Programas([string]$pat) {
+    $r = @{ Ok = 0; Mal = 0 }
+    foreach ($p in @(Suite-Instalados | Where-Object { ('prg:' + $_.Nombre) -like $pat })) {
+        if (@(Suite-Instalados | Where-Object { $_.Nombre -eq $p.Nombre }).Count -eq 0) { continue }   # se fue con uno anterior
+        $de = $(if ($p.Carpeta) { $p.Carpeta } elseif ($p.Quitar -match '^\s*"?([^"]+)\\[^\\"]+\.exe') { $Matches[1] } else { '' }).TrimEnd('\')
+        Cerrar-Desde $de
+        # Una pagina instalada como app se quita desde su navegador, que pregunta en una ventana
+        $web = (($p.Quitar + $p.Callado) -match '(?i)--uninstall-app-id')
+        $mal = Suite-Quitar @{ Nombre = $p.Nombre; Rx = ('^' + [regex]::Escape($p.Nombre) + '$'); Ar = $(if ($p.Quitar -match '(?i)\\Microsoft\\(Copilot|Edge)') { '--force-uninstall' } else { '/S' }); Ventana = $web }
+        if (-not $mal) { $r.Ok++; Log 'OK' ('verificado: programa desinstalado ' + $p.Nombre) }
+        elseif ($web) { $r.Ok++; Log 'INFO' ($p.Nombre + ': ' + $mal); Say ('  ' + $p.Nombre + ': confirmalo en la ventana que se abrio.') 'Yellow' }
+        else { $r.Mal++; Log 'FALLO' ('no se pudo desinstalar ' + $p.Nombre + ': ' + $mal); $global:XMal = $true }
+    }
+    return $r
+}
+# Cierra lo que corre desde una carpeta. Nunca con una carpeta raiz o de Windows: cerraria media PC
+function Cerrar-Desde([string]$dir) {
+    if (($dir -split '\\').Count -lt 3 -or $dir.StartsWith($env:WINDIR, [StringComparison]::OrdinalIgnoreCase)) { return }
+    foreach ($pr in @(Get-Process -ErrorAction SilentlyContinue)) { $pp = ''; try { $pp = [string]$pr.Path } catch { }; if ($pp.StartsWith($dir + '\', [StringComparison]::OrdinalIgnoreCase)) { try { Stop-Process -Id $pr.Id -Force -ErrorAction Stop } catch { } } }
+}
 function Quitar-Apps($lista) {
     $instaladas = @(Get-AppxPackage -AllUsers)
     $prov = @(Get-AppxProvisionedPackage -Online)
     $ok = 0; $mal = 0; $nada = 0
     foreach ($n in $lista) {
+        $pr = @{ Ok = 0; Mal = 0 }
+        if ($n -match '^(prg:|\*)') { $pr = Quitar-Programas $n; $ok += $pr.Ok; $mal += $pr.Mal }
+        if ($n -like 'prg:*') { if (($pr.Ok + $pr.Mal) -eq 0) { $nada++; Log 'OMITIDO' ($n + ' no estaba instalado') }; continue }
         $pk = @($instaladas | Where-Object { $_.Name -like $n })
         $pv = @($prov | Where-Object { $_.DisplayName -like $n })
         $fijas = @($pk | Where-Object { $_.NonRemovable })
@@ -594,13 +620,19 @@ function Quitar-Apps($lista) {
             Log 'OMITIDO' ($n + ' es parte de Windows: Windows no deja borrarla')
             $pk = @($pk | Where-Object { -not $_.NonRemovable })
         }
-        if ($pk.Count -eq 0 -and $pv.Count -eq 0) { $nada++; if ($fijas.Count -eq 0) { Log 'OMITIDO' ($n + ' no estaba instalada') }; continue }
+        if ($pk.Count -eq 0 -and $pv.Count -eq 0) { if (($pr.Ok + $pr.Mal) -gt 0) { continue }; $nada++; if ($fijas.Count -eq 0) { Log 'OMITIDO' ($n + ' no estaba instalada') }; continue }
         foreach ($p in $pk) { 
             try { Remove-AppxPackage -Package $p.PackageFullName -AllUsers -ErrorAction Stop | Out-Null } 
             catch { try { Remove-AppxPackage -Package $p.PackageFullName -ErrorAction Stop | Out-Null } catch { } } 
         }
         foreach ($p in $pv) { try { Remove-AppxProvisionedPackage -Online -PackageName $p.PackageName -ErrorAction Stop | Out-Null } catch { } }
-        $quedan = @(Get-AppxPackage -AllUsers -Name $n | Where-Object { -not $_.NonRemovable }).Count
+        # Si no se fue (Copilot: Windows la repone o esta abierta), se cierra y va por el camino de las protegidas, que ademas evita que vuelva
+        foreach ($p in @(Get-AppxPackage -AllUsers -Name $n | Where-Object { (-not $_.NonRemovable) -and (-not $_.IsFramework) } | Sort-Object Name -Unique)) {
+            if (Paquete-Critico $p.Name) { continue }
+            Cerrar-Desde ([string]$p.InstallLocation).TrimEnd('\')
+            [void](Quitar-Protegida $p.Name)
+        }
+        $quedan = @(Get-AppxPackage -AllUsers -Name $n | Where-Object { (-not $_.NonRemovable) -and (@($script:ReinicioApps) -notcontains $_.Name) }).Count
         if ($quedan -eq 0) { 
             $ok++; Log 'OK' ('quitada ' + $n) 
         } else { 
@@ -652,6 +684,62 @@ function Test-Blank($u) {
     return $false
 }
 
+# "SI", "si", "s" o con tilde: antes solo valia SI en mayusculas y un "si" cancelaba sin que se notara
+function Dijo-Si([string]$x) { return ($x.Trim() -match '^s([i\xED]?)$') }
+
+# Las otras cuentas locales de administrador que estan habilitadas y ya entraron alguna vez (tienen su carpeta). Para borrar la cuenta
+# que estas usando tiene que haber una: si no, nadie podria volver a entrar a la PC. Por ADSI: Get-LocalGroupMember falla si en el grupo
+# hay una cuenta de escuela o una que ya no existe.
+function Otros-Admin([string[]]$menos) {
+    $adm = @()
+    try {
+        $g = ([Security.Principal.SecurityIdentifier]'S-1-5-32-544').Translate([Security.Principal.NTAccount]).Value.Split('\')[-1]
+        foreach ($m in @(([ADSI]('WinNT://' + $env:COMPUTERNAME + '/' + $g + ',group')).Invoke('Members'))) {
+            $b = $m.GetType().InvokeMember('objectSid', 'GetProperty', $null, $m, $null)
+            $adm += (New-Object Security.Principal.SecurityIdentifier([byte[]]$b, 0)).Value
+        }
+    } catch { Log 'INFO' ('no se pudo leer el grupo de administradores: ' + $_.Exception.Message) }
+    $pf = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\'
+    return @(Get-LocalUser | Where-Object { $_.Enabled -and ($menos -notcontains $_.SID.Value) -and ($adm -contains $_.SID.Value) -and (Test-Path -LiteralPath ($pf + $_.SID.Value)) } | ForEach-Object { [string]$_.Name })
+}
+
+# Lo que corre al prender la PC, como SYSTEM y antes de que entre nadie: borra la cuenta y (si lo pediste) su carpeta, limpia lo que Windows
+# recuerda de ella y se borra a si mismo. Si algo queda, lo intenta de nuevo en el proximo arranque.
+function Codigo-BorrarCuenta([string]$sid, [bool]$conCarpeta, [string]$tarea) {
+    if ($sid -notmatch '^S-1-(5-21|12-1)-[\d-]+$') { throw 'esa cuenta no es de una persona' }
+    return (@'
+$ErrorActionPreference = 'SilentlyContinue'
+$sid = '__SID__'; $con = __CON__
+for ($i = 0; $i -lt 8; $i++) {
+    Get-LocalUser | Where-Object { $_.SID.Value -eq $sid } | Remove-LocalUser
+    if ($con) {
+        $p = Get-CimInstance Win32_UserProfile | Where-Object { $_.SID -eq $sid }
+        if ($p -and (-not $p.Special)) { $p | Remove-CimInstance }
+    }
+    $queda = @(Get-LocalUser | Where-Object { $_.SID.Value -eq $sid }).Count + $(if ($con) { @(Get-CimInstance Win32_UserProfile | Where-Object { $_.SID -eq $sid }).Count } else { 0 })
+    if ($queda -eq 0) { break }
+    Start-Sleep -Seconds 10
+}
+if ($queda -eq 0) {
+    $ids = 'HKLM:\SOFTWARE\Microsoft\IdentityStore'
+    Remove-Item -LiteralPath ($ids + '\Cache\' + $sid) -Recurse -Force
+    foreach ($k in @(Get-ChildItem -LiteralPath ($ids + '\LogonCache') -Recurse)) { if ($k.PSChildName -eq $sid) { Remove-Item -LiteralPath $k.PSPath -Recurse -Force } }
+    Unregister-ScheduledTask -TaskName '__TAREA__' -Confirm:$false
+}
+'@).Replace('__SID__', $sid).Replace('__CON__', $(if ($conCarpeta) { '$true' } else { '$false' })).Replace('__TAREA__', $tarea)
+}
+function Borrar-AlArrancar([string]$sid, [bool]$conCarpeta) {
+    try {
+        $tn = 'BrioBorrarCuenta_' + ($sid -split '-')[-1]
+        $cod = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes((Codigo-BorrarCuenta $sid $conCarpeta $tn)))
+        $ac = New-ScheduledTaskAction -Execute (Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe') -Argument ('-NoProfile -NonInteractive -WindowStyle Hidden -EncodedCommand ' + $cod)
+        $aj = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 15)
+        Register-ScheduledTask -TaskName $tn -Action $ac -Trigger (New-ScheduledTaskTrigger -AtStartup) -Settings $aj -User 'NT AUTHORITY\SYSTEM' -RunLevel Highest -Force -ErrorAction Stop | Out-Null
+        $script:Reinicio = $true
+        return $true
+    } catch { Log 'FALLO' ('no se pudo programar el borrado: ' + $_.Exception.Message); return $false }
+}
+
 function Quitar-Contrasena($name) {
     $k = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'
     $s = Read-Host '  Contrasena actual de tu cuenta (Enter si no tiene)' -AsSecureString
@@ -697,7 +785,7 @@ function Quitar-Contrasena($name) {
                 Log 'INFO' 'el nombre escrito no coincide con ninguna cuenta'
             } else {
                 $conf = Read-Host ('  Escribi SI para borrar la cuenta ' + $t.Name + ' (su carpeta de usuario no se borra)')
-                if ($conf -ceq 'SI') {
+                if (Dijo-Si $conf) {
                     try { Remove-LocalUser -Name $t.Name -ErrorAction Stop } catch { Log 'FALLO' ('Remove-LocalUser: ' + $_.Exception.Message); $global:XMal = $true }
                     if (-not (Get-LocalUser -Name $t.Name -ErrorAction SilentlyContinue)) { Log 'OK' ('cuenta borrada: ' + $t.Name) }
                     else { Log 'FALLO' ('la cuenta ' + $t.Name + ' sigue existiendo'); $global:XMal = $true }
@@ -733,7 +821,7 @@ $InicioDejar = @(
 )
 # Los programas de la Suite Optimizada: los pusiste vos, asi que nunca se apagan ni salen en la lista de "Limpiar arranque".
 # Por el nombre o el .exe. Argus va con su .exe: hay otros programas que se llaman parecido (Argus Monitor).
-$InicioSuite = '(?i)(?<![a-z0-9])(thorium|spotube|shadetube|spotifast|aeri|ytm-rs|rustcord|everything|flow\.?launcher|win-?lite|irfanview|i_view(32|64)|notepad3|argustask|argus(-launcher|-admin)?\.exe|dev\.argus\.taskmanager|rustyfiles|flameshot|sumatrapdf|vlc(?![a-z])|artcraft|craftlauncher|betterbird|onlyoffice|foobar2000)'
+$InicioSuite = '(?i)(?<![a-z0-9])(thorium|spotube|shadetube|spotifast|rustify|aeri|ytm-rs|rustcord|everything|flow\.?launcher|win-?lite|irfanview|i_view(32|64)|notepad3|argustask|argus(-launcher|-admin)?\.exe|dev\.argus\.taskmanager|rustyfiles|flameshot|sumatrapdf|vlc(?![a-z])|artcraft|craftlauncher|betterbird|onlyoffice|foobar2000|obs-studio-rust)'
 $InicioArchivo = Join-Path $env:ProgramData 'Brio\inicio_apagado.txt'
 
 # 'HKCU:\...' o 'HKLM:\...' -> clave del registro (se crea si falta y $crear)
@@ -1146,6 +1234,8 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
         $lu = Get-LocalUser -Name $name -ErrorAction SilentlyContinue
         if (-not $lu) {
             Log 'FALLO' ('no se encontro la cuenta local ' + $name)
+            Say '  Tu cuenta es de una escuela, un trabajo o un dominio: esa no puede entrar sin contrasena.' 'Yellow'
+            Say '  En Herramientas usa "Cuenta local sin Microsoft": crea una cuenta nueva que ya entra sin contrasena.' 'Yellow'
             $code = 1
         } else {
             $src = [string]$lu.PrincipalSource
@@ -1283,10 +1373,19 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
             $p = Get-CimInstance Win32_UserProfile | Where-Object { $_.SID -eq $sid } | Select-Object -First 1
             if (-not $p) { return $true }
             $lp = [string]$p.LocalPath
-            try { Remove-CimInstance -InputObject $p -ErrorAction Stop } catch { Log 'FALLO' ('no se pudo borrar el perfil: ' + $_.Exception.Message) }
+            try { Remove-CimInstance -InputObject $p -ErrorAction Stop } catch { Log 'INFO' ('no se pudo borrar el perfil: ' + $_.Exception.Message) }
             $quedaReg = [bool](Get-CimInstance Win32_UserProfile | Where-Object { $_.SID -eq $sid })
             $quedaDir = ($lp -and (Test-Path -LiteralPath $lp))
             return (-not ($quedaReg -or $quedaDir))
+        }
+
+        # Las carpetas de usuario de personas (sin las de servicios como SQL o IIS). S-1-12-1 = cuenta de escuela o trabajo
+        function Get-Perfiles { return @(Get-CimInstance Win32_UserProfile | Where-Object { (-not $_.Special) -and ($_.SID -match '^S-1-(5-21|12-1)-') }) }
+        function Al-Reiniciar($it, [bool]$con) {
+            if (-not (Borrar-AlArrancar $it.S $con)) { Say ('  No se pudo borrar ' + $it.N + '. El detalle esta en el log.') 'Red'; return $false }
+            Log 'OK' ('programado para el proximo arranque: borrar la cuenta ' + $it.N + $(if ($con) { ' con su carpeta' } else { '' }))
+            Say ('  Listo: ' + $it.N + ' se borra sola la proxima vez que prendas la PC, antes de que entre nadie. Reinicia para terminar.') 'Green'
+            return $true
         }
 
         $hecho = 0
@@ -1298,23 +1397,30 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
             $items = @()
             $locales = @(Get-LocalUser | ForEach-Object { $_.SID.Value })
             foreach ($u in @(Get-LocalUser | Where-Object { ($_.SID.Value -notmatch '-(500|501|503|504)$') -and ($proteger -notcontains $_.SID.Value) -and ($ocultar -notcontains $_.SID.Value) })) {
-                $items += [pscustomobject]@{ T = 'USER'; N = [string]$u.Name; S = $u.SID.Value; I = ('cuenta de Windows [' + $u.PrincipalSource + ']') }
+                $items += [pscustomobject]@{ T = 'USER'; N = [string]$u.Name; S = $u.SID.Value; I = ('cuenta de Windows [' + $u.PrincipalSource + ']'); Ab = $false }
             }
-            foreach ($p in @(Get-CimInstance Win32_UserProfile | Where-Object { (-not $_.Special) -and (-not $_.Loaded) -and ($proteger -notcontains $_.SID) -and ($locales -notcontains $_.SID) -and ($ocultar -notcontains $_.SID) })) {
-                $items += [pscustomobject]@{ T = 'PERFIL'; N = (Split-Path -Leaf ([string]$p.LocalPath)); S = [string]$p.SID; I = 'carpeta de usuario que quedo sin cuenta' }
+            $perf = @(Get-Perfiles)
+            foreach ($x in $items) { $x.Ab = (@($perf | Where-Object { ($_.SID -eq $x.S) -and $_.Loaded }).Count -gt 0) }
+            foreach ($p in @($perf | Where-Object { ($proteger -notcontains $_.SID) -and ($locales -notcontains $_.SID) -and ($ocultar -notcontains $_.SID) })) {
+                $items += [pscustomobject]@{ T = 'PERFIL'; N = (Split-Path -Leaf ([string]$p.LocalPath)); S = [string]$p.SID; I = $(if ($p.SID -like 'S-1-12-1-*') { 'cuenta de escuela o trabajo, con su carpeta' } else { 'cuenta de dominio, o carpeta de un usuario ya borrado' }); Ab = [bool]$p.Loaded }
             }
             foreach ($m in @(Get-Mails)) {
-                if ($ocultar -notcontains $m) { $items += [pscustomobject]@{ T = 'MAIL'; N = [string]$m; S = ''; I = 'cuenta de Microsoft vinculada a Configuracion y apps' } }
+                if ($ocultar -notcontains $m) { $items += [pscustomobject]@{ T = 'MAIL'; N = [string]$m; S = ''; I = 'cuenta de Microsoft vinculada a Configuracion y apps'; Ab = $false } }
+            }
+            # La que estas usando: Windows no la puede borrar con la sesion abierta, asi que se borra al prender la PC
+            $sidYo = $proteger[-1]
+            if ($ocultar -notcontains $sidYo) {
+                $nomYo = $sidYo; try { $nomYo = ([Security.Principal.SecurityIdentifier]$sidYo).Translate([Security.Principal.NTAccount]).Value.Split('\')[-1] } catch { }
+                $items += [pscustomobject]@{ T = 'YO'; N = [string]$nomYo; S = $sidYo; I = 'LA CUENTA QUE ESTAS USANDO AHORA (se borra al reiniciar)'; Ab = $true }
             }
 
             if ($items.Count -eq 0) {
-                if ($vistas -eq 0) { Say '  No hay otras cuentas para borrar en esta PC.' 'Yellow'; Log 'OK' 'ya estaba: no hay otras cuentas para borrar' }
                 $seguir = $false
             } else {
                 $vistas++
                 Say ''
-                Say '  Cuentas que se pueden borrar (tu cuenta actual no aparece; si ves tu propio correo, no lo elijas):'
-                for ($i = 0; $i -lt $items.Count; $i++) { Say ('   ' + ($i + 1) + ') ' + $items[$i].N + '  -  ' + $items[$i].I) }
+                Say '  Cuentas que se pueden borrar (si ves tu propio correo, no lo elijas):'
+                for ($i = 0; $i -lt $items.Count; $i++) { Say ('   ' + ($i + 1) + ') ' + $items[$i].N + '  -  ' + $items[$i].I + $(if ($items[$i].Ab -and ($items[$i].T -ne 'YO')) { ' (tiene la sesion abierta)' } else { '' })) }
                 $n = ([string](Read-Host '  Escribi el numero de la cuenta a borrar (Enter = terminar)')).Trim()
                 if (-not $n) {
                     $seguir = $false
@@ -1322,32 +1428,50 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
                     Say '  Numero invalido.' 'Yellow'
                 } else {
                     $it = $items[[int]$n - 1]
+                    if ($it.T -eq 'YO') {
+                        $quien = @(Otros-Admin @($sidYo))
+                        if ($quien.Count -eq 0) {
+                            Say '  No se puede: es la unica cuenta de administrador que ya se uso en esta PC, y te quedarias sin poder entrar.' 'Red'
+                            Say '  Crea otra en Herramientas ("Cuenta local sin Microsoft"), entra una vez con ella y volve a probar.' 'Yellow'
+                            Log 'OMITIDO' 'no se borra la cuenta en uso: no hay otra de administrador que ya haya entrado'
+                            $ocultar += $it.S; continue
+                        }
+                        Say ('  Despues de reiniciar vas a entrar con: ' + ($quien -join ', ') + '. Fijate que sepas su contrasena (si tiene).') 'Yellow'
+                    }
+                    if ($it.T -eq 'PERFIL') { Say '  OJO: se borra tambien su carpeta, con todos sus archivos (Escritorio, Documentos, Descargas).' 'Yellow' }
                     $c = Read-Host ('  Escribi SI para borrar ' + $it.N + ' (cualquier otra cosa cancela)')
-                    if ($c -cne 'SI') {
+                    if (-not (Dijo-Si $c)) {
                         Log 'INFO' ('borrado cancelado: ' + $it.N)
                         $ocultar += $(if ($it.T -eq 'MAIL') { $it.N } else { $it.S })
+                    } elseif (($it.T -eq 'YO') -or (($it.T -eq 'PERFIL') -and $it.Ab)) {
+                        # Con la sesion abierta Windows no deja: se hace en el proximo arranque. Una cuenta de escuela es su carpeta: va siempre
+                        $con = ($it.T -eq 'PERFIL') -or ($it.S -like 'S-1-12-1-*')
+                        if ($con -and ($it.T -eq 'YO')) { Say '  OJO: se borra tambien tu carpeta, con todos tus archivos (Escritorio, Documentos, Descargas).' 'Yellow'; $con = Dijo-Si (Read-Host '  Ya copiaste lo que querias guardar? Escribi SI (Enter = cancelar)'); if (-not $con) { Log 'INFO' ('borrado cancelado: ' + $it.N); $ocultar += $it.S; continue } }
+                        elseif ($it.T -eq 'YO') { $con = Dijo-Si (Read-Host '  Borrar tambien tu carpeta de usuario con todos tus archivos? Escribi SI (Enter = conservarla)') }
+                        if (Al-Reiniciar $it $con) { $hecho++ } else { $fallo++ }
+                        $ocultar += $it.S
                     } elseif ($it.T -eq 'USER') {
                         $conArch = Read-Host '  Borrar tambien su carpeta de usuario con todos sus archivos? Escribi SI (Enter = conservarla)'
                         $err = ''
                         try { Remove-LocalUser -SID ([Security.Principal.SecurityIdentifier]$it.S) -ErrorAction Stop } catch { $err = $_.Exception.Message }
                         if (Get-LocalUser | Where-Object { $_.SID.Value -eq $it.S }) { & net user $it.N /delete 2>&1 | Out-Null }
                         if (Get-LocalUser | Where-Object { $_.SID.Value -eq $it.S }) {
-                            Log 'FALLO' ('la cuenta ' + $it.N + ' sigue existiendo. ' + $err)
-                            Say ('  No se pudo borrar ' + $it.N + '. Reinicia la PC y proba de nuevo (puede tener la sesion abierta).') 'Red'
-                            $fallo++
+                            Log 'INFO' ('la cuenta ' + $it.N + ' no se pudo borrar ahora. ' + $err)
+                            if (Al-Reiniciar $it (Dijo-Si $conArch)) { $hecho++ } else { $fallo++ }
                             $ocultar += $it.S
                         } else {
                             Log 'OK' ('verificado: cuenta borrada ' + $it.N)
                             Say ('  Cuenta borrada: ' + $it.N) 'Green'
                             $hecho++
-                            if ($conArch -ceq 'SI') {
+                            if (Dijo-Si $conArch) {
                                 if (Borrar-Perfil $it.S) { Log 'OK' ('verificado: carpeta de usuario borrada de ' + $it.N) }
-                                else { Log 'FALLO' ('la carpeta de usuario de ' + $it.N + ' no se pudo borrar'); Say '  La carpeta de usuario no se pudo borrar del todo (reinicia y proba de nuevo).' 'Red'; $fallo++ }
-                            } else { $ocultar += $it.S }
+                                elseif (-not (Al-Reiniciar $it $true)) { $fallo++ }
+                            }
+                            $ocultar += $it.S
                         }
                     } elseif ($it.T -eq 'PERFIL') {
                         if (Borrar-Perfil $it.S) { Log 'OK' ('verificado: perfil borrado ' + $it.N); Say ('  Perfil borrado: ' + $it.N) 'Green'; $hecho++ }
-                        else { Log 'FALLO' ('el perfil ' + $it.N + ' sigue existiendo'); Say '  No se pudo borrar. Reinicia la PC y proba de nuevo.' 'Red'; $fallo++; $ocultar += $it.S }
+                        else { if (Al-Reiniciar $it $true) { $hecho++ } else { $fallo++ }; $ocultar += $it.S }
                     } else {
                         Borrar-Mail $it.N
                         if (@(Get-Mails) -contains $it.N) {
@@ -1356,7 +1480,7 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
                             Say '  se cierra la sesion en apps como Teams, Office, Xbox y la Microsoft Store, y la tuya se vuelve a pedir una vez.' 'Yellow'
                             Say '  Despues entra de nuevo en la app de Xbox y en la Store, o Game Pass y Minecraft no van a abrir.' 'Yellow'
                             $t = Read-Host '  Escribi SI para limpiar todo el cache de cuentas (Enter = no)'
-                            if ($t -ceq 'SI') {
+                            if (Dijo-Si $t) {
                                 Stop-Process -Name 'Microsoft.AAD.BrokerPlugin' -Force
                                 foreach ($fd in $tbf) { Get-ChildItem -LiteralPath $fd -File | Remove-Item -Force }
                                 foreach ($rk in $tbk) { Get-ChildItem $rk | Remove-Item -Recurse -Force }
@@ -1576,7 +1700,7 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
         # Lo que la persona dijo que usa al aplicar un perfil (XKEEP_db): no se borra
         $keepDb = @(([string]$env:XKEEP_db) -split "`t" | Where-Object { $_ })
         $quiereOd = (($null -eq $selDb) -or ($selDb -contains 'OneDrive')) -and ($keepDb -notcontains 'OneDrive')
-        Stop-Process -Name "ms-teams", "msteams" -Force -ErrorAction SilentlyContinue
+        Stop-Process -Name "ms-teams", "msteams", "Teams" -Force -ErrorAction SilentlyContinue
         if ($quiereOd) { Stop-Process -Name 'OneDrive' -Force -ErrorAction SilentlyContinue }
         Esperar-Cierre 'OneDrive', 'ms-teams', 'msteams' 2000
         # El programa es OneDrive.exe. OneDrive.App.exe (la ventana nueva de OneDrive) a veces queda despues de desinstalarlo:
@@ -1726,21 +1850,24 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
             $pkOd = @(Get-AppxPackage -AllUsers -Name 'Microsoft.OneDriveSync' -ErrorAction SilentlyContinue)
             if ($pkOd.Count -gt 0) {
                 [void](Quitar-Protegida 'Microsoft.OneDriveSync')
+                # Aprovisionado: Windows lo vuelve a poner en cada usuario nuevo
+                foreach ($pv in @(Get-AppxProvisionedPackage -Online -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -eq 'Microsoft.OneDriveSync' })) { try { Remove-AppxProvisionedPackage -Online -PackageName $pv.PackageName -ErrorAction Stop | Out-Null } catch { } }
                 if (@(Get-AppxPackage -AllUsers -Name 'Microsoft.OneDriveSync' -ErrorAction SilentlyContinue).Count -eq 0) { $odRestosHechos++ } else { $odRestosQuedan += 'paquete Microsoft.OneDriveSync (se termina al reiniciar)' }
             }
             $raizUsr = $(if ($env:OneDrive) { ([string]$env:OneDrive).TrimEnd('\') } else { '' })
             # Si algo de OneDrive sigue abierto (por ejemplo OneDrive.App), se cierra antes de borrar sus carpetas
             & $pararOd
-            foreach ($dr in @((Join-Path $env:LOCALAPPDATA 'Microsoft\OneDrive'), (Join-Path $env:LOCALAPPDATA 'OneDrive'), (Join-Path $env:ProgramData 'Microsoft OneDrive'), (Join-Path $env:APPDATA 'Microsoft\OneDrive'), ($env:SystemDrive + '\OneDriveTemp'))) {
+            $odEnUso = @()
+            foreach ($dr in @(($env:LOCALAPPDATA + '\Microsoft\OneDrive'), ($env:LOCALAPPDATA + '\OneDrive'), ($env:ProgramData + '\Microsoft OneDrive'), ($env:APPDATA + '\Microsoft\OneDrive'), ($env:ProgramFiles + '\Microsoft OneDrive'), (${env:ProgramFiles(x86)} + '\Microsoft OneDrive'), ($env:SystemDrive + '\OneDriveTemp'))) {
                 if (-not (Test-Path -LiteralPath $dr)) { continue }
                 $itd = Get-Item -LiteralPath $dr -Force -ErrorAction SilentlyContinue
                 $enUsr = ($raizUsr -and (($dr.TrimEnd('\') + '\').StartsWith($raizUsr + '\', [StringComparison]::OrdinalIgnoreCase)))
-                $conLinks = @(Get-ChildItem -LiteralPath $dr -Recurse -Force -Attributes ReparsePoint -ErrorAction SilentlyContinue).Count
-                if (($itd.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $enUsr -or ($conLinks -gt 0)) {
+                # Un enlace adentro no molesta: rd borra el enlace, no lo que hay del otro lado
+                if (($itd.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $enUsr) {
                     Log 'INFO' ('resto de OneDrive no se borra (es un acceso directo o esta junto a tus archivos): ' + $dr); $odRestosQuedan += $dr; continue
                 }
                 & cmd.exe /c ('rd /s /q "' + $dr + '"') 2>&1 | Out-Null
-                if (Test-Path -LiteralPath $dr) { $odRestosQuedan += $dr; Res $false ('resto de OneDrive en uso: ' + $dr) } else { $odRestosHechos++; Res $true ('resto de OneDrive borrado: ' + $dr) }
+                if (Test-Path -LiteralPath $dr) { $odEnUso += $dr; Log 'INFO' ('resto de OneDrive en uso, se prueba de nuevo al final: ' + $dr) } else { $odRestosHechos++; Res $true ('resto de OneDrive borrado: ' + $dr) }
             }
             # El desinstalador a veces cambia tus carpetas de lugar: si alguna quedo adentro de OneDrive con archivos, se mueve; si apunta a un lugar vacio, vuelve al normal
             $odCambio = $false
@@ -1785,7 +1912,28 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
                 $ex = $(if ([string]$sv.PathName -match '^\s*"([^"]+)"') { $Matches[1] } else { ([string]$sv.PathName -replace '(?i)(\.exe).*$', '$1') })
                 if (-not (Test-Path -LiteralPath $ex)) { & sc.exe delete $sv.Name 2>&1 | Out-Null; $odRestosHechos++; Log 'OK' ('servicio de OneDrive borrado: ' + $sv.Name) }
             }
-            if ($odCambio) { Od-Avisar-Shell }
+            # Su menu del clic derecho y sus enlaces odopen:
+            foreach ($cl in '*', 'Directory', 'Directory\Background', 'lnkfile') { $cl = 'HKCR\' + $cl + '\shellex\ContextMenuHandlers\ FileSyncEx'; if (Reg-Existe $cl) { Reg-DelClave $cl } }
+            if (Reg-Existe 'HKCR\odopen') { Proto-Del 'odopen' }
+            # El usuario "Default" es el molde de los nuevos: en Windows 10 tiene la orden de instalar OneDrive la primera vez que entran
+            $hvDef = $env:SystemDrive + '\Users\Default\NTUSER.DAT'
+            if (Test-Path -LiteralPath $hvDef) {
+                & reg.exe load 'HKU\BrioDefault' $hvDef 2>&1 | Out-Null
+                if ($LASTEXITCODE -eq 0) {
+                    & reg.exe query 'HKU\BrioDefault\Software\Microsoft\Windows\CurrentVersion\Run' /v OneDriveSetup 2>&1 | Out-Null
+                    if ($LASTEXITCODE -eq 0) { & reg.exe delete 'HKU\BrioDefault\Software\Microsoft\Windows\CurrentVersion\Run' /v OneDriveSetup /f 2>&1 | Out-Null; $odRestosHechos++; Res ($LASTEXITCODE -eq 0) 'OneDrive ya no se instala en los usuarios nuevos' }
+                    & reg.exe unload 'HKU\BrioDefault' 2>&1 | Out-Null
+                }
+            }
+            # El Explorador tiene cargadas las DLL de OneDrive. Con sus claves ya borradas, al reiniciarlo las suelta y la carpeta se puede borrar
+            if ($odCambio -or ($odEnUso.Count -gt 0)) { Od-Avisar-Shell }
+            if ($odEnUso.Count -gt 0) { & $pararOd }
+            foreach ($dr in $odEnUso) {
+                & cmd.exe /c ('rd /s /q "' + $dr + '"') 2>&1 | Out-Null
+                if (-not (Test-Path -LiteralPath $dr)) { $odRestosHechos++; Res $true ('resto de OneDrive borrado: ' + $dr) }
+                elseif (Borrar-AlReiniciar $dr) { $odRestosHechos++; $script:ReinicioApps = @($script:ReinicioApps | Where-Object { $_ }) + 'OneDrive'; Res $true ('resto de OneDrive en uso, se borra solo al reiniciar: ' + $dr) }
+                else { $odRestosQuedan += $dr; Res $false ('resto de OneDrive en uso: ' + $dr) }
+            }
             foreach ($lk in @((Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\OneDrive.lnk'), (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\OneDrive.lnk'))) {
                 if (Test-Path -LiteralPath $lk) { Remove-Item -LiteralPath $lk -Force -ErrorAction SilentlyContinue; if (Test-Path -LiteralPath $lk) { $odRestosQuedan += $lk } else { $odRestosHechos++; Res $true ('acceso de OneDrive quitado del menu Inicio: ' + $lk) } }
             }
@@ -1804,7 +1952,7 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
         $AppsBasura = @('Microsoft.BingNews', 'Microsoft.BingWeather', 'Microsoft.BingSearch',
                  'Microsoft.GetHelp', 'Microsoft.Getstarted', 'Microsoft.MicrosoftOfficeHub', 'Microsoft.MicrosoftSolitaireCollection',
                  'Microsoft.WindowsFeedbackHub', 'Clipchamp.Clipchamp', 'Microsoft.People', 'Microsoft.MixedReality.Portal',
-                 'Microsoft.SkypeApp', 'Microsoft.Copilot', 'MSTeams', 'Microsoft.PowerAutomateDesktop',
+                 'Microsoft.SkypeApp', 'Microsoft.Copilot', 'MSTeams', 'MicrosoftTeams', 'Microsoft.PowerAutomateDesktop',
                  '*LinkedIn*', 'Microsoft.Todos', 'MicrosoftCorporationII.MicrosoftFamily',
                  'SpotifyAB.SpotifyMusic', 'Microsoft.YourPhone', 'Microsoft.549981C3F5F10',
                  'Microsoft.OutlookForWindows', 'Microsoft.MSPaint', 'Microsoft.WindowsSoundRecorder',
@@ -1820,35 +1968,33 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
                  'king.com.CandyCrushSodaSaga', 'king.com.CandyCrushFriends', 'king.com.BubbleWitch3Saga', 'Duolingo-LearnLanguagesforFree',
                  'AdobeSystemsIncorporated.AdobePhotoshopExpress', 'PandoraMediaInc.29680B314EFC2')
         # <<< XUCA-APPS
-        # Con submenu: las apps elegidas (basura y extras); las protegidas y Edge van aparte
-        # Protegidas de verdad: Edge y las de la lista blanca que Windows tiene como no quitables ahora mismo (si se pueden quitar normal, van por el camino comun)
+        # Con submenu: las apps elegidas (basura y extras); las protegidas van aparte
+        # Protegidas de verdad: WebView2 y las de la lista blanca que Windows tiene como no quitables ahora mismo (si se pueden quitar normal, van por el camino comun)
         $fijasAhora = @(Get-AppxPackage -AllUsers | Where-Object { $_.NonRemovable } | ForEach-Object { $_.Name })
-        $protDb = @($Elegibles.db | Where-Object { $_.Prot -and ((@('EDGE', 'WEBVIEW2') -contains $_.Id) -or ($fijasAhora -contains $_.Id)) } | ForEach-Object { $_.Id })
+        $protDb = @($Elegibles.db | Where-Object { $_.Prot -and (($_.Id -eq 'WEBVIEW2') -or ($fijasAhora -contains $_.Id)) } | ForEach-Object { $_.Id })
         $lista = $(if ($null -eq $selDb) { $AppsBasura } else { @($selDb | Where-Object { ($_ -ne 'OneDrive') -and ($protDb -notcontains $_) }) })
         if ($keepDb.Count -gt 0) { $lista = @($lista | Where-Object { $n = $_; -not @($keepDb | Where-Object { $n -like ('*' + $_ + '*') }).Count }) }
-        $antes = @(Get-AppxPackage -AllUsers | Where-Object { -not $_.NonRemovable } | ForEach-Object { $_.Name })
+        . ([scriptblock]::Create([IO.File]::ReadAllText((Join-Path $script:XCarpeta 'Suite.ps1'))))
+        $antes = @(Get-AppxPackage -AllUsers | Where-Object { -not $_.NonRemovable } | ForEach-Object { $_.Name }) + @(Programas-Nombres)
         $global:tocadas = 0
         if (@($lista).Count -gt 0) { Quitar-Apps $lista }
         if ($odHabia -or ($odRestosHechos -gt 0)) { $global:tocadas++ }
         if ($null -ne $selDb) {
-            # WebView2 va al final: EDGE_REMOVE verifica que WebView2 siga instalado despues de quitar Edge
-            foreach ($p in @($selDb | Where-Object { $protDb -contains $_ } | Sort-Object { $_ -eq 'WEBVIEW2' })) {
-                if ($p -eq 'EDGE') { $global:tocadas++; Resps (Act 'EDGE_REMOVE'); Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate' 'Install{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}' 'REG_DWORD' '0' }
-                elseif ($p -eq 'WEBVIEW2') { $global:tocadas++; Resps (Act 'WEBVIEW2_REMOVE'); Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate' 'Install{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' 'REG_DWORD' '0' }
+            foreach ($p in @($selDb | Where-Object { $protDb -contains $_ })) {
+                if ($p -eq 'WEBVIEW2') { $global:tocadas++; Resps (Act 'WEBVIEW2_REMOVE'); Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate' 'Install{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' 'REG_DWORD' '0' }
                 elseif (Quitar-Protegida $p) { $global:tocadas++ }
             }
         }
         # Se anota lo que se borro, para que la app muestre el contador "5/13 borradas"
-        $despues = @(Get-AppxPackage -AllUsers | Where-Object { -not $_.NonRemovable } | ForEach-Object { $_.Name })
+        $despues = @(Get-AppxPackage -AllUsers | Where-Object { -not $_.NonRemovable } | ForEach-Object { $_.Name }) + @(Programas-Nombres)
         $borradas = @(foreach ($n in $lista) { $antes | Where-Object { ($_ -like $n) -and ($despues -notcontains $_) } })
         if ($quiereOd -and (-not $odProtege) -and ($odHabia -or ($odRestosHechos -gt 0)) -and ($odRestosQuedan.Count -eq 0) -and (@($odExes | Where-Object { Test-Path -LiteralPath $_ }).Count -eq 0)) { $borradas += 'OneDrive' }
         # Las protegidas que se quitaron (ya no figuran instaladas) tambien se anotan: la lista las muestra como Ya borrada
         $ahoraTodas = @(Get-AppxPackage -AllUsers | ForEach-Object { $_.Name })
         if ($null -ne $selDb) {
             foreach ($p in @($selDb | Where-Object { $protDb -contains $_ })) {
-                if (($p -eq 'EDGE') -and (-not (Test-Path -LiteralPath (${env:ProgramFiles(x86)} + '\Microsoft\Edge\Application\msedge.exe')))) { $borradas += 'EDGE' }
-                elseif ($p -eq 'WEBVIEW2') { if (-not (Test-Path -Path (${env:ProgramFiles(x86)} + '\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe'))) { $borradas += 'WEBVIEW2' } }
-                elseif (($p -ne 'EDGE') -and ($ahoraTodas -notcontains $p)) { $borradas += $p }
+                if ($p -eq 'WEBVIEW2') { if (-not (Test-Path -Path (${env:ProgramFiles(x86)} + '\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe'))) { $borradas += 'WEBVIEW2' } }
+                elseif ($ahoraTodas -notcontains $p) { $borradas += $p }
             }
         }
         # v1.0.16 (de tiny11): que el Outlook nuevo no vuelva solo. Windows Update lo instala con la tarea OutlookUpdate del Orquestador:
@@ -1938,99 +2084,6 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
             else { $mal++; Log 'FALLO' ('no se pudo activar ' + $f + ', quedo ' + $est); $code = 1 }
         }
         if ($mal -eq 0) { if ($hizo -gt 0) { $code = 0 } elseif ($hay -gt 0) { $code = 5 } else { $code = 2 } }
-    }
-
-    'EDGE_REMOVE' {
-        $hizo = $false
-        $edgeExe = ${env:ProgramFiles(x86)} + '\Microsoft\Edge\Application\msedge.exe'
-        $wvDir = ${env:ProgramFiles(x86)} + '\Microsoft\EdgeWebView\Application'
-        $wvKey = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
-        $hayEdge = Test-Path -LiteralPath $edgeExe
-        $hayWV = (Test-Path -LiteralPath $wvDir) -or (Test-Path -LiteralPath $wvKey)
-        $hayAppx = (@(Get-AppxPackage -AllUsers *microsoftedge*).Count -gt 0)
-        $wvCS = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\ClientState\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}'
-        $ebAntes = $null
-        try { $ebAntes = (Get-ItemProperty -LiteralPath $wvCS -ErrorAction Stop).EBWebView } catch { }
-
-        if ($hayEdge -or $hayAppx) {
-            Say '  Quitando Edge con el Edge.bat original (puede tardar unos minutos)...'
-            $full = [IO.File]::ReadAllText((Join-Path $script:XCarpeta 'Edge.txt'))
-            $pfx = '::EDGE' + 'BAT::'
-            $filas = New-Object System.Collections.Generic.List[string]
-            foreach ($ln in ($full -split "`r?`n")) {
-                if ($ln.StartsWith($pfx, [StringComparison]::Ordinal)) { $filas.Add($ln.Substring($pfx.Length)) }
-            }
-            if ($filas.Count -lt 100) {
-                Log 'FALLO' 'No se encontro el Edge.bat en scripts\Edge.txt'
-                $code = 1
-            } else {
-                # Archivos que el Edge.bat bajaba de GitHub: se bajan a %TEMP% y se verifica el SHA-256 (si no coincide, lo baja el Edge.bat)
-                $binsTmp = @()
-                $arq = $env:PROCESSOR_ARCHITECTURE
-                if ($env:PROCESSOR_ARCHITEW6432) { $arq = $env:PROCESSOR_ARCHITEW6432 }
-                if ($arq -eq 'AMD64') {
-                    $d1 = Join-Path $env:TEMP 'setup.x64.exe'
-                    $d2 = Join-Path $env:TEMP 'System.Data.SQLite.x64.dll'
-                    if (Bajar-Bin ('https://raw.githubusercontent.com/ShadowWhisperer/Remove-MS-Edge/main/_Source/setup.x64.exe') $d1 '0950336e0d633eb645e0cf66780d2102a182caa184264d4f62146fe229f636e7') { $binsTmp += $d1 }
-                    if (Bajar-Bin ('https://raw.githubusercontent.com/ShadowWhisperer/Remove-MS-Edge/main/_Source/System.Data.SQLite.x64.dll') $d2 '1b3742c5bd1b3051ae396c6e62d1037565ca0cbbedb35b460f7d10a70c30376f') { $binsTmp += $d2 }
-                    Log 'INFO' ('archivos del Edge.bat descargados y verificados: ' + $binsTmp.Count + ' de 2 (si falta alguno, el Edge.bat lo descarga)')
-                }
-                $edgeBat = Join-Path $env:TEMP 'brio_Edge.bat'
-                [IO.File]::WriteAllText($edgeBat, (($filas -join "`r`n") + "`r`n"), [Text.Encoding]::ASCII)
-                $pr = Start-Process -FilePath $env:ComSpec -ArgumentList ('/d /c ""' + $edgeBat + '" -auto <nul"') -Wait -PassThru -WindowStyle Hidden
-                Log 'INFO' ('el Edge.bat original termino con codigo ' + $pr.ExitCode)
-                $dbg = Join-Path $env:TEMP 'brio_Edge_dbg.log'
-                if ((Test-Path -LiteralPath $dbg) -and $script:XLog) {
-                    $dest = ($script:XLog -replace '\.txt$', '_edge.log')
-                    Copy-Item -LiteralPath $dbg -Destination $dest -Force
-                    Log 'INFO' ('detalle del Edge.bat guardado en ' + $dest)
-                }
-                Remove-Item -LiteralPath $edgeBat, $dbg -Force -ErrorAction SilentlyContinue
-                if ($binsTmp.Count -gt 0) { Remove-Item -LiteralPath $binsTmp -Force -ErrorAction SilentlyContinue }
-                $hizo = $true
-
-                if (Test-Path -LiteralPath $edgeExe) {
-                    Log 'FALLO' 'Edge sigue instalado: msedge.exe todavia existe'
-                    Say '  Edge sigue instalado, no se pudo borrar.' 'Red'
-                    $code = 1
-                } else {
-                    Log 'OK' 'verificado: Edge ya no esta instalado (msedge.exe no existe)'
-                    $code = 0
-                }
-                $quedan = @(Get-AppxPackage -AllUsers *microsoftedge*)
-                if ($quedan.Count -gt 0) { Log 'INFO' ('quedan paquetes appx de Edge: ' + (($quedan | ForEach-Object { $_.Name }) -join ', ')) }
-                if ($ebAntes) {
-                    $ebAhora = $null
-                    try { $ebAhora = (Get-ItemProperty -LiteralPath $wvCS -ErrorAction Stop).EBWebView } catch { }
-                    if ((-not $ebAhora) -and (Test-Path -LiteralPath $ebAntes)) {
-                        try {
-                            if (-not (Test-Path -LiteralPath $wvCS)) { New-Item -Path $wvCS -Force | Out-Null }
-                            New-ItemProperty -LiteralPath $wvCS -Name 'EBWebView' -Value $ebAntes -PropertyType String -Force | Out-Null
-                            Log 'INFO' 'se restauro el registro EBWebView de WebView2 (el Edge.bat lo habia borrado)'
-                        } catch { Log 'FALLO' ('no se pudo restaurar EBWebView: ' + $_.Exception.Message) }
-                    }
-                }
-                if ($hayWV) {
-                    if ((Test-Path -LiteralPath $wvDir) -or (Test-Path -LiteralPath $wvKey)) {
-                        Log 'OK' 'verificado: WebView2 Runtime sigue instalado'
-                    } else {
-                        Log 'FALLO' 'WebView2 Runtime ya no aparece instalado'
-                        Say '  WebView2 Runtime ya no aparece instalado: reinstalalo desde microsoft.com.' 'Red'
-                        $code = 1
-                    }
-                }
-            }
-        } else {
-            Log 'OK' 'Edge ya no estaba instalado'
-        }
-
-        Quitar-Apps @('Microsoft.BingSearch', 'Microsoft.BingNews', 'Microsoft.BingWeather', 'Microsoft.Getstarted')
-        if ($global:tocadas -gt 0) { $hizo = $true }
-        
-        if ((-not $hizo) -and ($code -eq 0 -or $code -eq $null)) {
-            Say '  Edge, Bing y Primeros pasos ya estaban quitados.' 'Yellow'
-            $code = 5
-        }
     }
 
     # WebView2 Runtime (instalacion del sistema): solo si lo tildaste en Apps del Sistema y confirmaste el aviso de apps protegidas.
@@ -2505,27 +2558,6 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
                 }
                 Say ('  Paginas abiertas: ' + $paginas.Count) 'Green'
             }
-        }
-    }
-
-    'CHROME_INSTALL' {
-        $rutas = @(($env:ProgramFiles + '\Google\Chrome\Application\chrome.exe'), (${env:ProgramFiles(x86)} + '\Google\Chrome\Application\chrome.exe'), ($env:LOCALAPPDATA + '\Google\Chrome\Application\chrome.exe'))
-        $chrome = $rutas | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-        if ($chrome) {
-            Log 'OK' ('Chrome ya estaba instalado en ' + $chrome)
-            Say '  Google Chrome ya estaba instalado.' 'Yellow'
-            $code = 5
-        } else {
-            if (Get-Command winget -ErrorAction SilentlyContinue) {
-                Say '  Instalando Google Chrome con winget...'
-                & winget install -e --id Google.Chrome --silent --accept-package-agreements --accept-source-agreements | Out-Null
-                Log 'INFO' ('winget install Google.Chrome termino con codigo ' + $LASTEXITCODE)
-            } else {
-                Log 'FALLO' 'winget no esta disponible en esta PC'
-            }
-            $chrome = $rutas | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
-            if ($chrome) { Log 'OK' ('verificado: Chrome instalado en ' + $chrome) }
-            else { Log 'FALLO' 'Chrome no quedo instalado'; $code = 1 }
         }
     }
 
@@ -5064,7 +5096,7 @@ $ListaOpciones = @(
     },
     @{
         # v1.0.16: "Quitar Edge y Bing" ya no es una opcion: repetia lo de "Apps del Sistema" (Edge, Bing y Primeros pasos) y de
-        # "bng" (la busqueda web). Queda solo su vuelta, para Herramientas > Volver a instalar Microsoft Edge (sin tarjeta, como "av").
+        # "bng" (la busqueda web). v1.0.18: tampoco esta en Apps del Sistema (lo hacen los desinstaladores de Apps recomendadas). Queda solo su vuelta, para Herramientas > Volver a instalar Microsoft Edge (sin tarjeta, como "av").
         Id = 'edge'; Seccion = 'APPS, NAVEGADORES E IA'
         Q = '- Desea volver a instalar Microsoft Edge? (Si lo quitaste con Apps del Sistema o con una version vieja de Brio)'
         Hace = 'saca el bloqueo que pone Brio para que Edge no vuelva solo y lo instala con winget.'
@@ -5074,25 +5106,6 @@ $ListaOpciones = @(
             Reg-Del 'HKLM\SOFTWARE\Policies\Microsoft\EdgeUpdate' 'Install{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}'
             Resps (Act 'EDGE_BACK')
             Opt-Fin 'Edge reinstalado.'
-        }
-    },
-    @{
-        Id = 'chr'; Seccion = 'APPS, NAVEGADORES E IA'
-        Q = '- Desea instalar Google Chrome?'
-        Hace = 'instala Google Chrome con winget.'
-        Favor = 'tenes navegador aunque hayas quitado Edge.'
-        Contra = 'ninguno.'
-        Saltar = {
-            # Si Chrome ya esta instalado no se pregunta
-            $rutas = @(($env:ProgramFiles + '\Google\Chrome\Application\chrome.exe'), (${env:ProgramFiles(x86)} + '\Google\Chrome\Application\chrome.exe'), ($env:LOCALAPPDATA + '\Google\Chrome\Application\chrome.exe'))
-            if (@($rutas | Where-Object { Test-Path -LiteralPath $_ }).Count -gt 0) { Log 'SALTADO' 'Instalar Chrome: ya esta instalado'; return $true }
-            return $false
-        }
-        S = {
-            Opt-Ini 'Instalar Chrome'
-            Say '  Revisando Chrome, un momento...'
-            Resps (Act 'CHROME_INSTALL')
-            Opt-Fin 'Google Chrome instalado'
         }
     },
     @{
@@ -5109,8 +5122,8 @@ $ListaOpciones = @(
     },
     @{
         Id = 'ms_acc'; Seccion = 'CUENTA'
-        Q = '- Desea borrar una cuenta de esta PC? (Elegis cual: usuario de Windows o cuenta de Microsoft vinculada; tu cuenta actual no se toca)'
-        Hace = 'te deja elegir otra cuenta de la PC y borrarla.'
+        Q = '- Desea borrar una cuenta de esta PC? (Elegis cual: usuario de Windows, de escuela o trabajo, o cuenta de Microsoft vinculada)'
+        Hace = 'te deja elegir una cuenta de la PC y borrarla.'
         Favor = 'limpia cuentas viejas que ya no usas.'
         Contra = 'si tambien borras su carpeta, se pierden sus archivos. Si hay que limpiar todo el cache de cuentas de Microsoft, se cierra la sesion de Xbox y de la Store.'
         Antes = {

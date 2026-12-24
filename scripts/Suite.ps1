@@ -3,7 +3,7 @@
 #  Programas livianos y gratis en vez de los de siempre. Los instala directo, sin abrir paginas:
 #   - casi todos con winget (el instalador de Microsoft), que elige solo la version para x86, x64 o ARM y compara cada descarga
 #     con su huella (SHA256) antes de abrirla;
-#   - los que no estan en winget (RustyFiles, ShadeTube, Spotifast, Aeri, RustCord y Win-lite) se bajan de su GitHub oficial y se instalan
+#   - los que no estan en winget (RustyFiles, ShadeTube, Spotifast, Rustify, Aeri, RustCord, Win-lite y OBS Studio Rust) se bajan de su GitHub oficial y se instalan
 #     solo si coincide la huella que publica GitHub (y, si el archivo viene firmado, si la firma es valida y de su autor).
 #  No borra NADA por su cuenta: solo lo que marcaste en la app (SUITE_QUITAR), y recien cuando su reemplazo quedo instalado.
 #  La app Brio.ps1 lo corre en un hilo aparte, con Comun.ps1 cargado, y lee estas lineas:
@@ -29,6 +29,11 @@ $SuiteApps = @(
     @{ Id = 'spotifast'; Nombre = 'Spotifast'; Icono = 0xE8D6; Op = $true; GitHub = 'crmne/spotifast'; Archivo = @{ x64 = '^spotifast-v[\d.]+-x86_64-pc-windows-msvc\.msi$'; arm64 = '^spotifast-v[\d.]+-aarch64-pc-windows-msvc\.msi$' }; Arq = @('x64', 'arm64'); Rx = '^Spotifast'
         Para = 'SOLO PARA LOS QUE TIENEN SPOTIFY PREMIUM: sin Premium no reproduce. Si lo pagas, es la mejor opcion: usa tu cuenta y tus playlists con mucha menos RAM que la app de Spotify. La primera vez te pide crear un Client ID gratis en la pagina de Spotify para desarrolladores (2 minutos).'; En = 'Spotify (con Premium)'
         Tipos = 'musica por internet, y los enlaces de Spotify.'
+        Quita = @($SuiteSpotify) }
+    # v1.0.18: es nuevo, sale sin firma y sus versiones llevan "-beta" en el nombre
+    @{ Id = 'rustify'; Nombre = 'Rustify'; Icono = 0xE8D6; Op = $true; GitHub = 'PabloSoage/Rustify'; Archivo = @{ x64 = '^Rustify-[\d.]+(-beta)?-windows-x86_64\.msi$' }; Arq = @('x64'); Rx = '^Rustify$'
+        Para = 'busca y escucha musica sin cuenta, y si entras con la tuya trae tus playlists de Spotify. No necesita Premium: el audio sale de YouTube Music o de otra fuente que elijas. OJO: es una beta y ocupa unos 190 MB. No es oficial de Spotify: entra con una cuenta que no te importe perder.'; En = 'Spotify gratis'
+        Tipos = 'musica por internet, y la que tengas en la PC.'
         Quita = @($SuiteSpotify) }
     @{ Id = 'aeri'; Nombre = 'Aeri'; Icono = 0xE8D6; Op = $true; GitHub = 'grapedjuice/ytm-rs'; Archivo = @{ x64 = '^aeri-setup-[\d.]+\.exe$'; arm64 = '^aeri-setup-[\d.]+-arm64\.exe$' }; Ar = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /CURRENTUSER'; Arq = @('x64', 'arm64'); Rx = '^(Aeri|ytm-rs)\b'
         Para = 'YouTube Music en un programa liviano, para los que ya tienen ahi sus playlists. Antes se llamaba ytm-rs. Usa unos 130 MB de RAM, contra unos 500 MB de una pestana del navegador (segun su autor).'; En = 'YouTube Music en el navegador'
@@ -64,6 +69,11 @@ $SuiteApps = @(
         Para = 'lector de PDF, ePub y comics que abre al instante y no deja nada corriendo de fondo.'; En = 'Adobe Acrobat Reader'
         Tipos = 'documentos: PDF, ePub, MOBI, CBZ, CBR, DjVu, XPS y CHM.'; Def = 'Elegilo en .pdf, .epub, .mobi, .cbz y .cbr.'
         Quita = @(@{ Id = 'acrobat'; Nombre = 'Adobe Acrobat Reader'; Rx = '^Adobe Acrobat'; Rec = 'borrar'; Tipos = 'PDF.'; Nota = 'SumatraPDF es para leer. Conservalo si editas o firmas PDF, o si pagas Acrobat Pro' }) }
+    # v1.0.18: en "Aplicaciones instaladas" figura con la version del OBS en que se basa (33.0.0), no con la suya (1.1.0)
+    @{ Id = 'obsrust'; Nombre = 'OBS Studio Rust'; Icono = 0xE714; Op = $true; GitHub = 'obs-rust/obs-studio'; Archivo = @{ x64 = '^OBS-Studio-Rust-[\d.]+-windows-x64\.msi$'; arm64 = '^OBS-Studio-Rust-[\d.]+-windows-arm64\.msi$' }; Firma = 'Zachary Vorhies'; Arq = @('x64', 'arm64'); Rx = '^OBS-Studio-Rust'
+        Para = 'graba la pantalla y transmite en vivo: sirve para empezar a hacer contenido con una PC justa. Es OBS Studio, que otro autor esta pasando de a poco a Rust. OJO: es una beta y no esta terminado. Hace una grabacion de prueba antes de usarlo para algo importante.'; En = 'OBS Studio'
+        Tipos = 'no abre archivos. Usa sus propios ajustes: puede convivir con OBS Studio.'
+        Quita = @(@{ Id = 'obs'; Nombre = 'OBS Studio'; Rx = '^OBS Studio$'; Ar = '/S'; Rec = 'conservar'; Tipos = 'grabaciones y transmisiones en vivo.'; Nota = 'es el original y esta terminado. Sus escenas no pasan solas al nuevo' }) }
     @{ Id = 'vlc'; Nombre = 'VLC'; Icono = 0xE714; Winget = 'VideoLAN.VLC'; Arq = @('x86', 'x64', 'arm64'); Rx = '^VLC media player'; Reg = '^VLC$'
         Para = 'reproduce cualquier video o audio sin instalar codecs.'; En = 'Reproductor multimedia y Peliculas y TV'
         Tipos = 'videos: MP4, MKV, AVI, MOV, WebM y WMV. Tambien musica.'; Def = 'Elegilo en .mp4, .mkv, .avi, .mov, .webm y .wmv. Para la musica alcanza con foobar2000.'
@@ -99,6 +109,7 @@ $SuiteCompresores = @(
 )
 
 # Programas instalados, como en Configuracion > Aplicaciones (los de 64 bits, los de 32 y los de tu usuario)
+# >>> XUCA-PROGRAMAS-PC (la app copia esta funcion para la lectura de fondo)
 function Suite-Instalados {
     $r = @()
     foreach ($b in @(@('LocalMachine', 'Registry64'), @('LocalMachine', 'Registry32'), @('CurrentUser', 'Default'))) {
@@ -112,7 +123,7 @@ function Suite-Instalados {
                 if (-not $s) { continue }
                 $d = [string]$s.GetValue('DisplayName')
                 if ($d -and ([int]$s.GetValue('SystemComponent', 0) -ne 1)) {
-                    $r += [pscustomobject]@{ Nombre = $d.Trim(); Clave = $n; Donde = $b; Quitar = [string]$s.GetValue('UninstallString'); Callado = [string]$s.GetValue('QuietUninstallString'); Msi = ([int]$s.GetValue('WindowsInstaller', 0) -eq 1); Icono = [string]$s.GetValue('DisplayIcon'); Carpeta = [string]$s.GetValue('InstallLocation') }
+                    $r += [pscustomobject]@{ Nombre = $d.Trim(); Clave = $n; Donde = $b; Quitar = [string]$s.GetValue('UninstallString'); Callado = [string]$s.GetValue('QuietUninstallString'); Msi = ([int]$s.GetValue('WindowsInstaller', 0) -eq 1); Icono = [string]$s.GetValue('DisplayIcon'); Carpeta = [string]$s.GetValue('InstallLocation'); Version = [string]$s.GetValue('DisplayVersion') }
                 }
                 $s.Dispose()
             }
@@ -120,6 +131,9 @@ function Suite-Instalados {
     }
     return $r
 }
+# Los programas comunes van en la lista de "Apps del Sistema" junto con las de la Store, como "prg:<nombre>"
+function Programas-Nombres { return @(Suite-Instalados | ForEach-Object { 'prg:' + $_.Nombre } | Select-Object -Unique) }
+# <<< XUCA-PROGRAMAS-PC
 
 # x86, x64 o arm64: el Windows, no este proceso
 function Suite-Arq {
@@ -221,11 +235,28 @@ function Suite-BajarGitHub($a, [string]$arq) {
         if ((Get-FileHash -LiteralPath $f -Algorithm SHA256).Hash -ne $huella) { throw 'la huella (SHA256) no coincide: no se instala' }
         $fi = Get-AuthenticodeSignature -LiteralPath $f
         # RustyFiles hasta la 1.2.2 sale sin firma (su autor la anuncia en rustyfiles.com/code-signing): con firma, tiene que ser la suya.
-        # Los demas todavia no firman: si un dia lo hacen, la firma tiene que ser valida
+        # OBS Studio Rust firma su autor. Los demas todavia no firman: si un dia lo hacen, la firma tiene que ser valida
         if ($fi.Status -eq 'NotSigned') { Log 'INFO' ($a.Nombre + ': el instalador viene sin firma digital; la huella coincide con la de GitHub') }
         elseif (($fi.Status -ne 'Valid') -or ([string]$fi.SignerCertificate.Subject -notlike ('*' + $a.Firma + '*'))) { throw 'la firma digital no es la de su autor: no se instala' }
     } catch { Remove-Item -LiteralPath $f -Force -ErrorAction SilentlyContinue; throw }
     return $f
+}
+
+# La ultima version publicada, para mostrarla en la tarjeta ('' si no se pudo saber). En GitHub sale de la direccion a la que lleva
+# "latest": no gasta el limite de la API. $winget = la ruta de winget o ''
+function Suite-Ultima($a, [string]$arq, [string]$winget) {
+    try {
+        if ($a.GitHub) {
+            $t = (Invoke-WebRequest -Uri ('https://github.com/' + $a.GitHub + '/releases/latest') -Method Head -UserAgent 'Brio' -UseBasicParsing -TimeoutSec 15 -ErrorAction Stop).BaseResponse.ResponseUri.AbsolutePath
+            return [regex]::Match(($t -split '/')[-1], '\d+(\.\d+)+\S*').Value
+        }
+        if (-not $winget) { return '' }
+        $id = $(if ($a.Id -eq 'thorium') { Suite-IdThorium $arq } else { $a.Winget })
+        $r = Suite-Correr $winget ('show -e --id ' + $id + ' --source winget --accept-source-agreements --disable-interactivity') 60
+        # "Version:" en ingles, "Versi\xF3n:" en castellano
+        if ($r.Codigo -eq 0) { return [regex]::Match($r.Texto, '(?m)^Versi\S+:\s*(\S+)').Groups[1].Value }
+    } catch { }
+    return ''
 }
 
 # Codigos de winget que importan, en palabras

@@ -135,7 +135,6 @@ $ArchivosUpd = @(
     [pscustomobject]@{ Nombre = 'CHANGELOG.md'; Local = (Join-Path $Root 'CHANGELOG.md'); Remoto = 'CHANGELOG.md'; Opc = $true },
     [pscustomobject]@{ Nombre = 'LEEME.txt'; Local = (Join-Path $Root 'LEEME.txt'); Remoto = 'LEEME.txt'; Opc = $true },
     [pscustomobject]@{ Nombre = 'Debloat.ps1'; Local = $Rutas.Debloat; Remoto = 'scripts/Debloat.ps1' },
-    [pscustomobject]@{ Nombre = 'Edge.txt'; Local = (Join-Path $Scripts 'Edge.txt'); Remoto = 'scripts/Edge.txt' },
     [pscustomobject]@{ Nombre = 'Gaming.ps1'; Local = $Rutas.Gaming; Remoto = 'scripts/Gaming.ps1' },
     [pscustomobject]@{ Nombre = 'Comun.ps1'; Local = $Rutas.Comun; Remoto = 'scripts/Comun.ps1' },
     [pscustomobject]@{ Nombre = 'Limpieza.ps1'; Local = $Rutas.Limpieza; Remoto = 'scripts/Limpieza.ps1' },
@@ -889,7 +888,7 @@ function Appx-PendienteQuitar($p) {
 function Od-Restos($inst) {
     $r = @()
     if (@($inst) -contains 'Microsoft.OneDriveSync') { $r += 'paquete' }
-    foreach ($p in @((Join-Path $env:LOCALAPPDATA 'Microsoft\OneDrive'), (Join-Path $env:ProgramData 'Microsoft OneDrive'), (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\OneDrive.lnk'), (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\OneDrive.lnk'))) { if (Test-Path -LiteralPath $p) { $r += $p } }
+    foreach ($p in @((Join-Path $env:LOCALAPPDATA 'Microsoft\OneDrive'), (Join-Path $env:ProgramData 'Microsoft OneDrive'), ($env:ProgramFiles + '\Microsoft OneDrive'), (${env:ProgramFiles(x86)} + '\Microsoft OneDrive'), (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\OneDrive.lnk'), (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs\OneDrive.lnk'))) { if (Test-Path -LiteralPath $p) { $r += $p } }
     foreach ($k in @(Get-ChildItem -LiteralPath 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Desktop\NameSpace' -ErrorAction SilentlyContinue)) { if ([string]$k.GetValue('') -like 'OneDrive*') { $r += 'explorador'; break } }
     # La carpeta OneDrive, salvo que hayas elegido dejarla (od_dejar.txt lo escribe Debloat.ps1)
     if (-not (Test-Path -LiteralPath (Join-Path $env:ProgramData 'Brio\od_dejar.txt'))) {
@@ -902,17 +901,19 @@ function Apps-Estado($basura, $inst, $fijas, $extras, $protOk, $pend) {
     # UNA sola fuente para la lista de "Apps del Sistema" y para su contador. La verdad es lo instalado (Get-AppxPackage):
     # 'pendiente' = sigue instalada y se puede quitar; 'borrada' = ya no esta y la app anoto que la borro (apps_borradas.txt);
     # 'reinicio' = Windows ya la marco para quitar y termina al reiniciar (cuenta como borrada, no se ofrece de nuevo).
+    # Un comodin de programas (GCompris, mBlock...) solo aparece si esta o si lo borro Brio: no todos los tuvieron.
     # Lo protegido solo cuenta si esta en la lista blanca ($protOk); lo que nunca vino, es parte fija de Windows o se borro por otro medio sin quedar anotado, no se cuenta ni se muestra.
     $reg = @(); $arch = Join-Path $env:ProgramData 'Brio\apps_borradas.txt'
     if (Test-Path -LiteralPath $arch) { $reg = @(Get-Content -LiteralPath $arch -ErrorAction SilentlyContinue | Where-Object { $_ }) }
     $r = @()
-    $pats = @($basura) + @($extras | Where-Object { (@('OneDrive', 'EDGE', 'WEBVIEW2') -notcontains $_) -and ($basura -notcontains $_) })
+    $pats = @($basura) + @($extras | Where-Object { (@('OneDrive', 'WEBVIEW2') -notcontains $_) -and ($basura -notcontains $_) })
     foreach ($n in $pats) {
         $esta = @($inst | Where-Object { ($_ -like $n) -and (($fijas -notcontains $_) -or ($protOk -contains $n)) }).Count -gt 0
         if ($esta -and (@($inst | Where-Object { ($_ -like $n) -and ($pend -contains $_) }).Count -gt 0)) { $r += @{ Id = $n; Estado = 'reinicio' } }
         elseif ($esta) { $r += @{ Id = $n; Estado = 'pendiente' } }
         elseif (@($reg | Where-Object { ($_ -like $n) -and ($inst -notcontains $_) }).Count -gt 0) { $r += @{ Id = $n; Estado = 'borrada' } }
         elseif (@($inst | Where-Object { $_ -like $n }).Count -gt 0) { }   # esta instalada pero es parte fija de Windows: ni se ofrece ni se cuenta
+        elseif (($n -match '^(prg:|\*)') -and ($basura -notcontains $n)) { }
         else { $r += @{ Id = $n; Estado = 'noinst' } }   # ya no esta en la PC (la quito Brio sin anotarlo, otra version o vos): cuenta como fuera de tu PC
     }
     # El programa es OneDrive.exe: si solo quedo OneDrive.App.exe, es un resto (Od-Restos ve su carpeta)
@@ -921,11 +922,6 @@ function Apps-Estado($basura, $inst, $fijas, $extras, $protOk, $pend) {
     elseif (@(Od-Restos $inst).Count -gt 0) { $r += @{ Id = 'OneDrive'; Estado = 'pendiente' } }   # el programa ya no esta pero quedan restos: se puede marcar para limpiarlos
     elseif ($reg -contains 'OneDrive') { $r += @{ Id = 'OneDrive'; Estado = 'borrada' } }
     else { $r += @{ Id = 'OneDrive'; Estado = 'noinst' } }
-    if ($extras -contains 'EDGE') {
-        if (Test-Path -LiteralPath (${env:ProgramFiles(x86)} + '\Microsoft\Edge\Application\msedge.exe')) { $r += @{ Id = 'EDGE'; Estado = 'pendiente' } }
-        elseif ($reg -contains 'EDGE') { $r += @{ Id = 'EDGE'; Estado = 'borrada' } }
-        else { $r += @{ Id = 'EDGE'; Estado = 'noinst' } }
-    }
     # WebView2 Runtime no es Appx: esta si existe su programa (instalacion del sistema)
     if ($extras -contains 'WEBVIEW2') {
         if (Test-Path -Path (${env:ProgramFiles(x86)} + '\Microsoft\EdgeWebView\Application\*\msedgewebview2.exe')) { $r += @{ Id = 'WEBVIEW2'; Estado = 'pendiente' } }
@@ -1062,6 +1058,9 @@ try {
     # Lista de apps basura (para el contador de "Borrar las apps basura")
     $FuncApps = [regex]::Match([IO.File]::ReadAllText($Rutas.Debloat), '(?s)# >>> XUCA-APPS.*?# <<< XUCA-APPS').Value
     if ($FuncApps) { $FuncLectura += ("`n" + ($FuncApps -replace '(?m)^\s+', '')) }
+    # Los programas comunes instalados (GCompris, mBlock...): cuentan en "Apps del Sistema"
+    $FuncPrg = [regex]::Match([IO.File]::ReadAllText($Rutas.Suite), '(?s)# >>> XUCA-PROGRAMAS-PC.*?# <<< XUCA-PROGRAMAS-PC').Value
+    if ($FuncPrg) { $FuncLectura += ("`n" + $FuncPrg) }
     # Codigo de los programitas de Gaming (temporizador, RAM, afinidad): para saber si el instalado es el de esta version
     $FuncProg = [regex]::Match([IO.File]::ReadAllText($Rutas.Gaming), '(?s)# >>> XUCA-PROGRAMAS.*?# <<< XUCA-PROGRAMAS').Value
     if ($FuncProg) { $FuncLectura += ("`n" + $FuncProg) }
@@ -1376,7 +1375,6 @@ $Chequeos = @{
     'Debloat|iap'   = { (Leer-Reg 'HKLM:\SOFTWARE\Policies\WindowsNotepad' 'DisableAIFeatures') -eq 1 }
     'Debloat|iao'   = { (Leer-Reg 'HKCU:\Software\Microsoft\Office\16.0\Word\Options' 'EnableCopilot') -eq 0 }
     'Debloat|db'    = { Apps-Conteo }
-    'Debloat|chr'   = { @(@(($env:ProgramFiles + '\Google\Chrome\Application\chrome.exe'), (${env:ProgramFiles(x86)} + '\Google\Chrome\Application\chrome.exe'), ($env:LOCALAPPDATA + '\Google\Chrome\Application\chrome.exe')) | Where-Object { Test-Path -LiteralPath $_ }).Count -gt 0 }
     # Sin aceleracion, pero falta el segundo umbral o MouseHoverTime (lo suma la v1.0.17): sale "Desactualizada"
     'Gaming|ms'     = { $m = 'HKCU:\Control Panel\Mouse'; if (((Leer-Reg $m 'MouseSpeed') -ne '0') -or ((Leer-Reg $m 'MouseThreshold1') -ne '0')) { $false } elseif (((Leer-Reg $m 'MouseThreshold2') -eq '0') -and ((Leer-Reg $m 'MouseHoverTime') -eq '10')) { $true } else { 'vieja' } }
     # Con los atajos apagados pero el de la Lupa (Win + "+") prendido, es la opcion de antes: sale "Desactualizada"
@@ -1645,13 +1643,10 @@ $Compat = {
         try { $i.RamGB = [int][math]::Round((Get-CimInstance Win32_ComputerSystem -ErrorAction Stop).TotalPhysicalMemory / 1GB) } catch { }
         Lap 'Compat: RAM'
         # Disco HDD o SSD y Recall van en sus propios hilos (son lo mas lento de esta parte)
-        # BitLocker y winget: se mira si estan los archivos (Get-Command tardaba porque busca en todos los modulos)
+        # BitLocker: se mira si esta el archivo (Get-Command tardaba porque busca en todos los modulos)
         $i.BitLocker = [IO.File]::Exists((Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\Modules\BitLocker\BitLocker.psd1'))
         if (-not $i.BitLocker) { $i.BitLocker = [bool](Get-Command Get-BitLockerVolume -ErrorAction SilentlyContinue) }
-        $i.Winget = [IO.File]::Exists((Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\winget.exe'))
-        if (-not $i.Winget) { $i.Winget = [bool](Get-Command winget -ErrorAction SilentlyContinue) }
-        Lap 'Compat: BitLocker y winget'
-        $i.Chrome = (@(@(($env:ProgramFiles + '\Google\Chrome\Application\chrome.exe'), (${env:ProgramFiles(x86)} + '\Google\Chrome\Application\chrome.exe'), ($env:LOCALAPPDATA + '\Google\Chrome\Application\chrome.exe')) | Where-Object { Test-Path -LiteralPath $_ }).Count -gt 0)
+        Lap 'Compat: BitLocker'
         # Notebook = tiene bateria
         $i.Bateria = $false
         try { $i.Bateria = (@(Get-CimInstance Win32_Battery -ErrorAction Stop).Count -gt 0) } catch { }
@@ -1905,7 +1900,7 @@ try {
     try {
         $pkx = @(Get-AppxPackage -AllUsers -ErrorAction Stop)
         $global:XAppxPend = @($pkx | Where-Object { Appx-PendienteQuitar $_ } | ForEach-Object { $_.Name })
-        $global:XAppx = @($pkx | ForEach-Object { $_.Name })
+        $global:XAppx = @($pkx | ForEach-Object { $_.Name }) + @(Programas-Nombres)
         $global:XAppxFijas = @($pkx | Where-Object { $_.NonRemovable } | ForEach-Object { $_.Name })
     } catch { }
     $Sync.Tiempos['Principal: apps instaladas (Get-AppxPackage)'] = $swM.ElapsedMilliseconds; $swM.Restart()
@@ -4289,7 +4284,7 @@ $OrdenOpc = @{
         # Seguridad: LLMNR y NetBIOS suman proteccion; BitLocker la quita
         'llm', 'bl',
         # Apps, navegadores e IA: borrar apps basura es lo que mas libera
-        'db', 'eb', 'ia', 'iap', 'iao', 'rc', 'chr',
+        'db', 'eb', 'ia', 'iap', 'iao', 'rc',
         # Privacidad y telemetria: primero lo que ademas corre en segundo plano (servicios y tareas)
         'tel', 'tp', 'pv', 'pvu', 'pvs', 'pve', 'pvm', 'cdp', 'clh', 'wer',
         # Interfaz y comodidad
@@ -4477,8 +4472,6 @@ function Calcular-NoDisp($i, $cpu) {
     if ($b -lt 22000) { $r['Debloat|cal'] = ($nv + 'Windows 11 (en Windows 10 el calendario del reloj no se puede quitar). Tenes ' + $tuyo + '.') }
     if ($b -lt 22000) { $r['Debloat|cmc'] = ($nv + 'Windows 11 (en Windows 10 el clic derecho ya es el menu clasico). Tenes ' + $tuyo + '.') }
     if (-not $i.BitLocker) { $r['Debloat|bl'] = 'Tu edicion de Windows no tiene BitLocker: viene en Pro, Enterprise y Education.' }
-    if (-not $i.Winget) { $r['Debloat|chr'] = 'Falta winget en tu PC: instala o actualiza el "Instalador de aplicaciones" desde la Microsoft Store.' }
-    if ($i.Chrome) { $r['Debloat|chr'] = 'Ya tenes Google Chrome instalado.' }
     if ($b -lt 22000) { $r['Gaming|tr'] = ($nv + 'Windows 11 (el temporizador global fijo no existe en Windows 10). Tenes ' + $tuyo + '.') }
     if (($b -lt 26100) -or (($b -lt 26300) -and ([int]$i.Ubr -lt 8655))) { $r['Gaming|ll'] = ('Tu Windows todavia no trae Baja latencia: necesita Windows 11 24H2 o 25H2 con la actualizacion de junio de 2026 (build .8655 o mas nueva). Tenes la build ' + $b + '.' + $i.Ubr + ': actualiza Windows.') }
     if (($b -lt 26100) -or (($b -in 26100, 26200) -and ([int]$i.Ubr -lt 8328)) -or (($b -eq 28000) -and ([int]$i.Ubr -lt 2179))) { $r['Gaming|xm'] = ('Tu Windows todavia no trae el Modo Xbox: llega con Windows 11 24H2 o 25H2 actualizado (build .8328 o mas nueva). Tenes la build ' + $b + '.' + $i.Ubr + '.') }
@@ -4784,6 +4777,8 @@ function Leer-CuentaMs {
             if (([string]$ic.UserName) -like '*@*') { $r.Ms = $true; $r.Mail = [string]$ic.UserName }
         } catch { }
     }
+    # Cuenta de escuela o trabajo (Entra ID): tampoco es local
+    if ([Security.Principal.WindowsIdentity]::GetCurrent().User.Value -like 'S-1-12-1-*') { $r.Ms = $true }
     $r.Vinc = @(Get-ChildItem 'HKCU:\Software\Microsoft\IdentityCRL\StoredIdentities' -ErrorAction SilentlyContinue).Count
     return $r
 }
@@ -6093,7 +6088,7 @@ $spH.Children.Add($cardGpu) | Out-Null
 Actualizar-GpuCard
 
 $bAcc = Nuevo-Boton 'Elegir cuenta para borrar' '#B3412F'; $bAcc.Tag = 'ms_acc=S'
-# Volver a tener Edge: sale solo si Edge no esta en la PC (lo quitaste con Apps del Sistema o con "Quitar Edge y Bing" de una version vieja).
+# Volver a tener Edge: sale solo si Edge no esta en la PC (lo quitaste con una version vieja de Brio o con otro programa).
 # Saca el bloqueo de Edge Update que pone Brio y lo instala con winget (la R de "edge", que ya no tiene tarjeta).
 function Edge-Falta { return (@(@((${env:ProgramFiles(x86)} + '\Microsoft\Edge\Application\msedge.exe'), ($env:ProgramFiles + '\Microsoft\Edge\Application\msedge.exe')) | Where-Object { Test-Path -LiteralPath $_ }).Count -eq 0) }
 $bEdge = Nuevo-Boton 'Instalar Edge' '#60A5FA'
@@ -6104,7 +6099,7 @@ $bEdge.Add_Click({
 })
 $spH.Children.Add(($script:CardEdge = Nueva-Herramienta 'Volver a instalar Microsoft Edge' 'instala Edge de nuevo y saca el bloqueo que pone Brio para que no vuelva solo. Sale solo si Edge no esta en tu PC.' 'tenes Edge otra vez, por ejemplo si una pagina o un programa te lo pide.' 'Edge vuelve a abrirse solo y a correr de fondo, como viene en Windows.' @($bEdge))) | Out-Null
 $script:CardEdge.Visibility = 'Collapsed'
-$spH.Children.Add((Nueva-Herramienta 'Borrar una cuenta de esta PC' 'te muestra las otras cuentas de la PC (usuarios de Windows y cuentas de Microsoft vinculadas) y borras la que elijas. Tu cuenta actual no aparece.' 'limpia cuentas viejas que ya no usas.' 'si tambien borras su carpeta, se pierden sus archivos.' @($bAcc))) | Out-Null
+$spH.Children.Add((Nueva-Herramienta 'Borrar una cuenta de esta PC' 'te muestra las cuentas de la PC (usuarios de Windows, de escuela o trabajo, y cuentas de Microsoft vinculadas) y borras la que elijas. La que estas usando tambien se puede: se borra al reiniciar, si ya entraste a otra cuenta de administrador.' 'limpia cuentas viejas que ya no usas.' 'si tambien borras su carpeta, se pierden sus archivos.' @($bAcc))) | Out-Null
 
 $bSin = Nuevo-Boton 'Quitar la contrasena' '#60A5FA'; $bSin.Tag = 'al=S'
 $bCon = Nuevo-Boton 'Volver a usar contrasena'; $bCon.Tag = 'al=R'
@@ -6428,12 +6423,13 @@ function Nueva-TarjetaSuite($a) {
     $d = Nuevo-Texto '' 12.5 '#C3C8D0' $false
     $d.Text = $para.Substring(0, 1).ToUpper() + $para.Substring(1); $d.Margin = '0,5,0,0'; $d.LineHeight = 18
     $sp.Children.Add($d) | Out-Null
-    foreach ($par in @(@('Abre:', $a.Tipos), @('En vez de:', $a.En))) {
+    foreach ($par in @(@('Abre:', $a.Tipos), @('En vez de:', $a.En), @('Version:', '...'))) {
         $r = New-Object Windows.Controls.TextBlock
         $r.FontSize = 12; $r.LineHeight = 17; $r.TextWrapping = 'Wrap'; $r.Foreground = (Pincel '#9AA0A6'); $r.Margin = '0,5,0,0'
         Suite-Dato $r $par[0] $par[1]
         $sp.Children.Add($r) | Out-Null
     }
+    $ver = $sp.Children[$sp.Children.Count - 1]   # la linea "Version", que llena Suite-PonerVersion
     $g.Children.Add($sp) | Out-Null
     $card.Child = $g
     $card.Tag.Cb = $cb
@@ -6448,8 +6444,48 @@ function Nueva-TarjetaSuite($a) {
         if ($c -and $c.IsEnabled) { $c.IsChecked = (-not ($c.IsChecked -eq $true)); Actualizar-Contador }
     })
     $Casillas.Suite[$a.Id] = $cb
-    $script:SuiteCard[$a.Id] = @{ Card = $card; Pill = $pl }
+    $script:SuiteCard[$a.Id] = @{ Card = $card; Pill = $pl; Ver = $ver; Tengo = '' }
     return $card
+}
+
+# La version de cada programa: la que tenes o, si no lo tenes, la que se instalaria (la ultima publicada)
+$script:SuiteVer = [hashtable]::Synchronized(@{}); $script:SuiteVerRun = $null
+function Suite-PonerVersion([string]$id) {
+    $t = $script:SuiteCard[$id]; if (-not $t) { return }
+    $u = $script:SuiteVer[$id]
+    $tx = $(if ($t.Tengo) { [string]::Format((Con-Enie '{0} (la que tenes instalada)'), $t.Tengo) }
+        elseif ($u) { [string]::Format((Con-Enie '{0} (la ultima, la que se instala)'), $u) }
+        elseif ($null -eq $u) { Con-Enie 'buscando la ultima...' } else { Con-Enie 'se instala la ultima (no se pudo consultar el numero)' })
+    $t.Ver.Inlines.LastInline.Text = $tx
+}
+$suiteVerTimer = New-Object Windows.Threading.DispatcherTimer
+$suiteVerTimer.Interval = [TimeSpan]::FromMilliseconds(500)
+$suiteVerTimer.Add_Tick({
+    $run = $script:SuiteVerRun
+    $fin = ((-not $run) -or $run.H.IsCompleted)
+    foreach ($a in $SuiteApps) { if ($fin -and ($null -eq $script:SuiteVer[$a.Id])) { $script:SuiteVer[$a.Id] = '' }; Suite-PonerVersion $a.Id }
+    if (-not $fin) { return }
+    $suiteVerTimer.Stop()
+    if ($run) { try { $run.PS.Dispose() } catch { } }
+    # Sin internet no salio ninguna: se busca de nuevo la proxima vez que abras la pagina
+    if (@($script:SuiteVer.Values | Where-Object { $_ }).Count -eq 0) { $script:SuiteVerRun = $null }
+})
+# Una vez por sesion, en un hilo aparte: winget tarda medio segundo por programa
+function Suite-BuscarVersiones {
+    if ($script:SuiteVerRun) { return }
+    $script:SuiteVer.Clear()
+    $p = [powershell]::Create()
+    [void]$p.AddScript({
+        param($codigo, $ver)
+        $ProgressPreference = 'SilentlyContinue'
+        [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+        . ([scriptblock]::Create($codigo))
+        $wg = Join-Path $env:LOCALAPPDATA 'Microsoft\WindowsApps\winget.exe'
+        if (-not (Test-Path -LiteralPath $wg)) { $wg = '' }
+        foreach ($a in $SuiteApps) { $ver[$a.Id] = [string](Suite-Ultima $a (Suite-Arq) $wg) }
+    }.ToString()).AddArgument([IO.File]::ReadAllText($Rutas.Suite)).AddArgument($script:SuiteVer)
+    $script:SuiteVerRun = @{ PS = $p; H = $p.BeginInvoke() }
+    $suiteVerTimer.Start()
 }
 
 # Marca en cada tarjeta si ya lo tenes o si no va en esta PC (en los dos casos no se puede marcar). No marca nada sola: cada uno elige lo que quiere instalar.
@@ -6462,7 +6498,8 @@ function Actualizar-Suite {
     foreach ($a in $SuiteApps) {
         $t = $script:SuiteCard[$a.Id]; if (-not $t) { continue }
         $cb = $Casillas.Suite[$a.Id]; $pl = $t.Pill
-        $esta = (@($ins | Where-Object { $_.Nombre -match $a.Rx }).Count -gt 0)
+        $mio = @($ins | Where-Object { $_.Nombre -match $a.Rx }); $esta = ($mio.Count -gt 0)
+        $t.Tengo = $(if ($esta) { [string]$mio[0].Version } else { '' })
         $no = $(if ($esta) { '' } else { Suite-NoVa $a $arq $bl })
         $script:SuiteTengo[$a.Id] = $esta
         $cb.IsEnabled = ((-not $no) -and (-not $esta)); $t.Card.Cursor = $(if ($cb.IsEnabled) { 'Hand' } else { 'Arrow' })
@@ -6473,6 +6510,7 @@ function Actualizar-Suite {
         elseif ($no) { $pl.Visibility = 'Visible'; $pl.Background = (Pincel '#35353C'); $pl.Child.Foreground = (Pincel '#9AA0A6'); $pl.Child.Text = (Con-Enie 'No va en esta PC'); $pl.ToolTip = (Con-Enie $no); $cb.IsChecked = $false }
         elseif ($a.Op) { $pl.Visibility = 'Visible'; $pl.Background = (Pincel '#18243A'); $pl.Child.Foreground = (Pincel (Tema-Letra '#60A5FA')); $pl.Child.Text = (Con-Enie 'Opcional') }
         else { $pl.Visibility = 'Collapsed' }
+        Suite-PonerVersion $a.Id
     }
 }
 
@@ -7367,7 +7405,10 @@ function Actualizar-Cuentas([bool]$denuevo = $false) {
     try {
         # Las cuentas internas de Windows (Administrador, Invitado, DefaultAccount, WDAGUtilityAccount) no cuentan
         $lus = @(Get-LocalUser -ErrorAction Stop)
-        $cuentas = @($lus | Where-Object { $_.Enabled -and ([string]$_.SID -notmatch '-(500|501|503|504)$') }).Count
+        $miSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+        # Las otras: usuarios locales (tambien los deshabilitados) y las de escuela, trabajo o dominio, que solo figuran por su carpeta
+        $otras = @($lus | ForEach-Object { [string]$_.SID }) + @(Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList' -ErrorAction SilentlyContinue | ForEach-Object { $_.PSChildName })
+        $cuentas = 1 + @($otras | Where-Object { ($_ -match '^S-1-(5-21|12-1)-[\d-]+$') -and ($_ -notmatch '^S-1-5-21-.*-(500|501|503|504)$') -and ($_ -ne $miSid) } | Select-Object -Unique).Count
         $yo = @($lus | Where-Object { $_.Name -eq $env:USERNAME })[0]
         $esMs = ($yo -and ([string]$yo.PrincipalSource -eq 'MicrosoftAccount'))
     } catch { }
@@ -7863,7 +7904,7 @@ if ($script:Claro) { $NavColores = @{ Apps = @('#00000000', '#DBEAFE', '#1D4ED8'
 function Ir-A([string]$p) {
     if ($script:Buscando -or $ui.Buscar.Text) { Terminar-Busqueda }
     if ($p -eq 'Herr') { try { Actualizar-Cuentas } catch { }; try { Actualizar-Viejos } catch { } }
-    if ($p -eq 'Suite') { try { Actualizar-Suite } catch { } }
+    if ($p -eq 'Suite') { try { Suite-BuscarVersiones; Actualizar-Suite } catch { } }
     $ui.BuscarCaja.Visibility = $(if ($p -in $PagBusca) { 'Visible' } else { 'Collapsed' })
     $script:Pagina = $p
     foreach ($k in $Nav.Keys) {
@@ -9706,12 +9747,12 @@ $ui.BtnLogs.Add_Click({
 $ui.BtnTodo.Add_Click({ foreach ($x in (Casillas-De $script:Pagina)) { if ((-not $script:SvDesbloqueado) -and $SinVuelta.Contains($x.K)) { continue }; if ($TresVeces.Contains($x.K)) { continue }; $x.Cb.IsChecked = $true }; Revisar-Conflictos ''; Actualizar-Contador })
 $ui.BtnNada.Add_Click({ foreach ($x in (Casillas-De $script:Pagina)) { $x.Cb.IsChecked = $false }; Actualizar-Contador })
 
-# Boton verde: marca solo lo que no tiene el icono de advertencia, y nunca "Instalar Google Chrome". Lo demas de la pagina se desmarca.
-$ui.BtnSeguras.ToolTip = (Con-Enie 'Marca solo las opciones sin el icono de advertencia (no incluye instalar Google Chrome ni lo que toca Xbox o el celular unido a la PC).')
+# Boton verde: marca solo lo que no tiene el icono de advertencia. Lo demas de la pagina se desmarca.
+$ui.BtnSeguras.ToolTip = (Con-Enie 'Marca solo las opciones sin el icono de advertencia (no incluye lo que toca Xbox o el celular unido a la PC).')
 $ui.BtnSeguras.Add_Click({
     foreach ($x in (Casillas-De $script:Pagina)) {
         $k = $x.K; $cb = $x.Cb
-        $riesgo = $Advertencias.ContainsKey($k) -or $AvisosXbox.Contains($k) -or $AvisosCelular.Contains($k) -or $SinVuelta.Contains($k) -or $TresVeces.Contains($k) -or ($k -eq 'Debloat|chr') -or (($k -eq 'Gaming|xb') -and $script:XbIcono -and ($script:XbIcono.Visibility -eq 'Visible'))
+        $riesgo = $Advertencias.ContainsKey($k) -or $AvisosXbox.Contains($k) -or $AvisosCelular.Contains($k) -or $SinVuelta.Contains($k) -or $TresVeces.Contains($k) -or (($k -eq 'Gaming|xb') -and $script:XbIcono -and ($script:XbIcono.Visibility -eq 'Visible'))
         $cb.IsChecked = ($cb.IsEnabled -and -not $riesgo)
     }
     Actualizar-Contador
@@ -9917,7 +9958,7 @@ function Icono-Exe([string]$cmd) {
     } catch { return $null }
 }
 # Nombre legible de un paquete: "king.com.CandyCrushSaga" -> "Candy Crush Saga"
-$NombresApp = @{ 'Microsoft.549981C3F5F10' = 'Cortana'; 'Disney.37853FC22B2CE' = 'Disney+'; '4DF9E0F8.Netflix' = 'Netflix'; 'MSTeams' = 'Teams'; 'Microsoft.YourPhone' = 'Vincular con el telefono'; 'Microsoft.MSPaint' = 'Paint 3D'; 'Microsoft.MicrosoftSolitaireCollection' = 'Solitario de Microsoft'; 'Microsoft.MicrosoftOfficeHub' = 'Office (Microsoft 365)'; 'Microsoft.Getstarted' = 'Primeros pasos'; 'Microsoft.GetHelp' = 'Obtener ayuda'; 'Microsoft.WindowsFeedbackHub' = 'Centro de opiniones'; 'Microsoft.Todos' = 'To Do'; 'MicrosoftCorporationII.MicrosoftFamily' = 'Microsoft Family'; 'Microsoft.OutlookForWindows' = 'Outlook (nuevo)'; 'Microsoft.WindowsSoundRecorder' = 'Grabadora de sonido'; 'Microsoft.WindowsMaps' = 'Mapas'; 'MicrosoftWindows.CrossDevice' = 'Experiencia entre dispositivos'; '*LinkedIn*' = 'LinkedIn'; 'AdobeSystemsIncorporated.AdobePhotoshopExpress' = 'Photoshop Express'; 'PandoraMediaInc.29680B314EFC2' = 'Pandora'; 'Microsoft.BingSearch' = 'Bing'; 'Microsoft.BingNews' = 'Noticias'; 'Microsoft.BingWeather' = 'El tiempo'; 'Microsoft.PowerAutomateDesktop' = 'Power Automate'; 'Microsoft.Copilot' = 'Copilot'; 'Microsoft.Microsoft3DViewer' = 'Visor 3D'; 'Microsoft.3DBuilder' = '3D Builder'; 'Microsoft.Print3D' = 'Print 3D'; 'Microsoft.Appconnector' = 'App Connector'; 'Duolingo-LearnLanguagesforFree' = 'Duolingo'; 'HULULLC.HULUPLUS' = 'Hulu'; 'Microsoft.SkypeApp' = 'Skype'; 'king.com.BubbleWitch3Saga' = 'Bubble Witch 3 Saga'; 'Microsoft.MixedReality.Portal' = 'Portal de realidad mixta' }
+$NombresApp = @{ 'Microsoft.549981C3F5F10' = 'Cortana'; 'Disney.37853FC22B2CE' = 'Disney+'; '4DF9E0F8.Netflix' = 'Netflix'; 'MSTeams' = 'Teams'; 'Microsoft.YourPhone' = 'Vincular con el telefono'; 'Microsoft.MSPaint' = 'Paint 3D'; 'Microsoft.MicrosoftSolitaireCollection' = 'Solitario de Microsoft'; 'Microsoft.MicrosoftOfficeHub' = 'Microsoft 365 Copilot (Office)'; 'MicrosoftTeams' = 'Teams (personal)'; 'Microsoft.Getstarted' = 'Primeros pasos'; 'Microsoft.GetHelp' = 'Obtener ayuda'; 'Microsoft.WindowsFeedbackHub' = 'Centro de opiniones'; 'Microsoft.Todos' = 'To Do'; 'MicrosoftCorporationII.MicrosoftFamily' = 'Microsoft Family'; 'Microsoft.OutlookForWindows' = 'Outlook (nuevo)'; 'Microsoft.WindowsSoundRecorder' = 'Grabadora de sonido'; 'Microsoft.WindowsMaps' = 'Mapas'; 'MicrosoftWindows.CrossDevice' = 'Experiencia entre dispositivos'; '*LinkedIn*' = 'LinkedIn'; 'AdobeSystemsIncorporated.AdobePhotoshopExpress' = 'Photoshop Express'; 'PandoraMediaInc.29680B314EFC2' = 'Pandora'; 'Microsoft.BingSearch' = 'Bing'; 'Microsoft.BingNews' = 'Noticias'; 'Microsoft.BingWeather' = 'El tiempo'; 'Microsoft.PowerAutomateDesktop' = 'Power Automate'; 'Microsoft.Copilot' = 'Copilot'; 'Microsoft.Microsoft3DViewer' = 'Visor 3D'; 'Microsoft.3DBuilder' = '3D Builder'; 'Microsoft.Print3D' = 'Print 3D'; 'Microsoft.Appconnector' = 'App Connector'; 'Duolingo-LearnLanguagesforFree' = 'Duolingo'; 'HULULLC.HULUPLUS' = 'Hulu'; 'Microsoft.SkypeApp' = 'Skype'; 'king.com.BubbleWitch3Saga' = 'Bubble Witch 3 Saga'; 'Microsoft.MixedReality.Portal' = 'Portal de realidad mixta' }
 function Nombre-App([string]$n) {
     if ($NombresApp.ContainsKey($n)) { return $NombresApp[$n] }
     $c = ($n -replace '\*', '') -replace '^.*\.', ''
@@ -9956,12 +9997,14 @@ function Items-Submenu([string]$id) {
             }
         }
         'db' {
-            $pk = @{}; $fijas = @(); $pendRem = @()
+            $pk = @{}; $fijas = @(); $pendRem = @(); $otras = @()
             foreach ($a in @(try { Get-AppxPackage -AllUsers -ErrorAction Stop } catch { Get-AppxPackage -ErrorAction SilentlyContinue })) {
                 if (-not $pk.ContainsKey($a.Name)) { $pk[$a.Name] = [string]$a.InstallLocation }
                 if ($a.NonRemovable) { $fijas += $a.Name }
                 if (Appx-PendienteQuitar $a) { $pendRem += $a.Name }
+                elseif ((-not $a.IsFramework) -and (-not $a.NonRemovable) -and ($a.SignatureKind -ne 'System') -and ($a.Name -notmatch $script:KeepModernas)) { $otras += [string]$a.Name }
             }
+            $prgs = @(Suite-Instalados); foreach ($p in $prgs) { $pk['prg:' + $p.Nombre] = '' }
             $inst = @($pk.Keys)
             $locDe = { param($pat) $k = @($pk.Keys | Where-Object { $_ -like $pat } | Select-Object -First 1); if ($k.Count -gt 0) { $pk[$k[0]] } else { '' } }
             $bas = @()
@@ -9978,7 +10021,7 @@ function Items-Submenu([string]$id) {
                 $e = @($script:Elegibles.db | Where-Object { $_.Id -eq $n })[0]
                 # Explicacion y uso de hoy: los de db o, para las apps basura, los de dbinfo
                 $inf = $(if ($e) { $e } else { @($script:Elegibles.dbinfo | Where-Object { $_.Id -eq $n })[0] })
-                $esProt =[bool]($e -and $e.Prot -and ((@('EDGE', 'WEBVIEW2') -contains $n) -or ($fijas -contains $n)))
+                $esProt =[bool]($e -and $e.Prot -and (($n -eq 'WEBVIEW2') -or ($fijas -contains $n)))
                 if ($n -eq 'OneDrive') {
                     $x = Item $its.Count $e.Nombre $e.Desc $true 0xE753 $null 'Seguro de quitar' '#81C995' $false; $x.Clave = 'OneDrive'
                     if ($odExe.Count -gt 0) { $x.Exe = [string]$odExe[0] }
@@ -9991,6 +10034,8 @@ function Items-Submenu([string]$id) {
                 elseif ($bas -contains $n) { $x = Item $its.Count (Nombre-App $n) $(if ($inf -and $inf.Desc) { $inf.Desc } else { 'App que viene de fabrica.' }) $true 0xE71D $null 'Seguro de quitar' '#81C995' $false; $x.Clave = $n; $x.Loc = [string](& $locDe $n) }
                 else {
                     $x = Item $its.Count $e.Nombre $e.Desc $e.Def 0xE71D $null '' '' $false; $x.Clave = $e.Id; $x.Loc = [string](& $locDe $e.Id); $x.Seccion = 'opc'
+                    $p = @($prgs | Where-Object { ('prg:' + $_.Nombre) -like $n })[0]
+                    if ($p -and ($p.Icono -match '^"?([^",]+\.exe)')) { $x.Exe = $Matches[1] }
                     # Si la Suite Optimizada trae un reemplazo, se nombra
                     $re = @($SuiteApps | Where-Object { @($_.Quita | Where-Object { $_ -and ($_.Appx -eq $n) -and ($_.Rec -ne 'conservar') }).Count -gt 0 } | ForEach-Object { $_.Nombre })
                     if ($re.Count -gt 0) { $x.Etiqueta = (Con-Enie 'En la Suite:') + ' ' + ($re -join ', '); $x.EtiColor = '#81C995' }
@@ -10012,6 +10057,12 @@ function Items-Submenu([string]$id) {
             # Orden: OneDrive y las apps basura (marcadas), las que se pueden sumar, las protegidas y, al final, lo ya borrado
             $orden = @('OneDrive') + @($bas) + @($extras | Where-Object { ($bas -notcontains $_) -and ($protOk -notcontains $_) }) + @($extras | Where-Object { $protOk -contains $_ })
             foreach ($n in $orden) { if ($estDe.ContainsKey($n) -and ($estDe[$n] -eq 'pendiente') -and (-not ($its | Where-Object { $_.Clave -eq $n }))) { & $arma $n 'pendiente' } }
+            # Cualquier otra app de la Store que traiga esta PC (del fabricante, de una escuela...): sin marcar
+            foreach ($n in @($otras | Sort-Object -Unique)) {
+                if (@($orden | Where-Object { $n -like $_ }).Count -gt 0) { continue }
+                $x = Item $its.Count (Nombre-App $n) ((Con-Enie 'Otra app instalada en esta PC. Si no la conoces, busca su nombre antes de borrarla:') + ' ' + $n) $false 0xE71D $null '' '' $false
+                $x.Clave = $n; $x.Loc = [string]$pk[$n]; $x.Seccion = 'opc'; $its.Add($x)
+            }
             foreach ($n in $orden) { if ($estDe.ContainsKey($n) -and ($estDe[$n] -ne 'pendiente') -and ($estDe[$n] -ne 'noinst') -and (-not ($its | Where-Object { $_.Clave -eq $n }))) { & $arma $n $estDe[$n] } }
             foreach ($n in $orden) { if ($estDe.ContainsKey($n) -and ($estDe[$n] -eq 'noinst') -and (-not ($its | Where-Object { $_.Clave -eq $n }))) { & $arma $n 'noinst' } }
         }
@@ -10090,7 +10141,7 @@ function Items-Submenu([string]$id) {
 
 $TextosSubmenu = @{
     ini   = @('Limpiar arranque', 'Marca los programas que NO queres que se abran solos al prender la PC. Se apagan igual que desde el Administrador de tareas: se vuelven a prender con Restablecer. Los de drivers y perifericos (audio, mouse, RGB) mejor dejalos.')
-    db    = @('Apps del Sistema', 'Marca las apps del sistema que queres borrar. Las opcionales (Bloc de notas, Fotos, el reproductor y otras) vienen sin marcar. Las protegidas por Windows (Edge, Bing, Cross-device, Widgets, Copilot y otras opcionales) llevan un icono de alerta: se borran a la fuerza y no se revierten facil, y la app te avisa antes de aplicar. Las que ya se borraron salen en gris, las que ya no estan en tu PC (las borraste antes, con Brio o sin el) van aparte en "Ya no estan en tu PC" y SI cuentan en el contador, y las que Windows termina de quitar al reiniciar dicen "Se quita al reiniciar".')
+    db    = @('Apps del Sistema', 'Marca las apps del sistema que queres borrar. Las opcionales (Bloc de notas, Fotos, el reproductor y otras) vienen sin marcar. Las protegidas por Windows (Bing, Cross-device, Widgets, Copilot y otras opcionales) llevan un icono de alerta: se borran a la fuerza y no se revierten facil, y la app te avisa antes de aplicar. Las que ya se borraron salen en gris, las que ya no estan en tu PC (las borraste antes, con Brio o sin el) van aparte en "Ya no estan en tu PC" y SI cuentan en el contador, y las que Windows termina de quitar al reiniciar dicen "Se quita al reiniciar".')
     rsv   = @('Servicios del Sistema', 'Cada servicio muestra su estado: Activo, Manual (Windows lo inicia si hace falta) o Apagado. Marca los que queres apagar: los Seguros vienen marcados; los Extremos (con alerta) los marcas vos y cada uno dice que se pierde. Un servicio en Manual o Activo NO esta apagado hasta que lo apagues aca. Los Apagados salen en gris: marcalos para volver a prenderlos uno por uno. Ninguno toca Windows Hello ni el PIN.')
     sma   = @('Servicios a pedido (inicio manual)', 'Marca los servicios que NO queres que arranquen con la PC: pasan a manual y Windows o su programa los abre cuando hacen falta. Los que ya pasaste salen en gris: marcalos para que vuelvan a arrancar con la PC. No se apaga ninguno.')
     gpo   = @('Directivas que alivianan Windows', 'Cosas que Windows hace de fondo y se apagan con una directiva, las mismas de gpedit.msc (andan tambien en Windows Home). Marca las que queres apagar: cada una dice que hace y que perdes. Las que ya estan apagadas salen en gris: marcalas para volver a prenderlas una por una. Ninguna toca el antivirus ni Windows Update.')

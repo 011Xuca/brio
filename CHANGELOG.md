@@ -2,6 +2,27 @@
 
 Todo lo que cambió en cada versión de **Brío**. La más nueva va arriba.
 
+## v1.0.18
+
+### Nuevo
+- **Borrar la cuenta que estás usando.** En Herramientas, **Borrar una cuenta** ahora también la muestra. Se borra sola al reiniciar. Para no dejarte afuera, tenés que haber entrado antes con otra cuenta de administrador.
+- **Borrar cuentas de escuela o trabajo.** Antes no aparecían en la lista. Se borran junto con su carpeta, y te avisa antes.
+- **Apps del Sistema: lo que traen las PCs de escuelas y trabajos.** Ahora podés borrar **Portal de empresa, Classroom, GCompris, mBlock, mLink, ffDiaporama y sus agregados, Sway** y todas las versiones de **Teams** y **Copilot**, también las que se instalan como programa. Además aparece cualquier otra app de la Store que haya en tu PC. Todo eso viene sin marcar.
+- **Suite Optimizada: OBS Studio Rust.** Graba la pantalla y transmite en vivo, para empezar a hacer contenido con una PC justa. Es una beta: viene como opcional y no reemplaza al OBS que ya tengas.
+- **Suite Optimizada: Rustify.** Música sin cuenta ni Premium, y con tus playlists de Spotify si entrás con la tuya. Es una beta y no es oficial de Spotify: viene como opcional, junto a ShadeTube y Spotifast.
+- **Suite Optimizada: la versión de cada programa.** Cada tarjeta dice qué versión tenés instalada o cuál se va a instalar.
+
+### Cambios
+- **Se sacó Edge de Apps del Sistema.** El desinstalador que usaba fallaba en algunas PCs ("Please, enable UAC and try again"). Lo hacen los desinstaladores de Apps recomendadas. **Volver a instalar Microsoft Edge** sigue en Herramientas.
+- **Se sacó Instalar Google Chrome.**
+
+### Arreglado
+- **Borrar una cuenta no borraba.** Solo aceptaba "SI" en mayúsculas: con "si" cancelaba y la cuenta desaparecía de la lista, como si se hubiera borrado. Si la cuenta tiene la sesión abierta, ahora se borra al reiniciar.
+- **El botón de Borrar una cuenta quedaba apagado** ("Tenes una sola cuenta") si las otras eran de una escuela o un trabajo, o estaban deshabilitadas.
+- **Entrar sin contraseña** ahora explica por qué no anda con una cuenta de escuela o trabajo, y qué hacer.
+- **Copilot no se borraba.** Si Windows no deja quitarlo a la primera, Brío lo cierra y lo saca de otra forma, que además evita que vuelva a instalarse solo.
+- **OneDrive no se borraba del todo.** El Explorador tenía abiertos sus archivos y la carpeta quedaba. Ahora Brío lo reinicia y borra lo que falta; si algo sigue en uso, se borra solo al reiniciar la PC. También saca su menú del clic derecho y evita que se instale en los usuarios nuevos.
+
 ## v1.0.17
 
 ### Nuevo
