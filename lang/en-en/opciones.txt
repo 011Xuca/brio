@@ -295,12 +295,6 @@ Hace: deletes system apps: OneDrive, Copilot, the AI packages and the apps that 
 Favor: more space, less RAM and fewer processes.
 Contra: it can't be reset: if you want one back, reinstall it from the Store. Your OneDrive files on the PC are not deleted: before removing it, Brio asks whether to move them to your usual folders (Desktop, Documents, Pictures) and deletes the empty OneDrive folder (no automatic undo: your programs' paths change).
 
-[Debloat chr]
-Titulo: Install Google Chrome
-Hace: installs Google Chrome with winget.
-Favor: you have a browser even if you removed Edge.
-Contra: none.
-
 # ============================================================
 # GAMING
 # ============================================================

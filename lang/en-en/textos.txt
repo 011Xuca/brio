@@ -36,9 +36,6 @@ en: Delete bloatware apps
 es: no tiene R: si queres alguna, la reinstalas desde la Store. Tus archivos de OneDrive en la PC no se borran. Si tus carpetas Escritorio, Documentos o Imagenes estan dentro de OneDrive, Brio te pide confirmar que las mueve a su lugar normal antes de quitarlo (sin vuelta automatica: las rutas de tus programas cambian).
 en: it has no R: if you want one back, reinstall it from the Store. Your OneDrive files on the PC are not deleted. If your Desktop, Documents or Pictures folders are inside OneDrive, Brio asks you to confirm moving them back to their normal place before removing it (no automatic undo: your programs' paths change).
 
-es: Instalar Google Chrome
-en: Install Google Chrome
-
 es: Mouse competitivo
 en: Competitive mouse
 
@@ -586,9 +583,6 @@ en: "Windows 11 (Widgets don't exist on Windows 10). You have "
 es: Tu edicion de Windows no tiene BitLocker: viene en Pro, Enterprise y Education.
 en: Your Windows edition doesn't have BitLocker: it comes on Pro, Enterprise and Education.
 
-es: Falta winget en tu PC: instala o actualiza el "Instalador de aplicaciones" desde la Microsoft Store.
-en: winget is missing on your PC: install or update "App Installer" from the Microsoft Store.
-
 es: "Windows 11 (el temporizador global fijo no existe en Windows 10). Tenes "
 en: "Windows 11 (the fixed global timer doesn't exist on Windows 10). You have "
 
@@ -699,9 +693,6 @@ en: Choose account to delete
 
 es: Borrar una cuenta de esta PC
 en: Delete an account from this PC
-
-es: te muestra las otras cuentas de la PC (usuarios de Windows y cuentas de Microsoft vinculadas) y borras la que elijas. Tu cuenta actual no aparece.
-en: shows you the other accounts on the PC (Windows users and linked Microsoft accounts) and you delete the one you choose. Your current account doesn't appear.
 
 es: limpia cuentas viejas que ya no usas.
 en: cleans up old accounts you no longer use.
@@ -1339,8 +1330,8 @@ en: Xbox mode restored
 es: Marcar solo seguras
 en: Select only safe
 
-es: Marca solo las opciones sin el icono de advertencia (no incluye instalar Google Chrome ni lo que toca Xbox o el celular unido a la PC).
-en: Selects only the options without the warning icon (does not include installing Google Chrome or anything that touches Xbox or your phone linked to the PC).
+es: Marca solo las opciones sin el icono de advertencia (no incluye lo que toca Xbox o el celular unido a la PC).
+en: Selects only the options without the warning icon (does not include anything that touches Xbox or your phone linked to the PC).
 
 es: "Tu Windows todavia no trae el Modo Xbox: llega con Windows 11 24H2 o 25H2 actualizado (build .8328 o mas nueva). Tenes la build "
 en: "Your Windows doesn't have Xbox mode yet: it comes with an updated Windows 11 24H2 or 25H2 (build .8328 or newer). You have build "
@@ -1991,9 +1982,6 @@ en: Outdated
 
 es: La pusiste con una version vieja del script. Aplicala de nuevo para tener la nueva.
 en: You applied it with an old version of the script. Apply it again to get the new one.
-
-es: Ya tenes Google Chrome instalado.
-en: You already have Google Chrome installed.
 
 es: Si tu internet es de mas de 1 Gbps vas a tener menos velocidad. Con 1 Gbps o menos (casi todos los planes) no cambia nada.
 en: If your internet is faster than 1 Gbps you will get less speed. With 1 Gbps or less (almost every plan) nothing changes.
@@ -3438,8 +3426,8 @@ es: Marca los programas que NO queres que se abran solos al prender la PC. Se ap
 en: Check the programs you do NOT want to open by themselves when the PC starts. They are turned off just like from Task Manager: Restore turns them back on. Better leave the driver and peripheral ones (audio, mouse, RGB).
 es: Apps del Sistema
 en: System apps
-es: Marca las apps del sistema que queres borrar. Las opcionales (Bloc de notas, Fotos, el reproductor y otras) vienen sin marcar. Las protegidas por Windows (Edge, Bing, Cross-device, Widgets, Copilot y otras opcionales) llevan un icono de alerta: se borran a la fuerza y no se revierten facil, y la app te avisa antes de aplicar. Las que ya se borraron salen en gris, las que ya no estan en tu PC (las borraste antes, con Brio o sin el) van aparte en "Ya no estan en tu PC" y SI cuentan en el contador, y las que Windows termina de quitar al reiniciar dicen "Se quita al reiniciar".
-en: Check the system apps you want to delete. The optional ones (Notepad, Photos, the media player and others) come unchecked. The ones protected by Windows (Edge, Bing, Cross-device, Widgets, Copilot and other optional ones) carry a warning icon: they are deleted by force and are not easy to undo, and the app warns you before applying. The ones already deleted show in gray, the ones that are already gone from your PC (you removed them before, with Brío or without it) go apart under "Already gone from your PC" and DO count in the counter, and the ones Windows finishes removing on restart say "Removed after restart".
+es: Marca las apps del sistema que queres borrar. Las opcionales (Bloc de notas, Fotos, el reproductor y otras) vienen sin marcar. Las protegidas por Windows (Bing, Cross-device, Widgets, Copilot y otras opcionales) llevan un icono de alerta: se borran a la fuerza y no se revierten facil, y la app te avisa antes de aplicar. Las que ya se borraron salen en gris, las que ya no estan en tu PC (las borraste antes, con Brio o sin el) van aparte en "Ya no estan en tu PC" y SI cuentan en el contador, y las que Windows termina de quitar al reiniciar dicen "Se quita al reiniciar".
+en: Check the system apps you want to delete. The optional ones (Notepad, Photos, the media player and others) come unchecked. The ones protected by Windows (Bing, Cross-device, Widgets, Copilot and other optional ones) carry a warning icon: they are deleted by force and are not easy to undo, and the app warns you before applying. The ones already deleted show in gray, the ones that are already gone from your PC (you removed them before, with Brío or without it) go apart under "Already gone from your PC" and DO count in the counter, and the ones Windows finishes removing on restart say "Removed after restart".
 es: Servicios del Sistema
 en: System services
 es: Apagar servicios extremos
@@ -5328,8 +5316,6 @@ es: La app Camara de Windows. Si la quitas: las otras apps siguen usando la webc
 en: The Windows Camera app. If you remove it: other apps still use the webcam, only this app goes away.
 es: El reproductor de musica y video de Windows. Si la quitas: necesitas otro reproductor, como VLC.
 en: The Windows music and video player. If you remove it: you need another player, like VLC.
-es: El navegador de Windows. Si la quitas: sin otro navegador te quedas sin uno. WebView2 se queda. Lo volves a instalar desde Herramientas.
-en: The Windows browser. If you remove it: without another browser you're left with none. WebView2 stays. You can reinstall it from Tools.
 es: El motor web que usan Teams, Office, Widgets y muchas apps. Si la quitas: esas apps pueden fallar o no abrir.
 en: The web engine Teams, Office, Widgets and many apps use. If you remove it: those apps may fail or not open.
 es: Los resultados de internet en la busqueda de Windows. Si la quitas: la busqueda muestra solo lo de tu PC.
@@ -6518,3 +6504,98 @@ en: It also turns off printing from modern apps.
 
 es: El tope de CPU vale tambien para los analisis que pedis vos y para los que corren con la PC quieta.
 en: The CPU cap also applies to scans you start yourself and to those that run while the PC is idle.
+
+# v1.0.18: cuentas
+es: te muestra las cuentas de la PC (usuarios de Windows, de escuela o trabajo, y cuentas de Microsoft vinculadas) y borras la que elijas. La que estas usando tambien se puede: se borra al reiniciar, si ya entraste a otra cuenta de administrador.
+en: shows you the accounts on this PC (Windows users, school or work accounts, and linked Microsoft accounts) and you delete the one you pick. You can also delete the one you are using: it goes away on restart, if you have already signed in to another administrator account.
+
+
+# v1.0.18: Apps del Sistema
+es: Copilot (programa)
+en: Copilot (program)
+
+es: El Copilot que se instala como programa y no desde la Store. Si lo quitas: lo seguis usando desde el navegador.
+en: The Copilot that installs as a program instead of from the Store. If you remove it: you can still use it in your browser.
+
+es: Instalador de Teams
+en: Teams installer
+
+es: Vuelve a poner el Teams viejo en cada usuario que entra. Si lo quitas: Teams deja de volver solo.
+en: Puts the old Teams back for every user who signs in. If you remove it: Teams stops coming back on its own.
+
+es: Teams (programa)
+en: Teams (program)
+
+es: El Teams clasico y sus agregados para Office. Si lo quitas: usas Teams desde el navegador o lo volves a bajar.
+en: Classic Teams and its Office add-ins. If you remove it: use Teams in your browser or download it again.
+
+es: Portal de empresa
+en: Company Portal
+
+es: Baja las apps que ofrece tu escuela o trabajo. Si la quitas: no las podes instalar desde ahi. La PC sigue administrada por ellos.
+en: Downloads the apps your school or workplace offers. If you remove it: you can't install them from there. They still manage the PC.
+
+es: Google Classroom u otro programa de aula. Si la quitas: entras a tus clases desde el navegador.
+en: Google Classroom or another classroom program. If you remove it: open your classes in your browser.
+
+es: Juegos educativos para chicos. Si la quitas: la podes volver a bajar gratis de su pagina.
+en: Educational games for kids. If you remove it: you can download it again for free from its website.
+
+es: Para programar robots y placas con bloques. Si la quitas: la podes volver a bajar gratis de su pagina.
+en: For programming robots and boards with blocks. If you remove it: you can download it again for free from its website.
+
+es: Conecta los robots con mBlock en el navegador. Si lo quitas: mBlock web no ve tus placas.
+en: Connects robots to mBlock in the browser. If you remove it: mBlock on the web can't see your boards.
+
+es: ffDiaporama y sus agregados
+en: ffDiaporama and its add-ons
+
+es: Arma videos con tus fotos; su autor ya no lo actualiza. Si lo quitas: tus videos y fotos no se tocan.
+en: Makes videos from your photos; its author no longer updates it. If you remove it: your videos and photos are not touched.
+
+es: Sway (programa)
+en: Sway (program)
+
+es: Sway instalado desde el navegador. Si lo quitas: lo seguis usando en su pagina.
+en: Sway installed from the browser. If you remove it: you can still use it on its website.
+
+es: Teams (personal)
+en: Teams (personal)
+
+es: El Teams personal que traia Windows 11 en la barra. Si la quitas: lo podes volver a bajar cuando lo necesites.
+en: The personal Teams that Windows 11 had on the taskbar. If you remove it: you can download it again when you need it.
+
+es: Otra app instalada en esta PC. Si no la conoces, busca su nombre antes de borrarla:
+en: Another app installed on this PC. If you don't recognize it, look up its name before deleting it:
+
+
+# v1.0.18: Suite Optimizada
+es: {0} (la que tenes instalada)
+en: {0} (the one you have installed)
+
+es: {0} (la ultima, la que se instala)
+en: {0} (the latest, the one that gets installed)
+
+es: buscando la ultima...
+en: looking up the latest...
+
+es: se instala la ultima (no se pudo consultar el numero)
+en: the latest gets installed (could not look up the number)
+
+es: graba la pantalla y transmite en vivo: sirve para empezar a hacer contenido con una PC justa. Es OBS Studio, que otro autor esta pasando de a poco a Rust. OJO: es una beta y no esta terminado. Hace una grabacion de prueba antes de usarlo para algo importante.
+en: records the screen and streams live: good for starting to make content on a modest PC. It is OBS Studio, which another author is moving to Rust bit by bit. CAREFUL: it is a beta and is not finished. Make a test recording before using it for anything important.
+
+es: no abre archivos. Usa sus propios ajustes: puede convivir con OBS Studio.
+en: does not open files. It uses its own settings, so it can live alongside OBS Studio.
+
+es: busca y escucha musica sin cuenta, y si entras con la tuya trae tus playlists de Spotify. No necesita Premium: el audio sale de YouTube Music o de otra fuente que elijas. OJO: es una beta y ocupa unos 190 MB. No es oficial de Spotify: entra con una cuenta que no te importe perder.
+en: finds and plays music without an account, and if you sign in it brings your Spotify playlists. No Premium needed: the audio comes from YouTube Music or another source you choose. CAREFUL: it is a beta and takes up about 190 MB. It is not official from Spotify: sign in with an account you don't mind losing.
+
+es: musica por internet, y la que tengas en la PC.
+en: online music, and the music you have on your PC.
+
+es: grabaciones y transmisiones en vivo.
+en: recordings and live streams.
+
+es: es el original y esta terminado. Sus escenas no pasan solas al nuevo
+en: it is the original and it is finished. Its scenes do not move to the new one on their own

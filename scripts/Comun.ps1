@@ -23,7 +23,7 @@ $VgAviso = $false           # se apago algo de seguridad: hay que reiniciar ante
 $VgBorrado = $false          # se quito Vanguard en esta corrida: reinicio obligatorio
 $VgHecho = $false           # Vanguard ya se reviso (o se borro) en una opcion anterior
 $Build = 0; $RamGB = 0; $EsHdd = $false; $Stamp = ''
-$XCarpeta = ''              # carpeta scripts (donde estan los .ps1, Edge.txt y logs)
+$XCarpeta = ''              # carpeta scripts (donde estan los .ps1 y logs)
 $XConsola = $false          # corre en una ventana de PowerShell a la vista (herramientas que te piden datos)
 $Parar = $false             # una opcion pidio cortar aca (por ejemplo, se abrio el instalador de Windows)
 
@@ -849,6 +849,22 @@ function Od-Vaciar([string]$raiz, [string]$usfKey, [string]$perfil, [string]$nom
     }
     $out.Borrada = [bool](Od-Borrar-Vacia $raiz)
     return $out
+}
+
+# Lo que sigue en uso (una DLL que otro programa tiene cargada): Windows borra la carpeta entera en el proximo arranque, antes de abrir nada.
+# Primero lo de adentro y despues la carpeta; un enlace se borra a si mismo, sin seguirlo.
+function Borrar-AlReiniciar([string]$dir) {
+    if (-not ('XucaMoverN' -as [type])) { Add-Type -Namespace '' -Name 'XucaMoverN' -MemberDefinition '[System.Runtime.InteropServices.DllImport("kernel32.dll", SetLastError = true, CharSet = System.Runtime.InteropServices.CharSet.Unicode)] public static extern bool MoveFileEx(string a, string b, int f);' }
+    $todo = New-Object System.Collections.Generic.List[string]; $pila = New-Object System.Collections.Generic.Stack[string]; $pila.Push($dir)
+    try {
+        while ($pila.Count -gt 0) {
+            $x = $pila.Pop(); $todo.Insert(0, $x)
+            foreach ($h in (New-Object IO.DirectoryInfo $x).GetFileSystemInfos()) { if ((([int]$h.Attributes) -band 0x10) -and (-not (([int]$h.Attributes) -band 0x400))) { $pila.Push($h.FullName) } else { $todo.Insert(0, $h.FullName) } }
+        }
+    } catch { return $false }
+    foreach ($x in $todo) { if (-not [XucaMoverN]::MoveFileEx($x, [NullString]::Value, 4)) { return $false } }
+    $script:Reinicio = $true
+    return $true
 }
 
 # Avisa al Explorador para que el Escritorio y las carpetas ya aparezcan en su lugar nuevo (reinicia explorer.exe: Windows lo vuelve a abrir solo)

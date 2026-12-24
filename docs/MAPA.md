@@ -59,4 +59,4 @@ flowchart LR
 - Una app nueva en la Suite también va en `$InicioSuite` (`Debloat.ps1`), para que Limpiar arranque no la apague.
 - Tiene que andar en Windows PowerShell 5.1.
 - Lo que ve la gente va en `CHANGELOG.md` y en `lang/en-en/CHANGELOG.md`.
-- Antes de cerrar: `tests\Verificar-Opciones.ps1` y `tests\Verificar-Textos.ps1` (carpeta local, no está en GitHub).
+- Antes de cerrar: `tests\Verificar-Opciones.ps1`, `tests\Verificar-Textos.ps1` y `tests\Probar-Quitar.ps1` (cuentas y desinstalador) (carpeta local, no está en GitHub).
