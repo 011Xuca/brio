@@ -5749,8 +5749,8 @@ es: reproductor de musica por internet, de codigo abierto y sin publicidad. Con 
 en: open-source, ad-free music streaming player. With community plugins you sign in with your Spotify or YouTube Music account and use your playlists.
 es: lector de PDF, ePub y comics que abre al instante y no deja nada corriendo de fondo.
 en: PDF, ePub and comic reader that opens instantly and leaves nothing running in the background.
-es: navegador basado en Chromium (el motor de Chrome), compilado para tu procesador y sin los servicios de fondo de Google.
-en: browser based on Chromium (Chrome's engine), compiled for your processor and without Google's background services.
+es: navegador basado en Chromium (el motor de Chrome), compilado para tu procesador y sin los servicios de fondo de Google. OJO: Spotify web puede cortarse o saltear canciones; si te pasa, usa la app de Spotify o sus variantes gratuitas.
+en: browser based on Chromium (Chrome's engine), compiled for your processor and without Google's background services. NOTE: Spotify's web player may cut out or skip songs; if that happens, use the Spotify app or its free alternatives.
 es: reproduce cualquier video o audio sin instalar codecs.
 en: plays any video or audio without installing codecs.
 es: No hay version para tu Windows de 32 bits.

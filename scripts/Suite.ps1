@@ -18,7 +18,7 @@
 $SuiteSpotify = @{ Id = 'spotify'; Nombre = 'Spotify'; Rx = '^Spotify$'; Appx = 'SpotifyAB.SpotifyMusic'; Ar = '/silent'; Rec = 'probar'; Tipos = 'musica por internet.'; Nota = 'conservalo si bajas musica para escuchar sin internet. Tus listas siguen en tu cuenta' }
 $SuiteApps = @(
     @{ Id = 'thorium'; Nombre = 'Thorium'; Icono = 0xE774; Winget = 'Alex313031.Thorium'; Arq = @('x64', 'arm64'); Rx = '^Thorium$'; Reg = '^Thorium'
-        Para = 'navegador basado en Chromium (el motor de Chrome), compilado para tu procesador y sin los servicios de fondo de Google.'; En = 'Chrome'
+        Para = 'navegador basado en Chromium (el motor de Chrome), compilado para tu procesador y sin los servicios de fondo de Google. OJO: Spotify web puede cortarse o saltear canciones; si te pasa, usa la app de Spotify o sus variantes gratuitas.'; En = 'Chrome'
         Tipos = 'paginas web y enlaces (HTML, HTTP y HTTPS).'; Def = 'Toca "Establecer valor predeterminado", arriba de todo.'
         Quita = @(@{ Id = 'chrome'; Nombre = 'Google Chrome'; Rx = '^Google Chrome$'; Ar = '--force-uninstall'; Rec = 'probar'; Tipos = 'paginas web y PDF.'; Nota = 'pasa antes tus favoritos y contrasenas a Thorium: al borrarlo se pierde lo que no este sincronizado' }) }
     # v1.0.17: ShadeTube en vez de Spotube. Es un solo .exe de 20 MB hecho en C++, anda sin plugins y sin cuenta (Spotube 6 pide plugins)
