@@ -44,6 +44,8 @@ It's a checkbox app: tick what you want and click **Apply**. Before touching any
 <!-- DEMO GIF: record it, save it as docs/demo.gif and delete the two comment markers on the next line -->
 <!-- ![Demo](docs/demo.gif) -->
 
+<p align="center"><img src="docs/captura-en.webp" width="600" alt="Brío: FPS and performance page"></p>
+
 ## Install
 
 Open **PowerShell** and paste this:
@@ -117,6 +119,8 @@ If it helped you, you can support me on Ko-fi: https://ko-fi.com/011xuca
 [Cambios de cada versión](CHANGELOG.md)
 
 Optimizador gratis para **Windows 10 y 11**. Es una app con casillas: marcás lo que querés y tocás **Aplicar**. Antes de tocar nada lee tu PC: te muestra lo que ya tenés aplicado y deja en gris lo que no es compatible. Cada opción te explica qué hace, qué ganás y qué perdés.
+
+<p align="center"><img src="docs/captura-es.webp" width="600" alt="Brío: página FPS y rendimiento"></p>
 
 ### Instalar
 

@@ -10,5 +10,6 @@ pause
 exit /b
 :falta
 echo Falta Brio.ps1 al lado de este archivo.
+echo Si bajaste el ZIP, primero extraelo entero (clic derecho, Extraer todo) y abri Brio.bat desde esa carpeta.
 pause
 exit /b

@@ -3288,8 +3288,8 @@ en: HDDs keep spinning while the PC is on: a bit more noise and power use.
 es: "Windows 11 (las optimizaciones para juegos en ventana no existen en Windows 10). Tenes "
 en: "Windows 11 (optimizations for windowed games don't exist on Windows 10). You have "
 
-es: Herramientas que corren cuando las tocas. Casi todas trabajan solas con la barra de progreso; solo Borrar una cuenta y Entrar sin contrasena abren una ventana aparte para pedirte datos.
-en: Tools that run when you tap them. Almost all of them work on their own with the progress bar; only Delete an account and Sign in without a password open a separate window to ask you for data.
+es: Herramientas que corren cuando las tocas. Casi todas trabajan solas con la barra de progreso; solo Entrar sin contrasena abre una ventana aparte para pedirte datos.
+en: Tools that run when you click them. Almost all of them work on their own with the progress bar; only Sign in without a password opens a separate window to ask you for details.
 es: Actualizar a Windows 11 26H2
 en: Update to Windows 11 26H2
 es: desde Windows 10 (cualquier version) o Windows 11 viejo instala Windows 11 con el ISO oficial aunque tu PC no cumpla los requisitos; desde 24H2 o 25H2 pide la 26H2 por Windows Update. Antes revisa y arregla lo que impide actualizar (Windows danado, Windows Update apagado o en pausa, poco espacio). Todo sin ventanas negras.
@@ -6599,3 +6599,76 @@ en: recordings and live streams.
 
 es: es el original y esta terminado. Sus escenas no pasan solas al nuevo
 en: it is the original and it is finished. Its scenes do not move to the new one on their own
+
+# v1.0.19: borrar cuentas con los menus de la app, y bajar la version nueva a mano
+es: No hay cuentas para borrar.
+en: There are no accounts to delete.
+
+es: No se puede: no quedaria ninguna cuenta de administrador que ya se haya usado en esta PC, y te quedarias sin poder entrar. Crea otra con "Cuenta local sin Microsoft", entra una vez con ella y volve a probar.
+en: Not possible: there would be no administrator account left that has already been used on this PC, and you would be locked out. Create another one with "Local account without Microsoft", sign in with it once and try again.
+
+es: Fijate que sepas su contrasena, si tiene.
+en: Make sure you know its password, if it has one.
+
+es: Despues de reiniciar vas a entrar con:
+en: After restarting you will sign in with:
+
+es: Se borra tambien su carpeta, con todos sus archivos (Escritorio, Documentos, Descargas). No se puede deshacer.
+en: Its folder is deleted too, with all its files (Desktop, Documents, Downloads). This cannot be undone.
+
+es: Marca las que quieras borrar. Antes de borrar cada una te pregunta que hacer con sus archivos.
+en: Check the ones you want to delete. Before deleting each one it asks what to do with its files.
+
+es: cuenta de dominio, o carpeta de un usuario ya borrado
+en: domain account, or folder of an already deleted user
+
+es: cuenta de escuela o trabajo, con su carpeta
+en: school or work account, with its folder
+
+es: cuenta de Microsoft vinculada a Configuracion y apps
+en: Microsoft account linked to Settings and apps
+
+es: cuenta de Windows
+en: Windows account
+
+es: la cuenta que estas usando ahora: se borra al reiniciar
+en: the account you are using now: it is deleted on restart
+
+es: sesion abierta
+en: signed in
+
+es: Quitar solo esta
+en: Remove only this one
+
+es: Forzar
+en: Force
+
+es: Se quita esta cuenta de Microsoft de Configuracion y de las apps. Si Windows no deja sacar solo esta, "Forzar" limpia todas las cuentas guardadas: se cierra la sesion de Teams, Office, Xbox y la Microsoft Store, y tenes que volver a entrar.
+en: This Microsoft account is removed from Settings and from the apps. If Windows does not allow removing only this one, "Force" clears all saved accounts: you are signed out of Teams, Office, Xbox and the Microsoft Store, and have to sign in again.
+
+es: Podes conservar su carpeta de usuario o borrarla con todos sus archivos (Escritorio, Documentos, Descargas). No se puede deshacer.
+en: You can keep its user folder or delete it with all its files (Desktop, Documents, Downloads). This cannot be undone.
+
+es: Borrar todo
+en: Delete everything
+
+es: Conservar su carpeta
+en: Keep its folder
+
+es: Borrando cuentas
+en: Deleting accounts
+
+es: No se pudo borrar:
+en: Could not delete:
+
+es: Se borra sola al reiniciar la PC:
+en: It will be deleted when the PC restarts:
+
+es: Cuenta borrada:
+en: Account deleted:
+
+es: Sigue vinculada, reinicia la PC y proba de nuevo:
+en: Still linked, restart the PC and try again:
+
+es: En la pagina baja "Source code (zip)", extraelo entero y abri Brio.bat. Si la pagina no se abrio, pega el enlace en tu navegador: ya esta copiado.
+en: On the page download "Source code (zip)", extract all of it and open Brio.bat. If the page did not open, paste the link in your browser: it is already copied.

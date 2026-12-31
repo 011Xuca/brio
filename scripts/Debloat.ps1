@@ -687,6 +687,54 @@ function Test-Blank($u) {
 # "SI", "si", "s" o con tilde: antes solo valia SI en mayusculas y un "si" cancelaba sin que se notara
 function Dijo-Si([string]$x) { return ($x.Trim() -match '^s([i\xED]?)$') }
 
+# >>> XUCA-CUENTAS (tambien lo carga la app, para mostrar la lista)
+$CtaCrl = @('HKCU:\Software\Microsoft\IdentityCRL\StoredIdentities', 'HKCU:\Software\Microsoft\IdentityCRL\UserExtendedProperties')
+$CtaTbk = @('HKCU:\Software\Microsoft\Windows\CurrentVersion\TokenBroker\Accounts', 'HKCU:\Software\Microsoft\TokenBroker\Accounts')
+$CtaTbf = @(($env:LOCALAPPDATA + '\Packages\Microsoft.AAD.BrokerPlugin_cw5n1h2txyewy\AC\TokenBroker\Accounts'), ($env:LOCALAPPDATA + '\Packages\Microsoft.Windows.CloudExperienceHost_cw5n1h2txyewy\AC\TokenBroker\Accounts'))
+
+# La que abrio la app y la que tiene la sesion de Windows (la ultima). Casi siempre es la misma
+function Cuentas-Mias {
+    $r = @([Security.Principal.WindowsIdentity]::GetCurrent().User.Value)
+    try {
+        $cu = [string](Get-CimInstance Win32_ComputerSystem -ErrorAction Stop).UserName
+        if ($cu) { $r += ([Security.Principal.NTAccount]$cu).Translate([Security.Principal.SecurityIdentifier]).Value }
+    } catch { }
+    return $r
+}
+# El correo con el que entras a Windows: ese no se ofrece
+function Mi-Mail {
+    $m = ''
+    foreach ($s in (Cuentas-Mias)) {
+        $ic = Get-ItemProperty -Path ('HKLM:\SOFTWARE\Microsoft\IdentityStore\Cache\' + $s + '\IdentityCache\' + $s) -ErrorAction SilentlyContinue
+        if ($ic -and $ic.UserName) { $m = [string]$ic.UserName }
+    }
+    return $m
+}
+function Cuentas-Mails {
+    $ErrorActionPreference = 'SilentlyContinue'
+    $rx = '[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}'
+    $mio = Mi-Mail
+    $m = @()
+    foreach ($rk in $CtaCrl) { if (Test-Path $rk) { $m += @(Get-ChildItem $rk | ForEach-Object { $_.PSChildName }) } }
+    foreach ($rk in $CtaTbk) {
+        foreach ($k in @(Get-ChildItem $rk)) {
+            $pr = Get-ItemProperty -LiteralPath $k.PSPath
+            foreach ($v in $pr.PSObject.Properties) { if (($v.Value -is [string]) -and ($v.Value -match ('^' + $rx + '$'))) { $m += $v.Value } }
+        }
+    }
+    foreach ($fd in $CtaTbf) {
+        foreach ($f in @(Get-ChildItem -LiteralPath $fd -File)) {
+            $b = [IO.File]::ReadAllBytes($f.FullName)
+            foreach ($txt in @([Text.Encoding]::Unicode.GetString($b), [Text.Encoding]::UTF8.GetString($b))) {
+                foreach ($mm in [regex]::Matches($txt, $rx)) { $m += $mm.Value }
+            }
+        }
+    }
+    return @($m | Where-Object { $_ -and ($_ -like '*@*') -and ($_ -ne $mio) } | Sort-Object -Unique)
+}
+# Ya quedo programada para borrarse al prender la PC (ver Borrar-AlArrancar)
+function Cuenta-Pendiente([string]$sid) { return [bool](Get-ScheduledTask -TaskName ('BrioBorrarCuenta_' + ($sid -split '-')[-1]) -ErrorAction SilentlyContinue) }
+
 # Las otras cuentas locales de administrador que estan habilitadas y ya entraron alguna vez (tienen su carpeta). Para borrar la cuenta
 # que estas usando tiene que haber una: si no, nadie podria volver a entrar a la PC. Por ADSI: Get-LocalGroupMember falla si en el grupo
 # hay una cuenta de escuela o una que ya no existe.
@@ -698,10 +746,35 @@ function Otros-Admin([string[]]$menos) {
             $b = $m.GetType().InvokeMember('objectSid', 'GetProperty', $null, $m, $null)
             $adm += (New-Object Security.Principal.SecurityIdentifier([byte[]]$b, 0)).Value
         }
-    } catch { Log 'INFO' ('no se pudo leer el grupo de administradores: ' + $_.Exception.Message) }
+    } catch { }
     $pf = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList\'
-    return @(Get-LocalUser | Where-Object { $_.Enabled -and ($menos -notcontains $_.SID.Value) -and ($adm -contains $_.SID.Value) -and (Test-Path -LiteralPath ($pf + $_.SID.Value)) } | ForEach-Object { [string]$_.Name })
+    return @(Get-LocalUser | Where-Object { $_.Enabled -and ($menos -notcontains $_.SID.Value) -and ($adm -contains $_.SID.Value) -and (Test-Path -LiteralPath ($pf + $_.SID.Value)) -and (-not (Cuenta-Pendiente $_.SID.Value)) } | ForEach-Object { [string]$_.Name })
 }
+
+# Las que se pueden borrar. T = USER (usuario de Windows), PERFIL (escuela, trabajo, dominio, o la carpeta de un usuario ya borrado),
+# MAIL (cuenta de Microsoft vinculada) o YO (la que estas usando: Windows no la borra con la sesion abierta, va al prender la PC).
+# Id = SID o correo; Ab = tiene la sesion abierta
+function Cuentas-Lista {
+    $ErrorActionPreference = 'SilentlyContinue'
+    $mias = @(Cuentas-Mias)
+    $us = @(Get-LocalUser)
+    $locales = @($us | ForEach-Object { $_.SID.Value })
+    # S-1-12-1 = cuenta de escuela o trabajo
+    $perf = @(Get-CimInstance Win32_UserProfile | Where-Object { (-not $_.Special) -and ($_.SID -match '^S-1-(5-21|12-1)-') })
+    $r = @()
+    foreach ($u in $us) {
+        $s = $u.SID.Value
+        # WsiAccount: interna de Windows (inicio de sesion web), no tiene un numero fijo como las otras
+        if (($s -match '-(500|501|503|504)$') -or ($u.Name -eq 'WsiAccount') -or ($mias -contains $s)) { continue }
+        $r += [pscustomobject]@{ T = 'USER'; N = [string]$u.Name; Id = $s; Ab = (@($perf | Where-Object { ($_.SID -eq $s) -and $_.Loaded }).Count -gt 0) }
+    }
+    foreach ($p in @($perf | Where-Object { ($mias -notcontains $_.SID) -and ($locales -notcontains $_.SID) })) { $r += [pscustomobject]@{ T = 'PERFIL'; N = (Split-Path -Leaf ([string]$p.LocalPath)); Id = [string]$p.SID; Ab = [bool]$p.Loaded } }
+    foreach ($m in @(Cuentas-Mails)) { $r += [pscustomobject]@{ T = 'MAIL'; N = [string]$m; Id = [string]$m; Ab = $false } }
+    $nom = $mias[-1]; try { $nom = ([Security.Principal.SecurityIdentifier]$mias[-1]).Translate([Security.Principal.NTAccount]).Value.Split('\')[-1] } catch { }
+    $r += [pscustomobject]@{ T = 'YO'; N = [string]$nom; Id = $mias[-1]; Ab = $true }
+    return @($r | Where-Object { ($_.T -eq 'MAIL') -or (-not (Cuenta-Pendiente $_.Id)) })
+}
+# <<< XUCA-CUENTAS
 
 # Lo que corre al prender la PC, como SYSTEM y antes de que entre nadie: borra la cuenta y (si lo pediste) su carpeta, limpia lo que Windows
 # recuerda de ella y se borra a si mismo. Si algo queda, lo intenta de nuevo en el proximo arranque.
@@ -1313,46 +1386,12 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
         }
     }
 
+    # XACC: las que elegiste en la app, "tipo|cual|1" separadas con tab (1 = con su carpeta, o limpiar todas las de Microsoft si hace falta)
     'MS_ACC_REMOVE' {
-        $proteger = @([Security.Principal.WindowsIdentity]::GetCurrent().User.Value)
-        try {
-            $cu = [string](Get-CimInstance Win32_ComputerSystem).UserName
-            if ($cu) { $proteger += ([Security.Principal.NTAccount]$cu).Translate([Security.Principal.SecurityIdentifier]).Value }
-        } catch { }
-        $miMail = ''
-        foreach ($s in $proteger) {
-            $ic = Get-ItemProperty -Path ('HKLM:\SOFTWARE\Microsoft\IdentityStore\Cache\' + $s + '\IdentityCache\' + $s)
-            if ($ic -and $ic.UserName) { $miMail = [string]$ic.UserName }
-        }
-        $crl = @('HKCU:\Software\Microsoft\IdentityCRL\StoredIdentities', 'HKCU:\Software\Microsoft\IdentityCRL\UserExtendedProperties')
-        $tbk = @('HKCU:\Software\Microsoft\Windows\CurrentVersion\TokenBroker\Accounts', 'HKCU:\Software\Microsoft\TokenBroker\Accounts')
-        $tbf = @(($env:LOCALAPPDATA + '\Packages\Microsoft.AAD.BrokerPlugin_cw5n1h2txyewy\AC\TokenBroker\Accounts'), ($env:LOCALAPPDATA + '\Packages\Microsoft.Windows.CloudExperienceHost_cw5n1h2txyewy\AC\TokenBroker\Accounts'))
-        $rx = '[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}'
-
-        function Get-Mails {
-            $m = @()
-            foreach ($rk in $crl) { if (Test-Path $rk) { $m += @(Get-ChildItem $rk | ForEach-Object { $_.PSChildName }) } }
-            foreach ($rk in $tbk) {
-                foreach ($k in @(Get-ChildItem $rk)) {
-                    $pr = Get-ItemProperty -LiteralPath $k.PSPath
-                    foreach ($v in $pr.PSObject.Properties) { if (($v.Value -is [string]) -and ($v.Value -match ('^' + $rx + '$'))) { $m += $v.Value } }
-                }
-            }
-            foreach ($fd in $tbf) {
-                foreach ($f in @(Get-ChildItem -LiteralPath $fd -File)) {
-                    $b = [IO.File]::ReadAllBytes($f.FullName)
-                    foreach ($txt in @([Text.Encoding]::Unicode.GetString($b), [Text.Encoding]::UTF8.GetString($b))) {
-                        foreach ($mm in [regex]::Matches($txt, $rx)) { $m += $mm.Value }
-                    }
-                }
-            }
-            return @($m | Where-Object { $_ -and ($_ -like '*@*') -and ($_ -ne $miMail) } | Sort-Object -Unique)
-        }
-
         function Borrar-Mail($mail) {
             Stop-Process -Name 'Microsoft.AAD.BrokerPlugin' -Force
-            foreach ($rk in $crl) { Remove-Item -LiteralPath ($rk + '\' + $mail) -Recurse -Force }
-            foreach ($rk in $tbk) {
+            foreach ($rk in $CtaCrl) { Remove-Item -LiteralPath ($rk + '\' + $mail) -Recurse -Force }
+            foreach ($rk in $CtaTbk) {
                 foreach ($k in @(Get-ChildItem $rk)) {
                     $pr = Get-ItemProperty -LiteralPath $k.PSPath
                     $esta = $false
@@ -1360,7 +1399,7 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
                     if ($esta) { Remove-Item -LiteralPath $k.PSPath -Recurse -Force }
                 }
             }
-            foreach ($fd in $tbf) {
+            foreach ($fd in $CtaTbf) {
                 foreach ($f in @(Get-ChildItem -LiteralPath $fd -File)) {
                     $b = [IO.File]::ReadAllBytes($f.FullName)
                     $hit = ([Text.Encoding]::Unicode.GetString($b).IndexOf($mail, [StringComparison]::OrdinalIgnoreCase) -ge 0) -or ([Text.Encoding]::UTF8.GetString($b).IndexOf($mail, [StringComparison]::OrdinalIgnoreCase) -ge 0)
@@ -1379,133 +1418,57 @@ function Debloat-Act([string]$XAct, [string]$XDato) {
             return (-not ($quedaReg -or $quedaDir))
         }
 
-        # Las carpetas de usuario de personas (sin las de servicios como SQL o IIS). S-1-12-1 = cuenta de escuela o trabajo
-        function Get-Perfiles { return @(Get-CimInstance Win32_UserProfile | Where-Object { (-not $_.Special) -and ($_.SID -match '^S-1-(5-21|12-1)-') }) }
         function Al-Reiniciar($it, [bool]$con) {
-            if (-not (Borrar-AlArrancar $it.S $con)) { Say ('  No se pudo borrar ' + $it.N + '. El detalle esta en el log.') 'Red'; return $false }
+            if (-not (Borrar-AlArrancar $it.Id $con)) { Say ('XMSG|No se pudo borrar: ' + $it.N); return $false }
             Log 'OK' ('programado para el proximo arranque: borrar la cuenta ' + $it.N + $(if ($con) { ' con su carpeta' } else { '' }))
-            Say ('  Listo: ' + $it.N + ' se borra sola la proxima vez que prendas la PC, antes de que entre nadie. Reinicia para terminar.') 'Green'
+            Say ('XMSG|Se borra sola al reiniciar la PC: ' + $it.N)
             return $true
         }
 
-        $hecho = 0
-        $fallo = 0
-        $vistas = 0
-        $ocultar = @()
-        $seguir = $true
-        while ($seguir) {
-            $items = @()
-            $locales = @(Get-LocalUser | ForEach-Object { $_.SID.Value })
-            foreach ($u in @(Get-LocalUser | Where-Object { ($_.SID.Value -notmatch '-(500|501|503|504)$') -and ($proteger -notcontains $_.SID.Value) -and ($ocultar -notcontains $_.SID.Value) })) {
-                $items += [pscustomobject]@{ T = 'USER'; N = [string]$u.Name; S = $u.SID.Value; I = ('cuenta de Windows [' + $u.PrincipalSource + ']'); Ab = $false }
-            }
-            $perf = @(Get-Perfiles)
-            foreach ($x in $items) { $x.Ab = (@($perf | Where-Object { ($_.SID -eq $x.S) -and $_.Loaded }).Count -gt 0) }
-            foreach ($p in @($perf | Where-Object { ($proteger -notcontains $_.SID) -and ($locales -notcontains $_.SID) -and ($ocultar -notcontains $_.SID) })) {
-                $items += [pscustomobject]@{ T = 'PERFIL'; N = (Split-Path -Leaf ([string]$p.LocalPath)); S = [string]$p.SID; I = $(if ($p.SID -like 'S-1-12-1-*') { 'cuenta de escuela o trabajo, con su carpeta' } else { 'cuenta de dominio, o carpeta de un usuario ya borrado' }); Ab = [bool]$p.Loaded }
-            }
-            foreach ($m in @(Get-Mails)) {
-                if ($ocultar -notcontains $m) { $items += [pscustomobject]@{ T = 'MAIL'; N = [string]$m; S = ''; I = 'cuenta de Microsoft vinculada a Configuracion y apps'; Ab = $false } }
-            }
-            # La que estas usando: Windows no la puede borrar con la sesion abierta, asi que se borra al prender la PC
-            $sidYo = $proteger[-1]
-            if ($ocultar -notcontains $sidYo) {
-                $nomYo = $sidYo; try { $nomYo = ([Security.Principal.SecurityIdentifier]$sidYo).Translate([Security.Principal.NTAccount]).Value.Split('\')[-1] } catch { }
-                $items += [pscustomobject]@{ T = 'YO'; N = [string]$nomYo; S = $sidYo; I = 'LA CUENTA QUE ESTAS USANDO AHORA (se borra al reiniciar)'; Ab = $true }
-            }
-
-            if ($items.Count -eq 0) {
-                $seguir = $false
+        $hecho = 0; $fallo = 0
+        $lista = @(Cuentas-Lista)
+        foreach ($e in @(([string]$env:XACC) -split "`t" | Where-Object { $_ })) {
+            $t, $id, $modo = $e -split '\|'
+            $con = ($modo -eq '1')
+            # Solo lo que esta en la lista: ahi ya no entran las cuentas internas de Windows
+            $it = @($lista | Where-Object { ($_.T -eq $t) -and ($_.Id -eq $id) })[0]
+            if (-not $it) { Log 'OMITIDO' ('la cuenta ya no esta: ' + $id); continue }
+            $bien = $false
+            if ($t -eq 'MAIL') {
+                Borrar-Mail $id
+                if ($con -and (@(Cuentas-Mails) -contains $id)) {
+                    Log 'INFO' ('la cuenta ' + $id + ' sigue tras el borrado puntual: se limpian todas las guardadas')
+                    $mio = Mi-Mail
+                    Stop-Process -Name 'Microsoft.AAD.BrokerPlugin' -Force
+                    foreach ($fd in $CtaTbf) { Get-ChildItem -LiteralPath $fd -File | Remove-Item -Force }
+                    foreach ($rk in $CtaTbk) { Get-ChildItem $rk | Remove-Item -Recurse -Force }
+                    foreach ($rk in $CtaCrl) { Get-ChildItem $rk | Where-Object { $_.PSChildName -ne $mio } | Remove-Item -Recurse -Force }
+                    Get-ChildItem -LiteralPath ($env:LOCALAPPDATA + '\Microsoft\TokenBroker\Cache') -File | Remove-Item -Force
+                }
+                $bien = (@(Cuentas-Mails) -notcontains $id)
+                if ($bien) { Log 'OK' ('verificado: cuenta de Microsoft desvinculada ' + $id); Say ('XMSG|Cuenta borrada: ' + $id) }
+                else { Log 'FALLO' ('la cuenta de Microsoft ' + $id + ' sigue vinculada'); Say ('XMSG|Sigue vinculada, reinicia la PC y proba de nuevo: ' + $id) }
+            } elseif (($t -eq 'YO') -or (($t -eq 'PERFIL') -and $it.Ab)) {
+                # Con la sesion abierta Windows no deja: se hace en el proximo arranque
+                $bien = Al-Reiniciar $it $con
+            } elseif ($t -eq 'PERFIL') {
+                if (Borrar-Perfil $id) { $bien = $true; Log 'OK' ('verificado: perfil borrado ' + $it.N); Say ('XMSG|Cuenta borrada: ' + $it.N) }
+                else { $bien = Al-Reiniciar $it $true }
             } else {
-                $vistas++
-                Say ''
-                Say '  Cuentas que se pueden borrar (si ves tu propio correo, no lo elijas):'
-                for ($i = 0; $i -lt $items.Count; $i++) { Say ('   ' + ($i + 1) + ') ' + $items[$i].N + '  -  ' + $items[$i].I + $(if ($items[$i].Ab -and ($items[$i].T -ne 'YO')) { ' (tiene la sesion abierta)' } else { '' })) }
-                $n = ([string](Read-Host '  Escribi el numero de la cuenta a borrar (Enter = terminar)')).Trim()
-                if (-not $n) {
-                    $seguir = $false
-                } elseif (($n -notmatch '^\d+$') -or ([int]$n -lt 1) -or ([int]$n -gt $items.Count)) {
-                    Say '  Numero invalido.' 'Yellow'
+                $err = ''
+                try { Remove-LocalUser -SID ([Security.Principal.SecurityIdentifier]$id) -ErrorAction Stop } catch { $err = $_.Exception.Message }
+                if (Get-LocalUser | Where-Object { $_.SID.Value -eq $id }) { & net user $it.N /delete 2>&1 | Out-Null }
+                if (Get-LocalUser | Where-Object { $_.SID.Value -eq $id }) {
+                    Log 'INFO' ('la cuenta ' + $it.N + ' no se pudo borrar ahora. ' + $err)
+                    $bien = Al-Reiniciar $it $con
                 } else {
-                    $it = $items[[int]$n - 1]
-                    if ($it.T -eq 'YO') {
-                        $quien = @(Otros-Admin @($sidYo))
-                        if ($quien.Count -eq 0) {
-                            Say '  No se puede: es la unica cuenta de administrador que ya se uso en esta PC, y te quedarias sin poder entrar.' 'Red'
-                            Say '  Crea otra en Herramientas ("Cuenta local sin Microsoft"), entra una vez con ella y volve a probar.' 'Yellow'
-                            Log 'OMITIDO' 'no se borra la cuenta en uso: no hay otra de administrador que ya haya entrado'
-                            $ocultar += $it.S; continue
-                        }
-                        Say ('  Despues de reiniciar vas a entrar con: ' + ($quien -join ', ') + '. Fijate que sepas su contrasena (si tiene).') 'Yellow'
-                    }
-                    if ($it.T -eq 'PERFIL') { Say '  OJO: se borra tambien su carpeta, con todos sus archivos (Escritorio, Documentos, Descargas).' 'Yellow' }
-                    $c = Read-Host ('  Escribi SI para borrar ' + $it.N + ' (cualquier otra cosa cancela)')
-                    if (-not (Dijo-Si $c)) {
-                        Log 'INFO' ('borrado cancelado: ' + $it.N)
-                        $ocultar += $(if ($it.T -eq 'MAIL') { $it.N } else { $it.S })
-                    } elseif (($it.T -eq 'YO') -or (($it.T -eq 'PERFIL') -and $it.Ab)) {
-                        # Con la sesion abierta Windows no deja: se hace en el proximo arranque. Una cuenta de escuela es su carpeta: va siempre
-                        $con = ($it.T -eq 'PERFIL') -or ($it.S -like 'S-1-12-1-*')
-                        if ($con -and ($it.T -eq 'YO')) { Say '  OJO: se borra tambien tu carpeta, con todos tus archivos (Escritorio, Documentos, Descargas).' 'Yellow'; $con = Dijo-Si (Read-Host '  Ya copiaste lo que querias guardar? Escribi SI (Enter = cancelar)'); if (-not $con) { Log 'INFO' ('borrado cancelado: ' + $it.N); $ocultar += $it.S; continue } }
-                        elseif ($it.T -eq 'YO') { $con = Dijo-Si (Read-Host '  Borrar tambien tu carpeta de usuario con todos tus archivos? Escribi SI (Enter = conservarla)') }
-                        if (Al-Reiniciar $it $con) { $hecho++ } else { $fallo++ }
-                        $ocultar += $it.S
-                    } elseif ($it.T -eq 'USER') {
-                        $conArch = Read-Host '  Borrar tambien su carpeta de usuario con todos sus archivos? Escribi SI (Enter = conservarla)'
-                        $err = ''
-                        try { Remove-LocalUser -SID ([Security.Principal.SecurityIdentifier]$it.S) -ErrorAction Stop } catch { $err = $_.Exception.Message }
-                        if (Get-LocalUser | Where-Object { $_.SID.Value -eq $it.S }) { & net user $it.N /delete 2>&1 | Out-Null }
-                        if (Get-LocalUser | Where-Object { $_.SID.Value -eq $it.S }) {
-                            Log 'INFO' ('la cuenta ' + $it.N + ' no se pudo borrar ahora. ' + $err)
-                            if (Al-Reiniciar $it (Dijo-Si $conArch)) { $hecho++ } else { $fallo++ }
-                            $ocultar += $it.S
-                        } else {
-                            Log 'OK' ('verificado: cuenta borrada ' + $it.N)
-                            Say ('  Cuenta borrada: ' + $it.N) 'Green'
-                            $hecho++
-                            if (Dijo-Si $conArch) {
-                                if (Borrar-Perfil $it.S) { Log 'OK' ('verificado: carpeta de usuario borrada de ' + $it.N) }
-                                elseif (-not (Al-Reiniciar $it $true)) { $fallo++ }
-                            }
-                            $ocultar += $it.S
-                        }
-                    } elseif ($it.T -eq 'PERFIL') {
-                        if (Borrar-Perfil $it.S) { Log 'OK' ('verificado: perfil borrado ' + $it.N); Say ('  Perfil borrado: ' + $it.N) 'Green'; $hecho++ }
-                        else { if (Al-Reiniciar $it $true) { $hecho++ } else { $fallo++ }; $ocultar += $it.S }
-                    } else {
-                        Borrar-Mail $it.N
-                        if (@(Get-Mails) -contains $it.N) {
-                            Log 'INFO' ('la cuenta ' + $it.N + ' sigue en el sistema tras el borrado puntual')
-                            Say '  No se pudo sacar solo esa cuenta. Se puede limpiar TODO el cache de cuentas de Microsoft de este usuario:' 'Yellow'
-                            Say '  se cierra la sesion en apps como Teams, Office, Xbox y la Microsoft Store, y la tuya se vuelve a pedir una vez.' 'Yellow'
-                            Say '  Despues entra de nuevo en la app de Xbox y en la Store, o Game Pass y Minecraft no van a abrir.' 'Yellow'
-                            $t = Read-Host '  Escribi SI para limpiar todo el cache de cuentas (Enter = no)'
-                            if (Dijo-Si $t) {
-                                Stop-Process -Name 'Microsoft.AAD.BrokerPlugin' -Force
-                                foreach ($fd in $tbf) { Get-ChildItem -LiteralPath $fd -File | Remove-Item -Force }
-                                foreach ($rk in $tbk) { Get-ChildItem $rk | Remove-Item -Recurse -Force }
-                                foreach ($rk in $crl) { Get-ChildItem $rk | Where-Object { $_.PSChildName -ne $miMail } | Remove-Item -Recurse -Force }
-                                Get-ChildItem -LiteralPath ($env:LOCALAPPDATA + '\Microsoft\TokenBroker\Cache') -File | Remove-Item -Force
-                            }
-                        }
-                        if (@(Get-Mails) -contains $it.N) {
-                            Log 'FALLO' ('la cuenta de Microsoft ' + $it.N + ' sigue vinculada')
-                            Say '  Sigue vinculada. Reinicia la PC y corre esta opcion de nuevo.' 'Red'
-                            $fallo++
-                            $ocultar += $it.N
-                        } else {
-                            Log 'OK' ('verificado: cuenta de Microsoft desvinculada ' + $it.N)
-                            Say ('  Cuenta de Microsoft quitada: ' + $it.N) 'Green'
-                            $hecho++
-                        }
-                    }
+                    Log 'OK' ('verificado: cuenta borrada ' + $it.N)
+                    if ((-not $con) -or (Borrar-Perfil $id)) { $bien = $true; Say ('XMSG|Cuenta borrada: ' + $it.N) } else { $bien = Al-Reiniciar $it $true }
                 }
             }
+            if ($bien) { $hecho++ } else { $fallo++ }
         }
-        if ($fallo -gt 0) { $code = 1 }
-        elseif ($hecho -gt 0) { $code = 0 }
-        elseif ($vistas -eq 0) { $code = 5 }
-        else { $code = 2 }
+        $code = $(if ($fallo -gt 0) { 1 } elseif ($hecho -gt 0) { 0 } else { 2 })
     }
 
     'RECALL_OFF' {
@@ -4033,12 +3996,6 @@ $ListaOpciones = @(
             Reg-Set 'HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate' 'SetDisableUXWUAccess' 'REG_DWORD' '1'
             foreach ($n in $SvcWu) { Svc $n 'disabled' '4'; Svc-Parar $n }
             foreach ($tn in $TareasWu) { Tarea $tn 'disable' }
-            # Las del Orquestador estan protegidas: si quedaron prendidas se apagan como SYSTEM
-            $quedan = @($TareasWu | Where-Object { try { [bool](Sched-Tarea $_).Enabled } catch { $false } })
-            if ($quedan.Count -gt 0) {
-                Como-Sistema (($quedan | ForEach-Object { 'schtasks /change /tn "' + $_ + '" /disable' }) -join ' & ') | Out-Null
-                foreach ($tn in $quedan) { Res (-not $(try { [bool](Sched-Tarea $tn).Enabled } catch { $false })) ('tarea protegida apagada: ' + $tn) }
-            }
             Opt-Fin 'Windows Update apagado (restablecelo para volver a actualizar)'
         }
         R = {
@@ -4050,8 +4007,6 @@ $ListaOpciones = @(
             Svc 'UsoSvc' 'delayed-auto' '2'
             Svc 'WaaSMedicSvc' 'demand' '3'
             foreach ($tn in $TareasWu) { Tarea $tn 'enable' }
-            $quedan = @($TareasWu | Where-Object { try { -not [bool](Sched-Tarea $_).Enabled } catch { $false } })
-            if ($quedan.Count -gt 0) { Como-Sistema (($quedan | ForEach-Object { 'schtasks /change /tn "' + $_ + '" /enable' }) -join ' & ') | Out-Null }
             Svc-Arrancar 'UsoSvc'
             Opt-Fin 'Windows Update restaurado'
         }
@@ -5204,7 +5159,7 @@ function Correr-DebloatConsola([string]$modo, [string]$carpeta) {
     $script:RpApagado = $false
     $script:ModoCuenta = ($modo -eq 'cta')
     try { $Host.UI.RawUI.WindowTitle = ('Br' + [string][char]0xED + 'o') } catch { }
-    $ids = $(if ($script:ModoCuenta) { @('cta') } else { @('rp', 'ver', 'ms_acc', 'al') })
+    $ids = $(if ($script:ModoCuenta) { @('cta') } else { @('rp', 'ver', 'al') })
     Correr-Opciones -Nombre 'debloat' -Titulo 'WINDOWS DEBLOAT' -Lista @($ListaOpciones | Where-Object { $ids -contains $_.Id }) -Rein $ReinDebloat -Salida '' -Carpeta $carpeta
     if ($script:ModoCuenta -and $script:Reinicio) {
         Write-Host ''

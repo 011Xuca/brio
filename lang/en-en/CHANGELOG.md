@@ -2,6 +2,18 @@
 
 English changelog of **Brío** (the app shows the section of your version when the language is English).
 
+## v1.0.19
+
+### Changes
+- **Delete an account, with Brío's own menus.** The black window to type numbers no longer opens: you check the accounts in a list (one or several) and Brío asks what to do with the files of each one.
+
+### Fixed
+- **The light blue update banner did nothing.** If you clicked it right after opening the app, Brío was still reading Windows in the background and ignored the click, and that reading didn't finish until the banner went away. **If you are on 1.0.16, 1.0.17 or 1.0.18:** click **No, keep this version**, wait for it to finish reading and click the light blue bar at the top.
+- **Downloading the new version by hand.** The button now also copies the link, in case Windows can't open the browser, and tells you which file to download. If you open Brio.bat without extracting the ZIP, it tells you.
+- **Turning off Windows Update failed on unplugged laptops.** Windows queued what Brío does with system permissions and the protected tasks stayed on. Each error was also counted twice. The same happened with what is deleted on restart: Vanguard leftovers and Windows.old.
+- **The Teams add-in for Office didn't uninstall.** If the uninstaller fails, Brío repairs it and tries again, as Microsoft does. If it still fails, it tells you why instead of waiting a minute and a half.
+- **You can't lock yourself out when deleting accounts.** Before deleting the one you are using, Brío doesn't count as available the ones you also picked or the ones already set to be deleted on restart.
+
 ## v1.0.18
 
 ### New

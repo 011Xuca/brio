@@ -2,6 +2,18 @@
 
 Todo lo que cambió en cada versión de **Brío**. La más nueva va arriba.
 
+## v1.0.19
+
+### Cambios
+- **Borrar una cuenta, con los menús de Brío.** Ya no se abre la ventana negra para escribir números: marcás las cuentas en una lista (una o varias) y Brío te pregunta qué hacer con los archivos de cada una.
+
+### Arreglado
+- **El cartel celeste de actualización no hacía nada.** Al tocarlo apenas abría la app, Brío seguía leyendo Windows de fondo e ignoraba el clic, y esa lectura no terminaba hasta que el cartel se fuera. **Si estás en la 1.0.16, 1.0.17 o 1.0.18:** tocá **No, seguir con esta version**, esperá a que termine de leer y tocá la barra celeste de arriba.
+- **Bajar la versión nueva a mano.** El botón ahora también copia el enlace, por si Windows no puede abrir el navegador, y te dice qué archivo bajar. Si abrís Brio.bat sin extraer el ZIP, te lo avisa.
+- **Apagar Windows Update fallaba en notebooks sin enchufar.** Windows dejaba en cola lo que Brío hace con permisos del sistema y las tareas protegidas quedaban prendidas. También se contaba dos veces cada error. Lo mismo pasaba con lo que se borra al reiniciar: los restos de Vanguard y Windows.old.
+- **El agregado de Teams para Office no se desinstalaba.** Si el desinstalador falla, Brío lo repara y prueba otra vez, como hace Microsoft. Si igual no sale, te dice el motivo en vez de esperar un minuto y medio.
+- **No te podés quedar sin entrar a la PC al borrar cuentas.** Antes de borrar la que estás usando, Brío no cuenta como disponibles las que también elegiste ni las que ya se van a borrar al reiniciar.
+
 ## v1.0.18
 
 ### Nuevo
