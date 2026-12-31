@@ -339,10 +339,13 @@ function Como-Sistema([string]$cmd) {
     $tn = 'BrioSistema_' + [guid]::NewGuid().ToString('N').Substring(0, 8)
     try {
         $a = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument ('/d /c ' + $cmd)
-        Register-ScheduledTask -TaskName $tn -Action $a -User 'NT AUTHORITY\SYSTEM' -RunLevel Highest -Force -ErrorAction Stop | Out-Null
+        # Sin esto, en una notebook sin enchufar Windows deja la tarea en cola y no corre nunca
+        $aj = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+        Register-ScheduledTask -TaskName $tn -Action $a -Settings $aj -User 'NT AUTHORITY\SYSTEM' -RunLevel Highest -Force -ErrorAction Stop | Out-Null
         Start-ScheduledTask -TaskName $tn -ErrorAction Stop
         $sw = [Diagnostics.Stopwatch]::StartNew()
-        do { Start-Sleep -Milliseconds 150 } while ((@('Running', 'Queued') -contains [string](Get-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue).State) -and ($sw.ElapsedMilliseconds -lt 15000))
+        do { Start-Sleep -Milliseconds 150; $est = [string](Get-ScheduledTask -TaskName $tn -ErrorAction SilentlyContinue).State } while ((@('Running', 'Queued') -contains $est) -and ($sw.ElapsedMilliseconds -lt 15000))
+        if (@('Running', 'Queued') -contains $est) { Log 'INFO' ('lo que se corre como SYSTEM no termino en 15 segundos (' + $est + ')'); return $false }
         return $true
     } catch { Log 'INFO' ('no se pudo correr como SYSTEM: ' + $_.Exception.Message); return $false }
     finally { Unregister-ScheduledTask -TaskName $tn -Confirm:$false -ErrorAction SilentlyContinue }
@@ -445,7 +448,7 @@ function Tarea([string]$tn, [string]$modo) {
     if ($t) {
         $quiero = ($modo -eq 'enable')
         if ([bool]$t.Enabled -eq $quiero) { $script:OptS++; Log 'OK' ('la tarea ya estaba en ' + $modo + ': ' + $tn); return }
-        try { $t.Enabled = $quiero; Res ([bool](Sched-Tarea $tn).Enabled -eq $quiero) ('tarea ' + $tn + ' - ' + $modo); return } catch { }
+        try { $t.Enabled = $quiero; if ([bool](Sched-Tarea $tn).Enabled -eq $quiero) { Res $true ('tarea ' + $tn + ' - ' + $modo); return } } catch { }
     }
     $xml = (& schtasks.exe /query /tn $tn /xml 2>$null | Out-String)
     if ($LASTEXITCODE -ne 0) { Log 'OMITIDO' ('la tarea no existe ' + $tn); return }
@@ -1078,7 +1081,8 @@ function Vanguard-Borrar {
                 $act = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument ('/c ' + ($cmds -join ' & ') + ' & schtasks.exe /delete /tn ' + $tn + ' /f')
                 $trg = New-ScheduledTaskTrigger -AtStartup
                 $prn = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
-                Register-ScheduledTask -TaskName $tn -Action $act -Trigger $trg -Principal $prn -Force | Out-Null
+                $aj = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+                Register-ScheduledTask -TaskName $tn -Action $act -Trigger $trg -Principal $prn -Settings $aj -Force | Out-Null
             } catch { Log 'INFO' ('no se pudo programar el borrado al reiniciar: ' + $_.Exception.Message) }
         }
         $nRestos = @($restos | Select-Object -Unique).Count - $quedan.Count

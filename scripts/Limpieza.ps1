@@ -333,7 +333,8 @@ function Correr-Limpieza([string]$salida, [string]$carpeta) {
                     $act = New-ScheduledTaskAction -Execute 'cmd.exe' -Argument ('/c rd /s /q "' + $old + '" & schtasks.exe /delete /tn ' + $tn + ' /f')
                     $trg = New-ScheduledTaskTrigger -AtStartup
                     $prn = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
-                    Register-ScheduledTask -TaskName $tn -Action $act -Trigger $trg -Principal $prn -Force | Out-Null
+                    $aj = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries
+                    Register-ScheduledTask -TaskName $tn -Action $act -Trigger $trg -Principal $prn -Settings $aj -Force | Out-Null
                 } catch { }
                 if (Get-ScheduledTask -TaskName $tn) {
                     Say '  Quedo programado para borrarse solo en el proximo REINICIO (reiniciar, no apagar).' 'Yellow'

@@ -418,8 +418,17 @@ function Suite-Quitar($q) {
         $cmd = $(if ($i.Callado) { $i.Callado } else { $i.Quitar })
         if ($i.Msi -or ($cmd -match '(?i)msiexec')) {
             if ($i.Clave -notmatch '^\{[0-9A-Fa-f\-]{36}\}$') { $mal = 'no se encontro su desinstalador'; continue }
-            $r = Suite-Correr (Join-Path $env:WINDIR 'System32\msiexec.exe') ('/x ' + $i.Clave + ' /qn /norestart') 600
+            $msi = Join-Path $env:WINDIR 'System32\msiexec.exe'
+            $r = Suite-Correr $msi ('/x ' + $i.Clave + ' /qn /norestart') 600
+            # Si falla se repara y se prueba otra vez: es lo que hace Microsoft con el agregado de Teams para Office (UninstallTMA.ps1)
+            if ($r.Codigo -notin 0, 3010, 1641, 1605, 1618) {
+                Log 'INFO' ($i.Nombre + ': msiexec dio ' + $r.Codigo + ', se repara y se prueba de nuevo')
+                [void](Suite-Correr $msi ('/fav ' + $i.Clave + ' /qn /norestart') 600)
+                $r = Suite-Correr $msi ('/x ' + $i.Clave + ' /qn /norestart') 600
+            }
             if ($r.Codigo -in 3010, 1641) { $script:Reinicio = $true }
+            # msiexec espera a terminar: si dio error no hace falta esperar a que desaparezca de la lista
+            elseif ($r.Codigo -ne 0) { $mal = $(if ($r.Codigo -eq 1605) { 'esta instalado en otra cuenta de Windows' } else { Suite-Motivo $r.Codigo }); continue }
         } else {
             $exe = ''; $ar = ''
             if ($cmd -match '^\s*"([^"]+)"\s*(.*)$') { $exe = $Matches[1]; $ar = $Matches[2] }

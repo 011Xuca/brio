@@ -1067,6 +1067,9 @@ try {
     # Que protecciones contra Spectre y Meltdown tiene activas el procesador (para la opcion de Gaming)
     $FuncSpec = [regex]::Match([IO.File]::ReadAllText($Rutas.Gaming), '(?s)# >>> XUCA-SPEC.*?# <<< XUCA-SPEC').Value
     if ($FuncSpec) { $FuncLectura += ("`n" + $FuncSpec) }
+    # Las cuentas que se pueden borrar (Herramientas > Borrar una cuenta)
+    $FuncCuentas = [regex]::Match([IO.File]::ReadAllText($Rutas.Debloat), '(?s)# >>> XUCA-CUENTAS.*?# <<< XUCA-CUENTAS').Value
+    if ($FuncCuentas) { . ([scriptblock]::Create($FuncCuentas)) }
 } catch { }
 # Las funciones de juegos tambien se cargan aca, para poner el nombre a los que agregas a mano
 try { if ($FuncJuegos) { . ([scriptblock]::Create($FuncJuegos)) } } catch { }
@@ -4646,7 +4649,7 @@ $Paginas.Limpieza = $spL
 
 # --- Pagina de herramientas (opciones que te piden datos) ---
 $spH = New-Object Windows.Controls.StackPanel
-$avisoH = Nuevo-Texto 'Herramientas que corren cuando las tocas. Casi todas trabajan solas con la barra de progreso; solo Borrar una cuenta y Entrar sin contrasena abren una ventana aparte para pedirte datos.' 13 '#9AA0A6' $false
+$avisoH = Nuevo-Texto 'Herramientas que corren cuando las tocas. Casi todas trabajan solas con la barra de progreso; solo Entrar sin contrasena abre una ventana aparte para pedirte datos.' 13 '#9AA0A6' $false
 $avisoH.Margin = '2,0,0,10'
 $spH.Children.Add($avisoH) | Out-Null
 
@@ -6087,7 +6090,7 @@ $cardGpu.Child.Children.Add($script:GpuEstado) | Out-Null
 $spH.Children.Add($cardGpu) | Out-Null
 Actualizar-GpuCard
 
-$bAcc = Nuevo-Boton 'Elegir cuenta para borrar' '#B3412F'; $bAcc.Tag = 'ms_acc=S'
+$bAcc = Nuevo-Boton 'Elegir cuenta para borrar' '#B3412F'
 # Volver a tener Edge: sale solo si Edge no esta en la PC (lo quitaste con una version vieja de Brio o con otro programa).
 # Saca el bloqueo de Edge Update que pone Brio y lo instala con winget (la R de "edge", que ya no tiene tarjeta).
 function Edge-Falta { return (@(@((${env:ProgramFiles(x86)} + '\Microsoft\Edge\Application\msedge.exe'), ($env:ProgramFiles + '\Microsoft\Edge\Application\msedge.exe')) | Where-Object { Test-Path -LiteralPath $_ }).Count -eq 0) }
@@ -7404,7 +7407,7 @@ function Actualizar-Cuentas([bool]$denuevo = $false) {
     $cuentas = 2; $vinc = 0; $esMs = $false; $yo = $null
     try {
         # Las cuentas internas de Windows (Administrador, Invitado, DefaultAccount, WDAGUtilityAccount) no cuentan
-        $lus = @(Get-LocalUser -ErrorAction Stop)
+        $lus = @(Get-LocalUser -ErrorAction Stop | Where-Object { $_.Name -ne 'WsiAccount' })
         $miSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
         # Las otras: usuarios locales (tambien los deshabilitados) y las de escuela, trabajo o dominio, que solo figuran por su carpeta
         $otras = @($lus | ForEach-Object { [string]$_.SID }) + @(Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList' -ErrorAction SilentlyContinue | ForEach-Object { $_.PSChildName })
@@ -9109,7 +9112,8 @@ function Fin-Busqueda($s) {
 }
 
 function Descargar-Actualizacion {
-    if ($script:UpdRun -or $script:Lectura -or (-not $script:UpdHay)) { return }
+    # La lectura de fondo no frena la descarga: con el cartel a la vista nunca termina (espera a que se vaya la intro) y el boton no hacia nada
+    if ($script:UpdRun -or ($script:Lectura -and (-not $script:LecturaFondo)) -or (-not $script:UpdHay)) { return }
     if ($script:Proc -and -not $script:Proc.HasExited) { Avisar 'Actualizar' 'Espera a que termine lo que se esta aplicando y despues toca el cartel azul.'; return }
     Upd-MostrarCartel $false
     Bloquear $true
@@ -9159,7 +9163,13 @@ $updTimer.Add_Tick({
 
 $ui.BtnUpd.Add_Click({ Descargar-Actualizacion })
 $ui.BtnUpdBarra.Add_Click({ Descargar-Actualizacion })
-$ui.BtnUpdGit.Add_Click({ Abrir-Normal ('https://github.com/' + $BrioRepo + '/releases') })
+$ui.BtnUpdGit.Add_Click({
+    $url = 'https://github.com/' + $BrioRepo + '/releases/latest'
+    # Si Windows no tiene navegador predeterminado, abrir la pagina da error: el enlace queda copiado
+    try { [Windows.Clipboard]::SetText($url) } catch { }
+    $ui.UpdTexto.Text = (Con-Enie 'En la pagina baja "Source code (zip)", extraelo entero y abri Brio.bat. Si la pagina no se abrio, pega el enlace en tu navegador: ya esta copiado.')
+    Abrir-Normal $url
+})
 $ui.BtnUpdNo.Add_Click({
     # Sigue con esta version: el cartel queda chiquito arriba por si despues queres actualizar
     Upd-MostrarCartel $false
@@ -9272,7 +9282,7 @@ function Mostrar-Dns($d) {
 
 function Limpiar-Variables {
     foreach ($v in @(Get-ChildItem Env: | Where-Object { ($_.Name -like 'XR_*') -or ($_.Name -like 'XSEL_*') })) { Remove-Item -LiteralPath ('Env:' + $v.Name) -ErrorAction SilentlyContinue }
-    foreach ($n in 'SUITE_IDS', 'SUITE_QUITAR', 'SUITE_CARPETAS', 'XUCA_AUTO', 'PRIOJ', 'PRIOSYNC', 'QOSJ', 'AFIAPP', 'AFIJ', 'AFIF', 'AFIJX', 'AFIFX', 'AFIJT', 'AFIFT', 'CLEAN_BIN', 'CLEAN_GPU', 'CLEAN_RP', 'CLEAN_APPS', 'CLEAN_OLD', 'CLEAN_LAUNCH', 'CLEAN_BRW', 'CLEAN_EVT', 'CLEAN_DISM', 'CLEAN_DL', 'XUCA_DRVAPP', 'XUCA_DRVPRUEBA', 'XUCA_INFO', 'XNOTEBOOK', 'XINI_EXTRA', 'XREP_RAPIDO', 'XREP_WU', 'XUPG_ISO', 'XUPG_OK', 'XUPG_FORZAR', 'FSOSEL', 'FSOJ') { Remove-Item -LiteralPath ('Env:' + $n) -ErrorAction SilentlyContinue }
+    foreach ($n in 'SUITE_IDS', 'SUITE_QUITAR', 'SUITE_CARPETAS', 'XUCA_AUTO', 'PRIOJ', 'PRIOSYNC', 'QOSJ', 'AFIAPP', 'AFIJ', 'AFIF', 'AFIJX', 'AFIFX', 'AFIJT', 'AFIFT', 'CLEAN_BIN', 'CLEAN_GPU', 'CLEAN_RP', 'CLEAN_APPS', 'CLEAN_OLD', 'CLEAN_LAUNCH', 'CLEAN_BRW', 'CLEAN_EVT', 'CLEAN_DISM', 'CLEAN_DL', 'XUCA_DRVAPP', 'XUCA_DRVPRUEBA', 'XUCA_INFO', 'XNOTEBOOK', 'XINI_EXTRA', 'XREP_RAPIDO', 'XREP_WU', 'XUPG_ISO', 'XUPG_OK', 'XUPG_FORZAR', 'FSOSEL', 'FSOJ', 'XACC') { Remove-Item -LiteralPath ('Env:' + $n) -ErrorAction SilentlyContinue }
 }
 
 function Correr($tareas, [bool]$reinicio, [string]$tituloCarga) {
@@ -9898,7 +9908,7 @@ function Preguntar-Punto($selD) {
 # Botones de Herramientas: cada uno corre el debloat con una sola opcion respondida (en una ventana de PowerShell a la vista)
 $accionHerr = {
     $par = ([string]$this.Tag) -split '='
-    $nombres = @{ ver = 'Actualizar Windows 11'; ms_acc = 'Borrar una cuenta'; al = 'Entrar sin contrasena'; drv = 'Drivers recomendados' }
+    $nombres = @{ ver = 'Actualizar Windows 11'; al = 'Entrar sin contrasena'; drv = 'Drivers recomendados' }
     $txt = $nombres[$par[0]]
     if ($par[1] -eq 'R') { $txt = 'Volver a usar contrasena' }
     if ($par[0] -eq 'drv') {
@@ -9915,7 +9925,43 @@ $accionHerr = {
     if (Preguntar-Punto @()) { $v['XR_rp'] = 'S' }
     Correr @([pscustomobject]@{ Nombre = $txt; Ruta = $Rutas.Debloat; Vars = $v; Cambios = 1; Visible = $true; Tipo = 'herramienta' }) $false ''
 }
-foreach ($b in @($bDrv, $bAcc, $bSin, $bCon)) { $b.Add_Click($accionHerr) }
+foreach ($b in @($bDrv, $bSin, $bCon)) { $b.Add_Click($accionHerr) }
+
+# Borrar cuentas: se eligen y se confirman aca, y Debloat.ps1 las borra oculto (XACC = tipo|cual|carpeta, separadas con tab)
+$bAcc.Add_Click({
+    $tit = 'Borrar una cuenta'
+    $l = @(Cuentas-Lista)
+    if ($l.Count -eq 0) { Avisar $tit 'No hay cuentas para borrar.'; return }
+    $n = 0
+    $items = @(foreach ($it in $l) {
+        $tipo = switch ($it.T) { 'USER' { 'cuenta de Windows' } 'MAIL' { 'cuenta de Microsoft vinculada a Configuracion y apps' } 'YO' { 'la cuenta que estas usando ahora: se borra al reiniciar' } default { $(if ($it.Id -like 'S-1-12-1-*') { 'cuenta de escuela o trabajo, con su carpeta' } else { 'cuenta de dominio, o carpeta de un usuario ya borrado' }) } }
+        [pscustomobject]@{ Nombre = $it.N; Procs = @([string]$n); Marcado = $false; Img = $null; Icono = $(if ($it.T -eq 'MAIL') { 0xE715 } else { 0xE77B }); Etiqueta = $(if ($it.Ab -and ($it.T -ne 'YO')) { 'sesion abierta' } else { '' }); EtiColor = '#E5B567'; Desc = $tipo }
+        $n++
+    })
+    $r = Elegir-Lista $tit 'Marca las que quieras borrar. Antes de borrar cada una te pregunta que hacer con sus archivos.' $items '' $null $true $false 'Seguir' $true
+    if (-not $r) { return }
+    $sel = @($r -split ',' | ForEach-Object { $l[[int]$_] })
+    # Si se va la cuenta que estas usando (ahora o porque ya estaba programado), tiene que quedar otra de administrador
+    $yo = @(Cuentas-Mias)[-1]
+    if (@($sel | Where-Object { $_.T -eq 'YO' }).Count -or (Cuenta-Pendiente $yo)) {
+        $quien = @(Otros-Admin (@($yo) + @($sel | ForEach-Object { $_.Id })))
+        if ($quien.Count -eq 0) { Avisar $tit 'No se puede: no quedaria ninguna cuenta de administrador que ya se haya usado en esta PC, y te quedarias sin poder entrar. Crea otra con "Cuenta local sin Microsoft", entra una vez con ella y volve a probar.'; return }
+        if (-not (Confirmar $tit ((Con-Enie 'Despues de reiniciar vas a entrar con:') + ' ' + ($quien -join ', ') + ".`n`n" + (Con-Enie 'Fijate que sepas su contrasena, si tiene.')) 'Seguir' '#60A5FA' 'Cancelar')) { return }
+    }
+    $van = @()
+    foreach ($it in $sel) {
+        $t = (Con-Enie 'Borrar') + ' ' + $it.N
+        if ($it.T -eq 'MAIL') { $q = Confirmar-Tres $t 'Se quita esta cuenta de Microsoft de Configuracion y de las apps. Si Windows no deja sacar solo esta, "Forzar" limpia todas las cuentas guardadas: se cierra la sesion de Teams, Office, Xbox y la Microsoft Store, y tenes que volver a entrar.' 'Forzar' '#B3412F' 'Quitar solo esta' }
+        elseif (($it.T -eq 'PERFIL') -or ($it.Id -like 'S-1-12-1-*')) { $q = $(if (Confirmar $t 'Se borra tambien su carpeta, con todos sus archivos (Escritorio, Documentos, Descargas). No se puede deshacer.' 'Borrar todo' '#B3412F' 'Cancelar' '' $true) { 'aplicar' } else { 'cancelar' }) }
+        else { $q = Confirmar-Tres $t 'Podes conservar su carpeta de usuario o borrarla con todos sus archivos (Escritorio, Documentos, Descargas). No se puede deshacer.' 'Borrar todo' '#B3412F' 'Conservar su carpeta' }
+        if ($q -ne 'cancelar') { $van += ($it.T + '|' + $it.Id + '|' + $(if ($q -eq 'aplicar') { '1' } else { '0' })) }
+    }
+    if ($van.Count -eq 0) { return }
+    $v = @{ XR_ms_acc = 'S'; XACC = ($van -join "`t") }; $n = 1
+    if (Preguntar-Punto @()) { $v['XR_rp'] = 'S'; $n++ }
+    $script:HerrTitulo = $tit
+    Correr @([pscustomobject]@{ Nombre = $tit; Ruta = $Rutas.Debloat; Vars = $v; Cambios = $n; Visible = $false; Tipo = 'herroculta' }) $false 'Borrando cuentas'
+})
 
 # Opciones que necesitan un driver que no tenes: antes de seguir te manda a Herramientas y remarca "Buscar drivers"
 $script:DrvFalta = @{}
