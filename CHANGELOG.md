@@ -6,6 +6,8 @@ Todo lo que cambió en cada versión de **Brío**. La más nueva va arriba.
 
 ### Cambios
 - **Borrar una cuenta, con los menús de Brío.** Ya no se abre la ventana negra para escribir números: marcás las cuentas en una lista (una o varias) y Brío te pregunta qué hacer con los archivos de cada una.
+- **Suite Optimizada: otro Rustify, y se va Spotifast.** Ahora es el [Rustify de Davidonchik](https://github.com/Davidonchik/rustify): entrás con tu cuenta de Spotify, también la gratis. No es oficial, así que usá una cuenta que no te importe perder. Al instalarlo se abre su ventana y tenés que tocar Instalar. Si ya tenías Spotifast o el otro Rustify, no se borran.
+- **Suite Optimizada: aviso en Thorium.** Spotify web puede cortarse o saltear canciones ahí. Si te pasa, usá la app de Spotify o sus variantes gratuitas.
 
 ### Arreglado
 - **El cartel celeste de actualización no hacía nada.** Al tocarlo apenas abría la app, Brío seguía leyendo Windows de fondo e ignoraba el clic, y esa lectura no terminaba hasta que el cartel se fuera. **Si estás en la 1.0.16, 1.0.17 o 1.0.18:** tocá **No, seguir con esta version**, esperá a que termine de leer y tocá la barra celeste de arriba.

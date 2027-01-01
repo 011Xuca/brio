@@ -6316,12 +6316,6 @@ en: free Spotify
 es: musica por internet gratis, sin publicidad y sin cuenta, en un programa de 20 MB. Si no pagas Spotify Premium, es la mejor opcion. Trae tus playlists de Spotify con el archivo de datos que te manda Spotify cuando se lo pedis.
 en: free music over the internet, with no ads and no account, in a 20 MB program. If you don't pay for Spotify Premium, it's the best option. It brings in your Spotify playlists from the data file Spotify sends you when you ask for it.
 
-es: Spotify (con Premium)
-en: Spotify (with Premium)
-
-es: SOLO PARA LOS QUE TIENEN SPOTIFY PREMIUM: sin Premium no reproduce. Si lo pagas, es la mejor opcion: usa tu cuenta y tus playlists con mucha menos RAM que la app de Spotify. La primera vez te pide crear un Client ID gratis en la pagina de Spotify para desarrolladores (2 minutos).
-en: ONLY FOR SPOTIFY PREMIUM USERS: without Premium it doesn't play. If you pay for it, it's the best option: it uses your account and your playlists with much less RAM than the Spotify app. The first time, it asks you to create a free Client ID on Spotify's developer page (2 minutes).
-
 es: No hay version para Windows en ARM.
 en: There's no version for Windows on ARM.
 
@@ -6588,8 +6582,8 @@ en: records the screen and streams live: good for starting to make content on a 
 es: no abre archivos. Usa sus propios ajustes: puede convivir con OBS Studio.
 en: does not open files. It uses its own settings, so it can live alongside OBS Studio.
 
-es: busca y escucha musica sin cuenta, y si entras con la tuya trae tus playlists de Spotify. No necesita Premium: el audio sale de YouTube Music o de otra fuente que elijas. OJO: es una beta y ocupa unos 190 MB. No es oficial de Spotify: entra con una cuenta que no te importe perder.
-en: finds and plays music without an account, and if you sign in it brings your Spotify playlists. No Premium needed: the audio comes from YouTube Music or another source you choose. CAREFUL: it is a beta and takes up about 190 MB. It is not official from Spotify: sign in with an account you don't mind losing.
+es: cliente de Spotify hecho en Rust, en un programa de unos 50 MB. Entras con tu cuenta, tambien la gratis, y usas tus playlists. Al instalarlo se abre su ventana: toca Instalar ahi. OJO: no es oficial y Spotify podria suspenderte la cuenta: entra con una que no te importe perder.
+en: Spotify client written in Rust, in a program of about 50 MB. You sign in with your account, free ones too, and use your playlists. Installing it opens its own window: click Install there. CAREFUL: it is not official and Spotify could suspend your account: sign in with one you don't mind losing.
 
 es: musica por internet, y la que tengas en la PC.
 en: online music, and the music you have on your PC.

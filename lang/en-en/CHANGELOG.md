@@ -6,6 +6,8 @@ English changelog of **Brío** (the app shows the section of your version when t
 
 ### Changes
 - **Delete an account, with Brío's own menus.** The black window to type numbers no longer opens: you check the accounts in a list (one or several) and Brío asks what to do with the files of each one.
+- **Optimized Suite: a different Rustify, and Spotifast is gone.** It is now [Davidonchik's Rustify](https://github.com/Davidonchik/rustify): you sign in with your Spotify account, free ones too. It is not official, so use an account you don't mind losing. Installing it opens its own window, where you have to click Install. If you already had Spotifast or the other Rustify, they are not removed.
+- **Optimized Suite: a notice on Thorium.** Spotify's web player may cut out or skip songs there. If that happens, use the Spotify app or its free alternatives.
 
 ### Fixed
 - **The light blue update banner did nothing.** If you clicked it right after opening the app, Brío was still reading Windows in the background and ignored the click, and that reading didn't finish until the banner went away. **If you are on 1.0.16, 1.0.17 or 1.0.18:** click **No, keep this version**, wait for it to finish reading and click the light blue bar at the top.

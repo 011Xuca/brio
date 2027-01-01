@@ -3,7 +3,7 @@
 #  Programas livianos y gratis en vez de los de siempre. Los instala directo, sin abrir paginas:
 #   - casi todos con winget (el instalador de Microsoft), que elige solo la version para x86, x64 o ARM y compara cada descarga
 #     con su huella (SHA256) antes de abrirla;
-#   - los que no estan en winget (RustyFiles, ShadeTube, Spotifast, Rustify, Aeri, RustCord, Win-lite y OBS Studio Rust) se bajan de su GitHub oficial y se instalan
+#   - los que no estan en winget (RustyFiles, ShadeTube, Rustify, Aeri, RustCord, Win-lite y OBS Studio Rust) se bajan de su GitHub oficial y se instalan
 #     solo si coincide la huella que publica GitHub (y, si el archivo viene firmado, si la firma es valida y de su autor).
 #  No borra NADA por su cuenta: solo lo que marcaste en la app (SUITE_QUITAR), y recien cuando su reemplazo quedo instalado.
 #  La app Brio.ps1 lo corre en un hilo aparte, con Comun.ps1 cargado, y lee estas lineas:
@@ -13,6 +13,7 @@
 # Arq = en que Windows anda (en ARM andan tambien los x64). Win = build minimo. Rx = como figura en "Aplicaciones instaladas".
 # Reg = como se anota en "Aplicaciones predeterminadas". Tipos = que archivos abre. Def = que tocar para ponerlo como predeterminado.
 # Archivo = el instalador en GitHub. Si empieza con ^ es un patron: esos autores ponen la version en el nombre.
+# Ventana = su instalador no tiene modo callado: se abre y lo confirmas ahi.
 # Op = opcional: sale con la etiqueta "Opcional" (hace lo mismo que otro de la lista, o hay que saber algo antes de usarlo).
 # Quita = los originales que reemplaza: se ofrecen en "Conservar"; Rec = el consejo (borrar, probar o conservar) y Nota, el porque.
 $SuiteSpotify = @{ Id = 'spotify'; Nombre = 'Spotify'; Rx = '^Spotify$'; Appx = 'SpotifyAB.SpotifyMusic'; Ar = '/silent'; Rec = 'probar'; Tipos = 'musica por internet.'; Nota = 'conservalo si bajas musica para escuchar sin internet. Tus listas siguen en tu cuenta' }
@@ -26,13 +27,9 @@ $SuiteApps = @(
         Para = 'musica por internet gratis, sin publicidad y sin cuenta, en un programa de 20 MB. Si no pagas Spotify Premium, es la mejor opcion. Trae tus playlists de Spotify con el archivo de datos que te manda Spotify cuando se lo pedis.'; En = 'Spotify gratis'
         Tipos = 'musica por internet. No hace falta ponerlo como predeterminado.'
         Quita = @($SuiteSpotify) }
-    @{ Id = 'spotifast'; Nombre = 'Spotifast'; Icono = 0xE8D6; Op = $true; GitHub = 'crmne/spotifast'; Archivo = @{ x64 = '^spotifast-v[\d.]+-x86_64-pc-windows-msvc\.msi$'; arm64 = '^spotifast-v[\d.]+-aarch64-pc-windows-msvc\.msi$' }; Arq = @('x64', 'arm64'); Rx = '^Spotifast'
-        Para = 'SOLO PARA LOS QUE TIENEN SPOTIFY PREMIUM: sin Premium no reproduce. Si lo pagas, es la mejor opcion: usa tu cuenta y tus playlists con mucha menos RAM que la app de Spotify. La primera vez te pide crear un Client ID gratis en la pagina de Spotify para desarrolladores (2 minutos).'; En = 'Spotify (con Premium)'
-        Tipos = 'musica por internet, y los enlaces de Spotify.'
-        Quita = @($SuiteSpotify) }
-    # v1.0.18: es nuevo, sale sin firma y sus versiones llevan "-beta" en el nombre
-    @{ Id = 'rustify'; Nombre = 'Rustify'; Icono = 0xE8D6; Op = $true; GitHub = 'PabloSoage/Rustify'; Archivo = @{ x64 = '^Rustify-[\d.]+(-beta)?-windows-x86_64\.msi$' }; Arq = @('x64'); Rx = '^Rustify$'
-        Para = 'busca y escucha musica sin cuenta, y si entras con la tuya trae tus playlists de Spotify. No necesita Premium: el audio sale de YouTube Music o de otra fuente que elijas. OJO: es una beta y ocupa unos 190 MB. No es oficial de Spotify: entra con una cuenta que no te importe perder.'; En = 'Spotify gratis'
+    # v1.0.19: el de Davidonchik, en vez de Spotifast y del Rustify de PabloSoage. Su instalador no tiene modo callado (Ventana) y sale sin firma
+    @{ Id = 'rustify'; Nombre = 'Rustify'; Icono = 0xE8D6; Op = $true; GitHub = 'Davidonchik/rustify'; Archivo = @{ x64 = '^Rustify-[\d.]+-windows-x86_64-Setup\.exe$' }; Ventana = $true; Arq = @('x64'); Rx = '^Rustify$'
+        Para = 'cliente de Spotify hecho en Rust, en un programa de unos 50 MB. Entras con tu cuenta, tambien la gratis, y usas tus playlists. Al instalarlo se abre su ventana: toca Instalar ahi. OJO: no es oficial y Spotify podria suspenderte la cuenta: entra con una que no te importe perder.'; En = 'Spotify'
         Tipos = 'musica por internet, y la que tengas en la PC.'
         Quita = @($SuiteSpotify) }
     @{ Id = 'aeri'; Nombre = 'Aeri'; Icono = 0xE8D6; Op = $true; GitHub = 'grapedjuice/ytm-rs'; Archivo = @{ x64 = '^aeri-setup-[\d.]+\.exe$'; arm64 = '^aeri-setup-[\d.]+-arm64\.exe$' }; Ar = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /CURRENTUSER'; Arq = @('x64', 'arm64'); Rx = '^(Aeri|ytm-rs)\b'
@@ -281,12 +278,28 @@ function Suite-Orden([string]$id, [string]$version) {
     return ('install -e --id ' + $id + $(if ($version) { ' --version ' + $version } else { '' }) + ' --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity')
 }
 
+# Abre un instalador que solo anda con su ventana y espera a que lo cierres. Lo abre el Explorador para que no corra como administrador
+# (ni el programa que abre al terminar). Cerrarlo sin instalar da 1602: si el programa quedo, Suite-Instalar lo ve en la lista.
+function Suite-AbrirInstalador([string]$f, [int]$segundos = 600) {
+    $n = [IO.Path]::GetFileNameWithoutExtension($f)
+    try { Start-Process -FilePath (Join-Path $env:WINDIR 'explorer.exe') -ArgumentList ('"' + $f + '"') -ErrorAction Stop } catch { return @{ Codigo = -1; Texto = $_.Exception.Message } }
+    $ini = Get-Date; $abrio = $false
+    while (((Get-Date) - $ini).TotalSeconds -lt $segundos) {
+        Start-Sleep -Milliseconds 500
+        if (Get-Process -Name $n -ErrorAction SilentlyContinue) { $abrio = $true }
+        elseif ($abrio) { return @{ Codigo = 1602; Texto = '' } }
+        elseif (((Get-Date) - $ini).TotalSeconds -gt 30) { return @{ Codigo = -1; Texto = '' } }
+    }
+    return @{ Codigo = -2; Texto = '' }
+}
+
 # Instala un programa. Devuelve '' si quedo instalado, o el motivo.
 function Suite-Instalar($a, [string]$arq, [string]$winget) {
     if ($a.GitHub) {
         $f = ''
         try { $f = Suite-BajarGitHub $a $arq } catch { return [string]$_.Exception.Message }
         if ($f -like '*.msi') { $r = Suite-Correr (Join-Path $env:WINDIR 'System32\msiexec.exe') ('/i "' + $f + '" /qn /norestart') 600 }
+        elseif ($a.Ventana) { $r = Suite-AbrirInstalador $f }
         else {
             $ar = [string]$a.Ar
             if (($a.Id -eq 'winlite') -and (Suite-ConRustyFiles)) { $ar += ' --no-explorer' }
